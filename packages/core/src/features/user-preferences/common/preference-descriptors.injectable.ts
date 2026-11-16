@@ -10,6 +10,7 @@ import { observable } from "mobx";
 import kubeDirectoryPathInjectable from "../../../common/os/kube-directory-path.injectable";
 import { defaultThemePreference, defaultThemeVariantPreference } from "../../../common/vars";
 import currentTimezoneInjectable from "../../../common/vars/current-timezone.injectable";
+import { defaultZoom, isZoomStep } from "../../zoom/common/zoom-steps";
 import {
   ClusterPageMenuOrder,
   defaultEditorConfig,
@@ -66,6 +67,10 @@ const userPreferenceDescriptorsInjectable = getInjectable({
       accentColorLight: getPreferenceDescriptor<string | undefined>({
         fromStore: (val) => val,
         toStore: (val) => val || undefined,
+      }),
+      zoom: getPreferenceDescriptor<number>({
+        fromStore: (val) => (isZoomStep(val) ? val : defaultZoom),
+        toStore: (val) => (isZoomStep(val) && val !== defaultZoom ? val : undefined),
       }),
       terminalTheme: getPreferenceDescriptor<string>({
         fromStore: (val) => val || "",
