@@ -119,6 +119,7 @@ catalog:
   openpgp: 6.3.1
   p-limit: 7.3.0
   proper-lockfile: 4.1.2
+  react-colorful: 5.8.1
   react-select: 5.10.2
   react-window: 2.3.0
   rfc6902: 5.2.0

@@ -588,6 +588,7 @@ exports[`preferences: extension adding preference tabs > given in preferences, w
                             class="relative inline-flex"
                           >
                             <button
+                              aria-expanded="false"
                               aria-pressed="false"
                               class="swatch textSwatch"
                               data-testid="accent-color-dark-custom"
@@ -598,15 +599,8 @@ exports[`preferences: extension adding preference tabs > given in preferences, w
                             <div
                               data-testid="tooltip-content-for-accent-color-dark-custom"
                             >
-                              Pick any color
+                              Pick any color from the RGB palette, or enter its hex code
                             </div>
-                            <input
-                              aria-hidden="true"
-                              class="sr-only"
-                              data-testid="accent-color-dark-custom-input"
-                              tabindex="-1"
-                              type="color"
-                            />
                           </span>
                         </div>
                       </div>
@@ -757,6 +751,7 @@ exports[`preferences: extension adding preference tabs > given in preferences, w
                             class="relative inline-flex"
                           >
                             <button
+                              aria-expanded="false"
                               aria-pressed="false"
                               class="swatch textSwatch"
                               data-testid="accent-color-light-custom"
@@ -767,15 +762,8 @@ exports[`preferences: extension adding preference tabs > given in preferences, w
                             <div
                               data-testid="tooltip-content-for-accent-color-light-custom"
                             >
-                              Pick any color
+                              Pick any color from the RGB palette, or enter its hex code
                             </div>
-                            <input
-                              aria-hidden="true"
-                              class="sr-only"
-                              data-testid="accent-color-light-custom-input"
-                              tabindex="-1"
-                              type="color"
-                            />
                           </span>
                         </div>
                       </div>
