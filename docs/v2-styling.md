@@ -11,11 +11,19 @@ changing any stylesheet or `className`.
 Four mechanisms coexist. They are not interchangeable — each has a distinct
 role (see [Roles](#roles-which-mechanism-to-use)):
 
-1. **Theme tokens (CSS custom properties).** The TS theme objects
-   (`packages/core/src/renderer/themes/lens-dark.injectable.ts`, `lens-light…`)
-   are written to `:root` as `--<name>` custom properties at runtime by
-   `themes/apply-lens-theme.injectable.ts`. Everything else reads these:
-   SCSS as `var(--textColorPrimary)`, Tailwind through the four bridged color
+1. **Theme tokens (CSS custom properties).** The colors come from theme files
+   (see [`docs/themes.md`](./themes.md)): the built-in one,
+   `packages/core/src/features/theme/files/common/freelens.theme.yaml`, and
+   those the user imports. `themes/apply-lens-theme.injectable.ts` writes the
+   colors of the active theme to `:root` as `--<name>` custom properties at
+   runtime. A new token is added to the built-in theme, in both variants, and
+   to `token-descriptions.ts` next to it, whose description the JSON Schema
+   of theme files carries. Fonts, font sizes and
+   spacing units (`--font-main`, `--font-size`, `--unit`, `--padding`, …) are
+   static custom properties on `:root` in
+   `packages/core/src/renderer/components/app.scss` and do not change with the
+   theme. The other mechanisms read these custom properties: SCSS as
+   `var(--textColorPrimary)`, Tailwind through the four bridged color
    utilities. **This layer is the one contract all other systems agree on** —
    it is what makes theming work regardless of which mechanism draws a rule.
 2. **Global plain SCSS** (~200 files). Side-effect `import "./pods.scss"`,
@@ -39,7 +47,7 @@ them; use Tailwind for layout. Extension authors still using those classes: see
 
 | Context | Mechanism | Why |
 |---|---|---|
-| Theme values (colors, fonts, spacing tokens) | CSS custom properties from the TS theme system (`var(--…)`) | The single cross-system contract; the only way a value re-themes at runtime |
+| Theme values (colors, fonts, spacing units) | `var(--…)`: colors from the theme files, fonts and spacing units from `:root` in `app.scss`; font weights as SCSS constants (`$font-weight-*`) | The single cross-system contract; the theme colors are the only values that re-theme at runtime |
 | **Shared components** (`packages/ui-components`) and anything an extension may restyle | Global PascalCase class + plain SCSS + `var(--…)`. **No Tailwind, no CSS Modules** | The class names (`.Tooltip`, `.Button`, `.Icon`) are **public API** — extensions target and override them; mangled ids would break that. Tailwind cannot reach here at all (see below) |
 | **Core single components / full views** | CSS Modules (`*.module.scss`, mangled ids) | Component-private styling that should not leak into the global namespace |
 | Local layout/spacing **inside core-only TSX** | Tailwind utilities | Throwaway layout that never needs to be themed beyond the bridged tokens or restyled from outside |
