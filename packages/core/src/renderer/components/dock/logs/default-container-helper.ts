@@ -9,14 +9,29 @@ export function findOptimalDefaultContainerOfPod(pod: Pod): Container | Ephemera
   return findOptimalDefaultContainer(pod.getAllContainers(), pod.getAnnotations(true));
 }
 
+const defaultContainerAnnotation = "kubectl.kubernetes.io/default-container=";
+
+/**
+ * The container the `kubectl.kubernetes.io/default-container` annotation of a
+ * pod names, taken from the annotations as `Pod.getAnnotations(true)` returns
+ * them, or `undefined` when the pod has no such annotation.
+ */
+export function getAnnotatedDefaultContainerName(annotations: string[]): string | undefined {
+  return (
+    annotations.find((s) => s.startsWith(defaultContainerAnnotation))?.substring(defaultContainerAnnotation.length) ||
+    undefined
+  );
+}
+
+export function getAnnotatedDefaultContainerNameOfPod(pod: Pod): string | undefined {
+  return getAnnotatedDefaultContainerName(pod.getAnnotations(true));
+}
+
 export function findOptimalDefaultContainer(
   containers: (Container | EphemeralContainer)[],
   annotations: string[],
 ): Container | EphemeralContainer {
-  const defaultContainerAnnotation = "kubectl.kubernetes.io/default-container=";
-  const defaultContainer = annotations
-    .find((s) => s.startsWith(defaultContainerAnnotation))
-    ?.substring(defaultContainerAnnotation.length);
+  const defaultContainer = getAnnotatedDefaultContainerName(annotations);
 
   if (defaultContainer) {
     const container = containers.find((container) => container.name == defaultContainer);

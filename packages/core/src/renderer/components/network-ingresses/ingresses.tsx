@@ -10,6 +10,7 @@ import { type ComputedIngressRoute, computeRouteDeclarations } from "@nibamot/ku
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import { KubeObjectAge } from "../kube-object/age";
+import { LinkToIngressClass } from "../kube-object-link";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
 import { NamespaceSelectBadge } from "../namespaces/namespace-select-badge";
@@ -21,6 +22,7 @@ import type { IngressStore } from "./ingress-store";
 enum columnId {
   name = "name",
   namespace = "namespace",
+  ingressClass = "ingress-class",
   loadBalancers = "load-balancers",
   rules = "rules",
   age = "age",
@@ -88,13 +90,19 @@ const NonInjectedIngresses = observer((props: Dependencies) => {
         sortingCallbacks={{
           [columnId.name]: (ingress) => ingress.getName(),
           [columnId.namespace]: (ingress) => ingress.getNs(),
+          [columnId.ingressClass]: (ingress) => ingress.getIngressClassName(),
           [columnId.age]: (ingress) => -ingress.getCreationTimestamp(),
         }}
-        searchFilters={[(ingress) => ingress.getSearchFields(), (ingress) => ingress.getPorts()]}
+        searchFilters={[
+          (ingress) => ingress.getSearchFields(),
+          (ingress) => ingress.getPorts(),
+          (ingress) => ingress.getIngressClassName(),
+        ]}
         renderHeaderTitle="Ingresses"
         renderTableHeader={[
           { title: "Name", className: "name", sortBy: columnId.name, id: columnId.name },
           { title: "Namespace", className: "namespace", sortBy: columnId.namespace, id: columnId.namespace },
+          { title: "Class", className: "class", sortBy: columnId.ingressClass, id: columnId.ingressClass },
           { title: "LoadBalancers", className: "loadbalancers", id: columnId.loadBalancers },
           { title: "Rules", className: "rules", id: columnId.rules },
           { title: "Age", className: "age", sortBy: columnId.age, id: columnId.age },
@@ -106,6 +114,11 @@ const NonInjectedIngresses = observer((props: Dependencies) => {
           return [
             <WithTooltip>{ingress.getName()}</WithTooltip>,
             <NamespaceSelectBadge key="namespace" namespace={ingress.getNs()} />,
+            ingress.spec.ingressClassName ? (
+              <LinkToIngressClass key="class" name={ingress.spec.ingressClassName} />
+            ) : (
+              <WithTooltip key="class">{ingress.getIngressClassName()}</WithTooltip>
+            ),
             <WithTooltip tooltip={showLoadBalancers(loadBalancers, 20)}>
               {showLoadBalancers(loadBalancers, 1)}
             </WithTooltip>,

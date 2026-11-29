@@ -40,7 +40,7 @@ const NonInjectedClusterMetricSwitchers = observer(
           value={selectedNodeRoleForMetrics.value.get()}
           onChange={selectedNodeRoleForMetrics.set}
         >
-          <Radio label="Master" value="master" disabled={!selectedNodeRoleForMetrics.hasMasterNodes.get()} />
+          <Radio label="Control plane" value="master" disabled={!selectedNodeRoleForMetrics.hasMasterNodes.get()} />
           <Radio label="Worker" value="worker" disabled={!selectedNodeRoleForMetrics.hasWorkerNodes.get()} />
         </RadioGroup>
       </div>

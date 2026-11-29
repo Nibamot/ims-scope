@@ -12,6 +12,7 @@ import * as yaml from "js-yaml";
 import { observer } from "mobx-react";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
 import { defaultYamlDumpOptions } from "../../../common/kube-helpers";
+import { CopyToClipboardIcon } from "../copy-to-clipboard-icon";
 import { DrawerItem, DrawerItemLabels, DrawerParamToggler } from "../drawer";
 import { DurationAbsoluteTimestamp } from "../events";
 import getDetailsUrlInjectable from "../kube-detail-params/get-details-url.injectable";
@@ -59,6 +60,27 @@ function ManagedFieldEntryLabel({ entry }: { entry: ManagedFieldsEntry }) {
   );
 }
 
+const lastAppliedConfigurationAnnotation = "kubectl.kubernetes.io/last-applied-configuration";
+
+/**
+ * The configuration `kubectl apply` last applied to an object, from the JSON
+ * kubectl keeps in an annotation of it, as YAML. `undefined` when the object
+ * has no such annotation or it does not hold valid JSON.
+ */
+export function getLastAppliedConfigurationYaml(object: KubeObject): string | undefined {
+  const json = object.metadata.annotations?.[lastAppliedConfigurationAnnotation];
+
+  if (!json) {
+    return undefined;
+  }
+
+  try {
+    return yaml.dump(JSON.parse(json), defaultYamlDumpOptions);
+  } catch {
+    return undefined;
+  }
+}
+
 const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMetaProps) => {
   const { apiManager, getDetailsUrl, object, hideFields = ["uid", "resourceVersion", "selfLink"], logger } = props;
 
@@ -92,6 +114,7 @@ const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMeta
     metadata: { creationTimestamp, deletionTimestamp, managedFields },
   } = object;
   const ownerRefs = object.getOwnerRefs();
+  const lastAppliedConfiguration = getLastAppliedConfigurationYaml(object);
   const namespace = object.getNs();
 
   return (
@@ -138,6 +161,20 @@ const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMeta
           ))}
         </DrawerItem>
       )}
+      {lastAppliedConfiguration && (
+        <DrawerItem name="Last Applied Configuration" hidden={isHidden("annotations")}>
+          <DrawerParamToggler
+            label={
+              <span className="flex items-center gap-2">
+                kubectl apply
+                <CopyToClipboardIcon value={lastAppliedConfiguration} />
+              </span>
+            }
+          >
+            <MonacoEditor readOnly style={{ height: 300 }} value={lastAppliedConfiguration} />
+          </DrawerParamToggler>
+        </DrawerItem>
+      )}
       {managedFields && managedFields.length > 0 && (
         <DrawerItem name="Managed Fields" hidden={isHidden("managedFields")}>
           {managedFields.filter(isManagedFieldsEntry).map((entry) => (
@@ -146,7 +183,12 @@ const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMeta
             // operation alone are not unique — a manager typically owns both a plain
             // Update and an Update of the status subresource.
             <DrawerParamToggler
-              label={<ManagedFieldEntryLabel entry={entry} />}
+              label={
+                <span className="flex items-center gap-2">
+                  <ManagedFieldEntryLabel entry={entry} />
+                  <CopyToClipboardIcon value={() => yaml.dump(entry.fieldsV1, defaultYamlDumpOptions)} />
+                </span>
+              }
               key={`${entry.manager}-${entry.operation}-${entry.apiVersion ?? ""}-${entry.subresource ?? ""}`}
             >
               <MonacoEditor

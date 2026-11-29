@@ -4,8 +4,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { Ordering, rectifyOrdering, sortCompare } from "@nibamot/utilities";
 import autoBind from "auto-bind";
-import { orderBy } from "es-toolkit/compat";
 import { action, computed, makeObservable, observable, when } from "mobx";
 
 import type { ItemObject } from "@nibamot/list-layout";
@@ -63,7 +63,22 @@ export abstract class ItemStore<Item extends ItemObject> {
     sorting: ((item: Item) => any)[] = [this.defaultSorting],
     order?: "asc" | "desc",
   ): Item[] {
-    return orderBy(items, sorting, order);
+    const direction = order ?? "asc";
+
+    return items
+      .map((item, index) => ({ item, index, keys: sorting.map((getKey) => getKey(item)) }))
+      .sort((left, right) => {
+        for (let i = 0; i < left.keys.length; i++) {
+          const ordering = rectifyOrdering(sortCompare(left.keys[i], right.keys[i]), direction);
+
+          if (ordering !== Ordering.EQUAL) {
+            return ordering;
+          }
+        }
+
+        return left.index - right.index;
+      })
+      .map(({ item }) => item);
   }
 
   protected async createItem(...args: any[]): Promise<any>;

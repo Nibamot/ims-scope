@@ -14,6 +14,7 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import React from "react";
 import { Badge } from "../badge";
+import { CopyToClipboardIcon } from "../copy-to-clipboard-icon";
 import { DrawerItem, DrawerTitle } from "../drawer";
 import { Input } from "../input";
 import { KubeObjectConditionsDrawer } from "../kube-object-conditions";
@@ -141,7 +142,10 @@ class NonInjectedCustomResourceDefinitionDetails extends React.Component<
         )}
         {validation && (
           <>
-            <DrawerTitle>Validation</DrawerTitle>
+            <DrawerTitle className="flex items-center gap-2">
+              Validation
+              <CopyToClipboardIcon value={validation} />
+            </DrawerTitle>
             <MonacoEditor readOnly value={validation} style={{ height: 400 }} />
           </>
         )}

@@ -6,7 +6,7 @@
 import { Icon } from "@nibamot/icon";
 import { prevDefault } from "@nibamot/utilities";
 import React from "react";
-import { findOptimalDefaultContainer } from "../dock/logs/default-container-helper";
+import { findOptimalDefaultContainer, getAnnotatedDefaultContainerName } from "../dock/logs/default-container-helper";
 import { MenuItem, SubMenu } from "../menu";
 import { StatusBrick } from "../status-brick";
 import { containerStatusClassName } from "../workloads-pods/container-status-class-name";
@@ -35,6 +35,8 @@ const PodMenuItem: React.FC<NodePodMenuItemProps> = (props) => {
 
   if (!containers || !containers.length) return null;
 
+  const annotatedDefault = getAnnotatedDefaultContainerName(annotations);
+
   return (
     <>
       <MenuItem onClick={prevDefault(() => onMenuItemClick(findOptimalDefaultContainer(containers, annotations)))}>
@@ -55,6 +57,11 @@ const PodMenuItem: React.FC<NodePodMenuItemProps> = (props) => {
               >
                 {brick}
                 <span>{name}</span>
+                {name === annotatedDefault && (
+                  <span className="ml-2 opacity-60" data-testid={`default-container-${name}`}>
+                    default
+                  </span>
+                )}
               </MenuItem>
             );
           })}

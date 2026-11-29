@@ -12,6 +12,7 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import React from "react";
 import { DrawerItem, DrawerTitle } from "../drawer";
+import { LinkToIngressClass } from "../kube-object-link";
 import { Table, TableCell, TableHead, TableRow } from "../table";
 
 import type { ILoadBalancerIngress } from "@nibamot/kube-object";
@@ -94,9 +95,19 @@ class NonInjectedIngressDetails extends React.Component<IngressDetailsProps & De
     }
 
     const port = ingress.getServiceNamePort();
+    const ingressClassName = ingress.getIngressClassName();
 
     return (
       <div className="IngressDetails">
+        {ingressClassName && (
+          <DrawerItem name="Ingress Class">
+            {ingress.spec.ingressClassName ? (
+              <LinkToIngressClass name={ingress.spec.ingressClassName} />
+            ) : (
+              `${ingressClassName} (kubernetes.io/ingress.class annotation)`
+            )}
+          </DrawerItem>
+        )}
         <DrawerItem name="Ports">{ingress.getPorts()}</DrawerItem>
         {ingress.spec.tls && (
           <DrawerItem name="TLS">

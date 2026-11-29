@@ -159,6 +159,21 @@ export class TopTabsStore {
   }
 
   @action
+  closeTabsToTheLeft(id: TopTabId) {
+    const index = this.getTabIndex(id);
+
+    if (index === -1) {
+      return;
+    }
+
+    this.tabs = this.tabs.slice(index);
+
+    if (!this.tabs.some((tab) => tab.id === this.activeTabId)) {
+      this.activeTabId = id;
+    }
+  }
+
+  @action
   closeTabsToTheRight(id: TopTabId) {
     const index = this.getTabIndex(id);
 

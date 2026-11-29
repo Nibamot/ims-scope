@@ -40,8 +40,10 @@ class NonInjectedTopTab extends React.Component<TopTabProps & Dependencies> {
   }
 
   renderMenu(tabId: string) {
-    const { closeTab, closeOtherTabs, closeAllTabs, closeTabsToTheRight, tabs, getTabIndex } = this.props.topTabsStore;
+    const { closeTab, closeOtherTabs, closeAllTabs, closeTabsToTheLeft, closeTabsToTheRight, tabs, getTabIndex } =
+      this.props.topTabsStore;
     const closeOtherDisabled = tabs.length === 1;
+    const closeLeftDisabled = getTabIndex(tabId) <= 0;
     const closeRightDisabled = getTabIndex(tabId) === tabs.length - 1;
 
     return (
@@ -56,6 +58,9 @@ class NonInjectedTopTab extends React.Component<TopTabProps & Dependencies> {
         <MenuItem onClick={() => closeTab(tabId)}>Close</MenuItem>
         <MenuItem onClick={() => closeOtherTabs(tabId)} disabled={closeOtherDisabled}>
           Close other tabs
+        </MenuItem>
+        <MenuItem onClick={() => closeTabsToTheLeft(tabId)} disabled={closeLeftDisabled}>
+          Close tabs to the left
         </MenuItem>
         <MenuItem onClick={() => closeTabsToTheRight(tabId)} disabled={closeRightDisabled}>
           Close tabs to the right

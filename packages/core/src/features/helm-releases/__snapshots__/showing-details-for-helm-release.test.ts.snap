@@ -6265,9 +6265,26 @@ exports[`showing details for helm release > given application is started > when 
             class="values"
           >
             <div
-              class="DrawerTitle title"
+              class="DrawerTitle flex items-center gap-2 title"
             >
               Values
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-values-copy"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="content_copy"
+                >
+                  content_copy
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-values-copy"
+              >
+                Copy
+              </div>
             </div>
             <div
               class="flex flex-col gap-2"
@@ -7815,9 +7832,26 @@ exports[`showing details for helm release > given application is started > when 
             class="values"
           >
             <div
-              class="DrawerTitle title"
+              class="DrawerTitle flex items-center gap-2 title"
             >
               Values
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-values-copy"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="content_copy"
+                >
+                  content_copy
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-values-copy"
+              >
+                Copy
+              </div>
             </div>
             <div
               class="flex flex-col gap-2"
@@ -9365,9 +9399,26 @@ exports[`showing details for helm release > given application is started > when 
             class="values"
           >
             <div
-              class="DrawerTitle title"
+              class="DrawerTitle flex items-center gap-2 title"
             >
               Values
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-values-copy"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="content_copy"
+                >
+                  content_copy
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-values-copy"
+              >
+                Copy
+              </div>
             </div>
             <div
               class="flex flex-col gap-2"
@@ -10641,9 +10692,26 @@ exports[`showing details for helm release > given application is started > when 
             class="values"
           >
             <div
-              class="DrawerTitle title"
+              class="DrawerTitle flex items-center gap-2 title"
             >
               Values
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-values-copy"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="content_copy"
+                >
+                  content_copy
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-values-copy"
+              >
+                Copy
+              </div>
             </div>
             <div
               class="flex flex-col gap-2"
@@ -11917,9 +11985,26 @@ exports[`showing details for helm release > given application is started > when 
             class="values"
           >
             <div
-              class="DrawerTitle title"
+              class="DrawerTitle flex items-center gap-2 title"
             >
               Values
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-values-copy"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="content_copy"
+                >
+                  content_copy
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-values-copy"
+              >
+                Copy
+              </div>
             </div>
             <div
               class="flex flex-col gap-2"
@@ -13469,9 +13554,26 @@ exports[`showing details for helm release > given application is started > when 
             class="values"
           >
             <div
-              class="DrawerTitle title"
+              class="DrawerTitle flex items-center gap-2 title"
             >
               Values
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-values-copy"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="content_copy"
+                >
+                  content_copy
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-values-copy"
+              >
+                Copy
+              </div>
             </div>
             <div
               class="flex flex-col gap-2"
@@ -22784,9 +22886,26 @@ exports[`showing details for helm release > given application is started > when 
             class="values"
           >
             <div
-              class="DrawerTitle title"
+              class="DrawerTitle flex items-center gap-2 title"
             >
               Values
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-values-copy"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="content_copy"
+                >
+                  content_copy
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-values-copy"
+              >
+                Copy
+              </div>
             </div>
             <div
               class="flex flex-col gap-2"

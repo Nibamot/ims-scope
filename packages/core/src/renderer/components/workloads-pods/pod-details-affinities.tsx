@@ -7,6 +7,7 @@
 import * as yaml from "js-yaml";
 import React from "react";
 import { defaultYamlDumpOptions } from "../../../common/kube-helpers";
+import { CopyToClipboardIcon } from "../copy-to-clipboard-icon";
 import { DrawerItem, DrawerParamToggler } from "../drawer";
 import { MonacoEditor } from "../monaco-editor";
 
@@ -24,10 +25,19 @@ export class PodDetailsAffinities extends React.Component<PodDetailsAffinitiesPr
 
     if (!affinitiesNum) return null;
 
+    const affinitiesYaml = yaml.dump(affinities, defaultYamlDumpOptions);
+
     return (
       <DrawerItem name="Affinities" className="PodDetailsAffinities">
-        <DrawerParamToggler label={affinitiesNum}>
-          <MonacoEditor readOnly style={{ height: 200 }} value={yaml.dump(affinities, defaultYamlDumpOptions)} />
+        <DrawerParamToggler
+          label={
+            <span className="flex items-center gap-2">
+              {affinitiesNum}
+              <CopyToClipboardIcon value={affinitiesYaml} />
+            </span>
+          }
+        >
+          <MonacoEditor readOnly style={{ height: 200 }} value={affinitiesYaml} />
         </DrawerParamToggler>
       </DrawerItem>
     );

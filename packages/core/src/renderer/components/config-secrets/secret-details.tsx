@@ -16,6 +16,8 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { autorun, makeObservable, observable } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
+import { SecretCertificates } from "../../../features/secret-certificates/renderer/secret-certificates";
+import { CopyToClipboardIcon } from "../copy-to-clipboard-icon";
 import { DrawerItem, DrawerTitle } from "../drawer";
 import { Input } from "../input";
 import secretStoreInjectable from "./store.injectable";
@@ -86,6 +88,20 @@ class NonInjectedSecretDetails extends React.Component<SecretDetailsProps & Depe
     this.data[name] = encoded ? value : base64.encode(value);
   };
 
+  /**
+   * The value of a key as it stands in the panel, unsaved edits included:
+   * decoded when it decodes, as the stored base64 otherwise.
+   */
+  getCopyValue = (name: string): string => {
+    const value = this.data[name] ?? "";
+
+    try {
+      return base64.decode(value);
+    } catch {
+      return value;
+    }
+  };
+
   renderSecret = ([name, value]: [string, string | undefined]) => {
     let decodedVal: string | undefined;
 
@@ -107,7 +123,14 @@ class NonInjectedSecretDetails extends React.Component<SecretDetailsProps & Depe
 
     return (
       <div key={name} className="data" data-testid={`${name}-secret-entry`}>
-        <div className="name">{name}</div>
+        <div className="name flex items-center gap-2">
+          {name}
+          <CopyToClipboardIcon
+            tooltip={typeof decodedVal === "string" ? "Copy the decoded value" : "Copy"}
+            value={() => this.getCopyValue(name)}
+            data-testid={`${name}-secret-copy`}
+          />
+        </div>
         <div className="flex gap-2 items-center">
           <Input
             multiLine
@@ -161,6 +184,7 @@ class NonInjectedSecretDetails extends React.Component<SecretDetailsProps & Depe
       <div className="SecretDetails">
         <DrawerItem name="Type">{secret.type}</DrawerItem>
         {this.renderData()}
+        <SecretCertificates secret={secret} />
       </div>
     );
   }

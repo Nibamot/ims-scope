@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import eventStoreInjectable from "../events/store.injectable";
 import { KubeObjectListLayout } from "../kube-object-list-layout";
 import { SiblingsInTabLayout } from "../layout/siblings-in-tab-layout";
+import { getPodPortSearchFields } from "./pod-ports";
 import podStoreInjectable from "./store.injectable";
 
 import type { Pod } from "@nibamot/kube-object";
@@ -54,6 +55,7 @@ const NonInjectedPods = observer((props: Dependencies) => {
           (pod) => pod.getSearchFields(),
           (pod) => pod.getStatusMessage(),
           (pod) => pod.status?.podIP,
+          (pod) => getPodPortSearchFields(pod),
           (pod) => pod.getNodeName(),
         ]}
         renderHeaderTitle="Pods"
