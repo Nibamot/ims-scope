@@ -83,6 +83,7 @@ export interface IngressRule {
 }
 
 export interface IngressSpec {
+  ingressClassName?: string;
   tls: {
     secretName: string;
   }[];
@@ -120,6 +121,14 @@ export class Ingress extends KubeObject<NamespaceScopedMetadata, IngressStatus, 
 
   getRules() {
     return this.spec.rules ?? [];
+  }
+
+  /**
+   * The name of the IngressClass of this ingress: `spec.ingressClassName`, or
+   * the deprecated `kubernetes.io/ingress.class` annotation when that is unset.
+   */
+  getIngressClassName(): string | undefined {
+    return this.spec.ingressClassName || this.metadata.annotations?.["kubernetes.io/ingress.class"] || undefined;
   }
 
   getRoutes(): string[] {

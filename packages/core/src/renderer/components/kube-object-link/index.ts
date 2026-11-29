@@ -5,6 +5,7 @@
 
 export * from "./link-to-cluster-role";
 export * from "./link-to-config-map";
+export * from "./link-to-ingress-class";
 export * from "./link-to-job";
 export * from "./link-to-namespace";
 export * from "./link-to-node";
