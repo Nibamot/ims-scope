@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/list-layout",
-  "version": "2.0.11",
+  "version": "2.1.0",
   "private": true,
   "description": "Injection tokens for list layout",
   "homepage": "https://github.com/Nibamot/ims-scope",

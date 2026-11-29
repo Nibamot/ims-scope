@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/messaging-fake-bridge",
-  "version": "2.0.11",
+  "version": "2.1.0",
   "private": true,
   "description": "Fake implementation to bridge multiple dependency injection containers.",
   "homepage": "https://github.com/Nibamot/ims-scope",
