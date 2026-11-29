@@ -3,15 +3,13 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import ayuSource from "./ayu.theme.yaml?raw";
-import ayuMirageSource from "./ayu-mirage.theme.yaml?raw";
-import catppuccinSource from "./catppuccin.theme.yaml?raw";
-import draculaSource from "./dracula.theme.yaml?raw";
-import graphiteSource from "./graphite.theme.yaml?raw";
+import emberSource from "./ember.theme.yaml?raw";
+import forestSource from "./forest.theme.yaml?raw";
+import harborSource from "./harbor.theme.yaml?raw";
 import highContrastSource from "./high-contrast.theme.yaml?raw";
 import imsScopeSource from "./ims-scope.theme.yaml?raw";
+import orchidSource from "./orchid.theme.yaml?raw";
 import { parseThemeFile } from "./parse";
-import solarizedSource from "./solarized.theme.yaml?raw";
 
 import type { ThemeFile } from "./schema";
 
@@ -39,12 +37,10 @@ const parseBuiltInTheme = (source: string): BuiltInTheme => {
  */
 export const builtInThemes: readonly BuiltInTheme[] = [
   imsScopeSource,
-  ayuSource,
-  ayuMirageSource,
-  draculaSource,
-  graphiteSource,
-  catppuccinSource,
-  solarizedSource,
+  harborSource,
+  forestSource,
+  emberSource,
+  orchidSource,
   highContrastSource,
 ].map(parseBuiltInTheme);
 

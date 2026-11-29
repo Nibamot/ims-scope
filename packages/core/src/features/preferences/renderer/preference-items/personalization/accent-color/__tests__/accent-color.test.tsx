@@ -133,25 +133,25 @@ describe("accent color preference", () => {
     expect(screen.getByTestId("tooltip-content-for-accent-color-dark-custom")).toHaveTextContent("hex code");
   });
 
-  describe("with Ayu active", () => {
+  describe("with Harbor active", () => {
     beforeEach(() => {
       runInAction(() => {
-        state.theme = "ayu";
+        state.theme = "harbor";
       });
     });
 
-    it("shows Ayu's own accent of each variant under Theme", () => {
+    it("shows Harbor's own accent of each variant under Theme", () => {
       expect(screen.getByTestId("accent-color-dark-theme")).toHaveStyle({
-        backgroundColor: findBuiltInTheme("ayu")?.spec.dark?.colors?.primary,
+        backgroundColor: findBuiltInTheme("harbor")?.spec.dark?.colors?.primary,
       });
       expect(screen.getByTestId("accent-color-light-theme")).toHaveStyle({
-        backgroundColor: findBuiltInTheme("ayu")?.spec.light?.colors?.primary,
+        backgroundColor: findBuiltInTheme("harbor")?.spec.light?.colors?.primary,
       });
     });
 
-    it("names Ayu in the tooltip of Theme", () => {
+    it("names Harbor in the tooltip of Theme", () => {
       expect(screen.getByTestId("tooltip-content-for-accent-color-light-theme")).toHaveTextContent(
-        "The accent of the Ayu theme",
+        "The accent of the Harbor theme",
       );
     });
 

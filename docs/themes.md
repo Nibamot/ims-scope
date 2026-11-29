@@ -129,100 +129,47 @@ IMS-Scope comes with these themes, each with a dark and a light variant:
 
 | `metadata.name` | Name          | Dark               | Light               |
 | --------------- | ------------- | ------------------ | ------------------- |
-| `ims-scope`      | IMS-Scope      | IMS-Scope           | IMS-Scope            |
-| `ayu`           | Ayu           | Ayu Dark           | Ayu Light           |
-| `ayu-mirage`    | Ayu Mirage    | Ayu Mirage         | Ayu Light           |
-| `dracula`       | Dracula       | Dracula Classic    | Alucard Classic     |
-| `graphite`      | Graphite      | Graphite           | Graphite Light      |
-| `catppuccin`    | Catppuccin    | Mocha              | Latte               |
-| `solarized`     | Solarized     | Solarized Dark     | Solarized Light     |
+| `ims-scope`     | IMS-Scope     | IMS-Scope          | IMS-Scope           |
+| `harbor`        | Harbor        | Harbor             | Harbor              |
+| `forest`        | Forest        | Forest             | Forest              |
+| `ember`         | Ember         | Ember              | Ember               |
+| `orchid`        | Orchid        | Orchid             | Orchid              |
 | `high-contrast` | High Contrast | High Contrast Dark | High Contrast Light |
 
 `ims-scope` is the default theme, and the theme every other one, built-in or
 imported, takes the tokens it leaves out from. The other built-in themes set
-every token. The Ayu themes share the same Ayu Light variant.
+every token. All of them are designs of IMS-Scope.
 
 The preferences list the built-in themes first, in this order, then the
 imported ones. A built-in theme cannot be removed, but can be exported as
-the starting point of a theme of one's own, under another `metadata.name`.
+a starting point for a theme of your own.
 
-The files are in `packages/core/src/features/theme/files/common/`. The Ayu
-themes take their colors from [Ayu](https://ayutheme.com/), its palettes in
-[ayu-colors](https://github.com/ayu-theme/ayu-colors) and its editor themes
-in [vscode-ayu](https://github.com/ayu-theme/vscode-ayu), both under the MIT
-License, whose notice each Ayu file carries in its header. Their text on the
-accent is darker than Ayu's own, so that it reaches the WCAG AA contrast on
-every accent background.
+The files are in `packages/core/src/features/theme/files/common/`. Harbor,
+Forest, Ember and Orchid are derived from the default theme: its grays take a
+tint of the theme's hue (blue, green, warm brown and plum), and its teal accent
+is replaced by the theme's own (cobalt, moss, copper and orchid), dark enough
+that white text on it reaches the WCAG AA contrast, 4.5:1. The status colors
+and the ANSI colors stay those of the default theme.
 
-The Dracula theme takes its colors from the
-[Dracula specification](https://draculatheme.com/spec): the color, UI and
-ANSI palettes of Dracula Classic and Alucard Classic, and its syntax
-highlighting rules for the editor. Its accent is Dracula's own purple, with
-dark text on it in Dracula Classic and white text in Alucard Classic, both at
-the WCAG AA contrast. The file carries the MIT notice of
-[dracula-theme](https://github.com/dracula/dracula-theme) in its header.
+The High Contrast theme is for users who need stronger contrast than the other
+themes give. Its surfaces are black in High Contrast Dark and white in High
+Contrast Light, with a single step for headers and the hovered, selected and
+active states. It guarantees, in both variants:
 
-The Graphite theme takes its colors from
-[Graphite](https://graphite.rocketengine.io/), the theme for Home Assistant
-by Tilman Griesel: the color tokens and the code editor colors of
-[TilmanGriesel/graphite](https://github.com/TilmanGriesel/graphite).
-Graphite has no terminal palette, so the ANSI colors are its named colors.
-A feedback or named color that does not reach the WCAG AA contrast as text
-on the backgrounds of its variant is the closest color of the same hue that
-does, which darkens most of them in Graphite Light. Its accent is Graphite's
-own orange, with dark text on it in both variants. The file carries the MIT
-notice of Graphite in its header.
-
-The Catppuccin theme takes its colors from
-[Catppuccin](https://catppuccin.com): the colors and the ANSI colors of Mocha
-and Latte in the [palette](https://github.com/catppuccin/palette), and the
-editor colors and syntax highlighting of its
-[VS Code port](https://github.com/catppuccin/vscode). A status or named color
-that does not reach the WCAG AA contrast as text on Base is the closest color
-of the same hue that does, which darkens most of them in Latte. Its accent is
-Catppuccin's own Mauve, with Crust on it in Mocha and Base in Latte. The file
-carries the MIT notice of Catppuccin in its header.
-
-The Solarized theme takes its colors from
-[Solarized](https://ethanschoonover.com/solarized/) by Ethan Schoonover: the
-base and accent colors of
-[altercation/solarized](https://github.com/altercation/solarized), with the
-light variant swapping the base colors of the dark one as Solarized defines.
-The terminal takes Solarized's own ANSI mapping, and the editor the syntax
-groups of its Vim theme. A base color drawn as text that does not reach the
-WCAG AA contrast on its background is the next base color that does, so the
-secondary text is brighter in Solarized Dark, and the body text darker in
-Solarized Light. A status or named color that does not reach it as text on
-the background is the closest color of the same hue that does. Its accent is
-Solarized blue, with base03 darkened to the WCAG AA contrast on it in both
-variants. The file carries the MIT notice of Solarized in its header.
-
-The High Contrast theme is a design of IMS-Scope of its own, for users who
-need stronger contrast than the other themes give. Its surfaces are black in
-High Contrast Dark and white in High Contrast Light, with a single step for
-headers and the hovered, selected and active states, and borders tell the
-surfaces apart. It guarantees, in both variants:
-
-- every color drawn as text, the secondary, tertiary and dimmed text, the
-  accent and the status colors included, reaches the WCAG AAA contrast, 7:1,
-  on every surface, and placeholders and the text of disabled buttons reach
-  4.5:1;
+- every color drawn as text, the secondary text, the accent and the status
+  colors included, reaches the WCAG AAA contrast, 7:1, on every surface, and
+  placeholders and the text of disabled buttons reach 4.5:1;
 - the text on the accent, of buttons and of dialog headers reaches 7:1 on its
   background;
-- borders, separators and the accent reach 3:1 on every surface, and the
-  selected table row, the active tab and the active sidebar item carry the
-  accent as a bar, an underline or a background;
-- the status colors are distinct hues: green for success, blue for
-  information, red for errors, orange for soft errors and yellow for
-  warnings;
+- borders, separators and the accent reach 3:1 on every surface;
 - every ANSI color of the terminal, the bright ones included, reaches 7:1 on
   its background, which makes ANSI black a gray in the dark variant and ANSI
   white a gray in the light one;
 - the editor extends Monaco's `hc-black` and `hc-light`, and every token
   color reaches 7:1 on the background and on the highlighted line.
 
-Its accent is cyan with black text in the dark variant, and a deep blue with
-white text in the light one.
+Its accent is yellow with black text in the dark variant, and a deep violet
+with white text in the light one.
 
 ## The JSON Schema
 
@@ -280,7 +227,7 @@ goes away, IMS-Scope falls back to the default theme.
 ## Extensions
 
 `Renderer.Theme.activeTheme` describes the active theme in the variant in
-use: `name` is the theme's `metadata.name`, such as `ims-scope` or `ayu`, the
+use: `name` is the theme's `metadata.name`, such as `ims-scope` or `harbor`, the
 same in both variants, so `type` is what tells dark from light. `isDefault`
 is set for the default theme only. `colors` and
 `terminalColors` are complete, with the accent color applied, and

@@ -103,18 +103,16 @@ describe("themes preference", () => {
 
     expect(cards).toEqual([
       "theme-card-ims-scope",
-      "theme-card-ayu",
-      "theme-card-ayu-mirage",
-      "theme-card-dracula",
-      "theme-card-graphite",
-      "theme-card-catppuccin",
-      "theme-card-solarized",
+      "theme-card-harbor",
+      "theme-card-forest",
+      "theme-card-ember",
+      "theme-card-orchid",
       "theme-card-high-contrast",
       "theme-card-midnight",
     ]);
   });
 
-  it.each(["ayu", "ayu-mirage", "dracula", "graphite", "catppuccin", "solarized", "high-contrast"])(
+  it.each(["harbor", "forest", "ember", "orchid", "high-contrast"])(
     "shows the built-in theme %s in both variants, without Remove or the marker",
     (name) => {
       expect(screen.getByTestId(`theme-preview-${name}-dark`)).toBeInTheDocument();

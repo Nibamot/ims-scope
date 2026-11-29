@@ -263,12 +263,10 @@ spec:
   });
 
   describe.each([
-    ["ayu", "#0d1017", "#f8f9fa"],
-    ["ayu-mirage", "#1f2430", "#f8f9fa"],
-    ["dracula", "#282a36", "#fffbeb"],
-    ["graphite", "#101215", "#eaebee"],
-    ["catppuccin", "#1e1e2e", "#eff1f5"],
-    ["solarized", "#002b36", "#fdf6e3"],
+    ["harbor", "#132135", "#edf1f8"],
+    ["forest", "#14251c", "#eef2f0"],
+    ["ember", "#2a1e16", "#f4f0ee"],
+    ["orchid", "#271c2c", "#f3f0f5"],
     ["high-contrast", "#000000", "#ffffff"],
   ])("with the built-in theme %s selected", (name, darkMainBackground, lightMainBackground) => {
     const systemType = observable.box<"dark" | "light">("light");

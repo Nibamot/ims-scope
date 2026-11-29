@@ -171,7 +171,7 @@ describe("theme files in the main process", () => {
       expect(themeNames()).toEqual([]);
     });
 
-    it.each(["ims-scope", "ayu", "ayu-mirage", "dracula", "graphite", "catppuccin", "solarized", "high-contrast"])(
+    it.each(["ims-scope", "harbor", "forest", "ember", "orchid", "high-contrast"])(
       "refuses the name of the built-in theme %s",
       async (name) => {
         await writeFile(`/downloads/${name}.yaml`, theme(name));
@@ -722,7 +722,7 @@ describe("theme files in the main process", () => {
       expect(await pathExists("/user-data/themes/mine.yaml")).toBe(false);
     });
 
-    it.each(["ims-scope", "ayu", "ayu-mirage", "dracula", "graphite", "catppuccin", "solarized", "high-contrast"])(
+    it.each(["ims-scope", "harbor", "forest", "ember", "orchid", "high-contrast"])(
       "does not remove the built-in theme %s",
       async (name) => {
         resetSpies();
@@ -764,7 +764,7 @@ describe("theme files in the main process", () => {
       expect(await chooseAndImport("/exports/copy.yaml")).toMatchObject({ status: "imported", name: "ims-scope-copy" });
     });
 
-    it.each(["ayu", "ayu-mirage", "dracula", "graphite", "catppuccin", "solarized", "high-contrast"])(
+    it.each(["harbor", "forest", "ember", "orchid", "high-contrast"])(
       "writes the built-in theme %s as a file that imports back",
       async (name) => {
         savePath = `/exports/${name}.yaml`;
