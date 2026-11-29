@@ -44,6 +44,10 @@
       flex-grow: 1.2;
     }
 
+    &.ports {
+      flex-grow: 1;
+    }
+
     &.cpu {
       align-self: center;
 

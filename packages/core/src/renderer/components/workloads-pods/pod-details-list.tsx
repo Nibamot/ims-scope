@@ -20,6 +20,7 @@ import { LinkToNamespace, LinkToNode, LinkToPod } from "../kube-object-link";
 import { LineProgress } from "../line-progress";
 import { Table, TableCell, TableHead, TableRow } from "../table";
 import { WithTooltip } from "../with-tooltip";
+import { getPodPorts, PodPorts } from "./pod-ports";
 import podStoreInjectable from "./store.injectable";
 
 import type { KubeObject, Pod } from "@nibamot/kube-object";
@@ -31,6 +32,7 @@ enum sortBy {
   name = "name",
   node = "node",
   namespace = "namespace",
+  ports = "ports",
   cpu = "cpu",
   memory = "memory",
 }
@@ -152,6 +154,9 @@ class NonInjectedPodDetailsList extends React.Component<PodDetailsListProps & De
             <LinkToNamespace namespace={pod.getNs()} />
           </WithTooltip>
         </TableCell>
+        <TableCell className="ports">
+          <PodPorts pod={pod} />
+        </TableCell>
         <TableCell className="ready">
           {`${pod.getRunningContainers().length} / ${pod.getContainers().length}`}
         </TableCell>
@@ -198,6 +203,7 @@ class NonInjectedPodDetailsList extends React.Component<PodDetailsListProps & De
             [sortBy.name]: (pod) => pod.getName(),
             [sortBy.node]: (pod) => pod.getNodeName(),
             [sortBy.namespace]: (pod) => pod.getNs(),
+            [sortBy.ports]: (pod) => getPodPorts(pod)[0]?.containerPort,
             [sortBy.cpu]: (pod) => podStore.getPodKubeMetrics(pod).cpu,
             [sortBy.memory]: (pod) => podStore.getPodKubeMetrics(pod).memory,
           }}
@@ -218,6 +224,9 @@ class NonInjectedPodDetailsList extends React.Component<PodDetailsListProps & De
             )}
             <TableCell className="namespace" sortBy={sortBy.namespace}>
               Namespace
+            </TableCell>
+            <TableCell className="ports" sortBy={sortBy.ports}>
+              Ports
             </TableCell>
             <TableCell className="ready">Ready</TableCell>
             <TableCell className="cpu" sortBy={sortBy.cpu}>

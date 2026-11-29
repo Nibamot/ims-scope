@@ -8,6 +8,7 @@ export const COLUMN_PRIORITY = {
   RESTARTS: 50,
   OWNERS: 40,
   IP: 35,
+  PORTS: 33,
   NODE: 30,
   QOS: 20,
   AGE: 10,
