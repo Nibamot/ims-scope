@@ -9,7 +9,7 @@ import "./resource-selector.scss";
 import { observer } from "mobx-react";
 import { Badge } from "../../badge";
 import { Select } from "../../select";
-import { findOptimalDefaultContainerOfPod } from "./default-container-helper";
+import { findOptimalDefaultContainerOfPod, getAnnotatedDefaultContainerNameOfPod } from "./default-container-helper";
 
 import type { Container, Pod } from "@nibamot/kube-object";
 
@@ -67,19 +67,21 @@ export const LogResourceSelector = observer(({ model }: LogResourceSelectorProps
     model.reloadLogs();
   };
 
+  const annotatedDefault = getAnnotatedDefaultContainerNameOfPod(pod);
+  const containerLabel = (name: string) => (name === annotatedDefault ? `${name} (default)` : name);
   const containerSelectOptions = [
     {
       label: "Containers",
       options: pod.getContainers().map((container) => ({
         value: container,
-        label: container.name,
+        label: containerLabel(container.name),
       })),
     },
     {
       label: "Init Containers",
       options: pod.getInitContainers().map((container) => ({
         value: container,
-        label: container.name,
+        label: containerLabel(container.name),
       })),
     },
   ];

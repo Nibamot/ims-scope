@@ -15,6 +15,7 @@ import { ClusterMetricsResourceType } from "../../../common/cluster-types";
 import enabledMetricsInjectable from "../../api/catalog/entity/metrics-enabled.injectable";
 import portForwardStoreInjectable from "../../port-forward/port-forward-store/port-forward-store.injectable";
 import { Badge } from "../badge";
+import { getAnnotatedDefaultContainerNameOfPod } from "../dock/logs/default-container-helper";
 import { DrawerItem } from "../drawer";
 import { DurationAbsoluteTimestamp } from "../events";
 import { StatusBrick } from "../status-brick";
@@ -115,6 +116,7 @@ class NonInjectedPodDetailsContainer extends React.Component<PodDetailsContainer
         <div className="pod-container-title" id={id}>
           <StatusBrick className={containerStatusClassName(container, status)} />
           {name}
+          {name === getAnnotatedDefaultContainerNameOfPod(pod) && <span className="ml-2 opacity-60">(default)</span>}
         </div>
         {isMetricVisible && containersType === "containers" && (
           <>
