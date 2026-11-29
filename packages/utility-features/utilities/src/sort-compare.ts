@@ -27,8 +27,31 @@ export function rectifyOrdering(ordering: Ordering, direction: "asc" | "desc"): 
   return ordering;
 }
 
+const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
 /**
- * An ascending sorting function
+ * Compares two strings as a person reads them: runs of digits by the value of
+ * their number, so `job-2` comes before `job-10`, and letters without regard to
+ * their case. Strings the collator holds equal, such as `a` and `A`, fall back
+ * to comparing their code points, so the order stays total and stable.
+ */
+export function compareNaturally(left: string, right: string): Ordering {
+  const ordering = naturalCollator.compare(left, right);
+
+  if (ordering !== 0) {
+    return ordering < 0 ? Ordering.LESS : Ordering.GREATER;
+  }
+
+  if (left === right) {
+    return Ordering.EQUAL;
+  }
+
+  return left < right ? Ordering.LESS : Ordering.GREATER;
+}
+
+/**
+ * An ascending sorting function. Two strings are compared naturally, see
+ * `compareNaturally`, and `null` or `undefined` sorts after every value.
  * @param left An item from an array
  * @param right An item from an array
  * @returns The relative ordering in an ascending manner.
@@ -37,6 +60,18 @@ export function rectifyOrdering(ordering: Ordering, direction: "asc" | "desc"): 
  * - Greater if left > right
  */
 export function sortCompare<T>(left: T, right: T): Ordering {
+  if (left == null || right == null) {
+    if (left == null && right == null) {
+      return Ordering.EQUAL;
+    }
+
+    return left == null ? Ordering.GREATER : Ordering.LESS;
+  }
+
+  if (typeof left === "string" && typeof right === "string") {
+    return compareNaturally(left, right);
+  }
+
   if (left < right) {
     return Ordering.LESS;
   }
