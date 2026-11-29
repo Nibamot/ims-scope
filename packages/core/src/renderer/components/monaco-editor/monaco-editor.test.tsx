@@ -5,7 +5,7 @@
 
 import { act } from "@testing-library/react";
 import { editor } from "monaco-editor";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { getDiForUnitTesting } from "../../getDiForUnitTesting";
 import { renderFor } from "../test-utils/renderFor";
 import { MonacoEditor } from "./monaco-editor";
@@ -78,5 +78,45 @@ describe("<MonacoEditor />", () => {
     // Each render reads the model once (for the initial height); a few
     // renders are expected, an endless loop is not.
     expect(vi.mocked(editor.getModel).mock.calls.length).toBeLessThan(10);
+  });
+
+  it("creates its editor again when React.StrictMode remounts it", async () => {
+    // StrictMode, which wraps the application in development, mounts,
+    // unmounts and mounts again the same instance. The editor disposed by
+    // that unmount was never replaced, which left every editor empty in
+    // `pnpm dev`.
+    const editors: ReturnType<typeof createFakeEditor>[] = [];
+
+    vi.mocked(editor.create).mockImplementation(() => {
+      const fake = createFakeEditor();
+
+      editors.push(fake);
+
+      return fake as any;
+    });
+
+    render(
+      <StrictMode>
+        <MonacoEditor id="some-id" value="some-value" />
+      </StrictMode>,
+    );
+    await act(async () => {});
+
+    expect(editors).toHaveLength(2);
+    expect(editors[0].dispose).toHaveBeenCalled();
+    expect(editors[1].dispose).not.toHaveBeenCalled();
+  });
+
+  it("disposes its editor once when it unmounts", async () => {
+    const fake = createFakeEditor();
+
+    vi.mocked(editor.create).mockImplementation(() => fake as any);
+
+    const result = render(<MonacoEditor id="some-id" value="some-value" />);
+
+    await act(async () => {});
+    result.unmount();
+
+    expect(fake.dispose).toHaveBeenCalledTimes(1);
   });
 });

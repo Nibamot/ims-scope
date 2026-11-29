@@ -84,6 +84,13 @@ class NonInjectedMonacoEditor extends React.Component<MonacoEditorProps & Depend
   @observable readonly dimensions: { width?: number; height?: number } = {};
   @observable unmounting = false;
 
+  /**
+   * Whether `this.editor` was disposed by an unmount. `React.StrictMode`
+   * mounts, unmounts and mounts again the same instance in development, so a
+   * disposed editor must be told apart from a live one to be created anew.
+   */
+  private editorDisposed = false;
+
   // TODO: investigate how to replace with "common/logger"
   //  currently leads for stucking UI forever & infinite loop.
   //  e.g. happens on tab change/create, maybe some other cases too.
@@ -214,6 +221,9 @@ class NonInjectedMonacoEditor extends React.Component<MonacoEditorProps & Depend
   }
 
   componentDidMount() {
+    // A mount after an unmount, as React.StrictMode simulates it, starts over.
+    this.unmounting = false;
+
     try {
       this.createEditor();
       this.logger.debug(`[MONACO]: editor did mount`, this.logMetadata);
@@ -226,19 +236,21 @@ class NonInjectedMonacoEditor extends React.Component<MonacoEditorProps & Depend
     this.unmounting = true;
     this.saveViewState(this.model);
 
-    if (this.editor) {
+    if (this.editor && !this.editorDisposed) {
       this.dispose();
       this.editor.dispose();
+      this.editorDisposed = true;
     }
   }
 
   protected createEditor() {
-    if (!this.containerElem || this.editor || this.unmounting) {
+    if (!this.containerElem || this.unmounting || (this.editor && !this.editorDisposed)) {
       return;
     }
     const { language, readOnly, value: defaultValue } = this.props;
     const { theme } = this;
 
+    this.editorDisposed = false;
     this.editor = editor.create(this.containerElem, {
       model: this.model,
       detectIndentation: false, // allow `option.tabSize` to use custom number of spaces for [Tab]
