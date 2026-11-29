@@ -1,6 +1,6 @@
 {
   "name": "ims-scope",
-  "version": "2.0.10",
+  "version": "2.0.11",
   "private": true,
   "description": "IMS-Scope - Free IDE for Kubernetes",
   "keywords": [],
