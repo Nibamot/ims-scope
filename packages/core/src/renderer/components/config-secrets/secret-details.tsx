@@ -16,6 +16,7 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { autorun, makeObservable, observable } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
+import { SecretCertificates } from "../../../features/secret-certificates/renderer/secret-certificates";
 import { CopyToClipboardIcon } from "../copy-to-clipboard-icon";
 import { DrawerItem, DrawerTitle } from "../drawer";
 import { Input } from "../input";
@@ -183,6 +184,7 @@ class NonInjectedSecretDetails extends React.Component<SecretDetailsProps & Depe
       <div className="SecretDetails">
         <DrawerItem name="Type">{secret.type}</DrawerItem>
         {this.renderData()}
+        <SecretCertificates secret={secret} />
       </div>
     );
   }
