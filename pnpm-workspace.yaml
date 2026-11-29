@@ -89,6 +89,7 @@ catalog:
   '@xterm/addon-fit': 0.11.0
   '@xterm/addon-web-links': 0.12.0
   '@xterm/xterm': 6.0.0
+  ajv: 8.20.0
   ansi_up: 6.0.6
   arg: 5.0.2
   auto-bind: 5.0.1
@@ -119,6 +120,7 @@ catalog:
   openpgp: 6.3.1
   p-limit: 7.3.0
   proper-lockfile: 4.1.2
+  react-colorful: 5.8.1
   react-select: 5.10.2
   react-window: 2.3.0
   rfc6902: 5.2.0

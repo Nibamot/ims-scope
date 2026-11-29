@@ -1,0 +1,236 @@
+# Themes
+
+A IMS-Scope theme is a YAML file. Every theme, the built-in ones included,
+has the same format: IMS-Scope reads the files, lets the user pick one in
+Preferences → Personalization, import more and export any of them.
+
+## A theme file
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json
+apiVersion: freelens.app/v1
+kind: Theme
+metadata:
+  name: my-theme
+spec:
+  displayName: My theme
+  description: Teal on near-black
+  author: Jane Doe
+  dark:
+    colors:
+      primary: "#00a7a0"
+      mainBackground: "#101214"
+    terminalColors:
+      background: "#101214"
+      foreground: "#e0e0e0"
+    editor:
+      base: vs-dark
+      colors:
+        editor.background: "#101214"
+      tokens:
+        "": {background: "#101214"}
+        comment: "#6a737d"
+        keyword: {foreground: "#c792ea", fontStyle: bold}
+  light:
+    colors:
+      mainBackground: "#fafafa"
+```
+
+The file has the shape of a Kubernetes object:
+
+- `apiVersion` is `freelens.app/v1` and `kind` is `Theme`. A file with another
+  `apiVersion` or `kind` is refused.
+- `metadata.name` identifies the theme, and is what the preferences store. It
+  takes lowercase letters, digits and `-`, starts and ends with a letter or a
+  digit, and is at most 63 characters long. The names of the
+  [built-in themes](#built-in-themes) cannot be taken. `metadata` may also have `labels` and
+  `annotations`, which IMS-Scope keeps but does not interpret.
+- `spec.displayName` is the name shown in the preferences. `description` and
+  `author` are optional.
+- `spec.dark` and `spec.light` are the two variants. Each is optional, but a
+  theme has at least one. A theme with a single variant is always shown in
+  that variant, whatever the operating system's mode is.
+
+A file holds a single YAML document, so one file is one theme. A theme
+written as JSON is valid as well, since JSON is YAML.
+
+## A variant
+
+- `colors` are the colors of the application, by token name: `primary`,
+  `mainBackground`, `textColorPrimary` and so on. Each is set as a CSS custom
+  property of the same name, `--primary`.
+- `terminalColors` are the colors of the terminal: `foreground`,
+  `background`, `cursor`, the sixteen ANSI colors and a few more.
+- `editor` is the theme of the code editor (Monaco):
+  - `base` is the built-in Monaco theme it extends: `vs`, `vs-dark`,
+    `hc-black` or `hc-light`.
+  - `inherit` keeps the token styles of the base under the ones of the theme.
+  - `colors` are Monaco's editor colors, such as `editor.background`.
+  - `tokens` map a Monaco token name, such as `comment`, `string` or
+    `keyword.operator`, to its style. The empty name, `""`, is the style of
+    every token. A style is a color, which is the foreground, or a mapping
+    of `foreground`, `background` and `fontStyle` (`italic`, `bold`,
+    `underline` or `strikethrough`, several of them separated by spaces)
+    when more is needed.
+
+A variant may leave out any token, and the `editor` as a whole. What it
+leaves out comes from the default theme, `ims-scope`, in the same variant, so
+a theme of a few lines is complete. The default theme defines every token:
+exporting it from the preferences gives a full starting point.
+
+In the `editor`, the same holds for each field, each editor color and each
+token, so a theme can change a single token:
+
+```yaml
+editor:
+  tokens:
+    comment: "#6a737d"
+```
+
+A token the theme sets replaces the default theme's style of that token as a
+whole: `comment: "#6a737d"` sets the foreground and drops any background or
+font style the default theme gives `comment`.
+
+IMS-Scope ignores a color token of `colors` or `terminalColors` it does not
+know, and lists it when the file is imported, so a theme written for a newer
+IMS-Scope still loads in an older one. The names in `editor.colors` and
+`editor.tokens` are Monaco's, which IMS-Scope passes on without checking.
+
+### Colors
+
+A color is a hex value: `#rgb`, `#rrggbb` or `#rrggbbaa`. **Quote it**: in
+YAML an unquoted `#` starts a comment, so `primary: #00a7a0` leaves
+`primary` empty and the file is refused. The colors of the editor's tokens
+take six or eight digits only, `#rrggbb` or `#rrggbbaa`, and are quoted the
+same way.
+
+Fonts, sizes and spacing are not part of a theme.
+
+### Accent color
+
+The accent color the user picks in the preferences, for the dark and the
+light variant each, replaces the accent tokens of whichever theme is active:
+`blue`, `primary`, `buttonPrimaryBackground`, `menuActiveBackground` and
+`helmStableRepo`, and in the light variant `sidebarSubmenuActiveColor` as
+well. `textColorOnPrimary`, `sidebarActiveColor` and `drawerTitleText`, the
+text drawn on the accent, then take white or dark text, whichever contrasts
+better.
+
+The first swatch of each row, "Theme", stands for no choice: it shows the
+`primary` of the active theme in that variant, and is selected when no accent
+is stored. Without a choice, the theme's own colors stay. Every other swatch,
+Teal included, stores its color. A stored accent equal to the `primary` of the
+active variant leaves the theme as it is too, so Teal on `ims-scope` looks the
+same as "Theme".
+
+## Built-in themes
+
+IMS-Scope comes with these themes, each with a dark and a light variant:
+
+| `metadata.name` | Name          | Dark               | Light               |
+| --------------- | ------------- | ------------------ | ------------------- |
+| `ims-scope`     | IMS-Scope     | IMS-Scope          | IMS-Scope           |
+| `harbor`        | Harbor        | Harbor             | Harbor              |
+| `forest`        | Forest        | Forest             | Forest              |
+| `ember`         | Ember         | Ember              | Ember               |
+| `orchid`        | Orchid        | Orchid             | Orchid              |
+| `high-contrast` | High Contrast | High Contrast Dark | High Contrast Light |
+
+`ims-scope` is the default theme, and the theme every other one, built-in or
+imported, takes the tokens it leaves out from. The other built-in themes set
+every token. All of them are designs of IMS-Scope.
+
+The preferences list the built-in themes first, in this order, then the
+imported ones. A built-in theme cannot be removed, but can be exported as
+a starting point for a theme of your own.
+
+The files are in `packages/core/src/features/theme/files/common/`. Harbor,
+Forest, Ember and Orchid are derived from the default theme: its grays take a
+tint of the theme's hue (blue, green, warm brown and plum), and its teal accent
+is replaced by the theme's own (cobalt, moss, copper and orchid), dark enough
+that white text on it reaches the WCAG AA contrast, 4.5:1. The status colors
+and the ANSI colors stay those of the default theme.
+
+The High Contrast theme is for users who need stronger contrast than the other
+themes give. Its surfaces are black in High Contrast Dark and white in High
+Contrast Light, with a single step for headers and the hovered, selected and
+active states. It guarantees, in both variants:
+
+- every color drawn as text, the secondary text, the accent and the status
+  colors included, reaches the WCAG AAA contrast, 7:1, on every surface, and
+  placeholders and the text of disabled buttons reach 4.5:1;
+- the text on the accent, of buttons and of dialog headers reaches 7:1 on its
+  background;
+- borders, separators and the accent reach 3:1 on every surface;
+- every ANSI color of the terminal, the bright ones included, reaches 7:1 on
+  its background, which makes ANSI black a gray in the dark variant and ANSI
+  white a gray in the light one;
+- the editor extends Monaco's `hc-black` and `hc-light`, and every token
+  color reaches 7:1 on the background and on the highlighted line.
+
+Its accent is yellow with black text in the dark variant, and a deep violet
+with white text in the light one.
+
+## The JSON Schema
+
+The schema of `apiVersion: freelens.app/v1` is
+<https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json>,
+`schemas/theme-v1.schema.json` in this repository. It describes every token
+and checks the whole file. It is stricter than IMS-Scope: it rejects tokens it
+does not know, so that an editor marks a misspelled one.
+
+Editors with the YAML language server, such as VS Code with the YAML
+extension, validate a file against it through the modeline on its first
+line, which exported themes carry:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json
+```
+
+A theme written as JSON points at it with a `$schema` field. In CI, any JSON
+Schema validator for draft 2020-12 checks a theme against the same file.
+
+The schema is generated from the one the application validates with, and a
+test fails when the committed file differs from it. After changing the
+schema or a token, update the file with `pnpm test:unit:updatesnapshot`.
+
+## Importing a theme
+
+"Import theme..." in Preferences → Personalization opens a dialog that takes
+the URL of a theme file. The URL is `https:` or `http:`; any other scheme,
+`file:` included, is refused. The folder icon next to the input, "Browse",
+picks a local file instead, with the file dialog of the operating system, and
+imports it as soon as it is chosen.
+
+A theme file, from a URL or a local file, is at most 100 KiB. A larger local
+file is refused without being read, and a download stops as soon as it passes
+the limit, whatever size the server declares. A file or a download that is
+refused leaves the dialog open with the reason, so the URL can be corrected.
+
+The file is imported as it is, comments included, in the same way from both
+sources. The URL is not recorded: a theme imported from a URL is not updated
+from it later. Import it again to update it.
+
+## Where themes live
+
+Imported themes are files in the `themes` directory of the user data
+directory of IMS-Scope. Import copies a file there as `<metadata.name>.yaml`,
+and Remove deletes it. When that would replace a file, because
+`<metadata.name>.yaml` exists already (whatever it holds) or another file holds
+a theme of the same name, IMS-Scope says which and asks first. A file put there
+by hand is picked up as well, while
+IMS-Scope runs. A file that is invalid, whose name is taken by another file,
+or whose name is that of a built-in theme, is listed in Preferences →
+Personalization with the reason and is not applied. When the selected theme
+goes away, IMS-Scope falls back to the default theme.
+
+## Extensions
+
+`Renderer.Theme.activeTheme` describes the active theme in the variant in
+use: `name` is the theme's `metadata.name`, such as `ims-scope` or `harbor`, the
+same in both variants, so `type` is what tells dark from light. `isDefault`
+is set for the default theme only. `colors` and
+`terminalColors` are complete, with the accent color applied, and
+`monacoTheme` is the name the variant's editor theme is registered under in
+Monaco. `clouds-midnight` stays registered as the dark editor theme of the
+default theme.

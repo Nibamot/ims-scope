@@ -9,7 +9,6 @@
 import configureImmerInjectable from "./configure-immer.injectable";
 import configureMobxInjectable from "./configure-mobx.injectable";
 import listenUnloadInjectable from "./listen-unload.injectable";
-import loadMonacoThemesInjectable from "./load-monaco-themes.injectable";
 import refreshAccessibilityOnCrdChangesInjectable from "./refresh-accessibility-on-crd-changes.injectable";
 import setupAutoCrdApiCreationsInjectable from "./setup-auto-crd-api-creations.injectable";
 import setupAutoRegistrationInjectable from "./setup-auto-registration.injectable";
@@ -35,11 +34,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(listenUnloadInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    di.register(loadMonacoThemesInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

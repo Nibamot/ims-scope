@@ -13,6 +13,7 @@ import getAbsolutePathInjectable from "../../../../common/path/get-absolute-path
 import openLinkInBrowserInjectable from "../../../../common/utils/open-link-in-browser.injectable";
 import isLinuxInjectable from "../../../../common/vars/is-linux.injectable";
 import lensResourcesDirInjectable from "../../../../common/vars/lens-resources-dir.injectable";
+import manageZoomOfWebContentsInjectable from "../../../../features/zoom/main/manage-zoom-of-web-contents.injectable";
 import applicationWindowStateInjectable from "./application-window-state.injectable";
 import sessionCertificateVerifierInjectable from "./session-certificate-verifier.injectable";
 import setLensProxyTokenCookieInjectable from "./set-lens-proxy-token-cookie.injectable";
@@ -63,6 +64,7 @@ const createElectronWindowInjectable = getInjectable({
     const applicationInformation = di.inject(applicationInformationToken);
     const pathExistsSync = di.inject(pathExistsSyncInjectable);
     const sessionCertificateVerifier = di.inject(sessionCertificateVerifierInjectable);
+    const manageZoomOfWebContents = di.inject(manageZoomOfWebContentsInjectable);
 
     return (configuration) => {
       const applicationWindowState = di.inject(applicationWindowStateInjectable, {
@@ -115,6 +117,8 @@ const createElectronWindowInjectable = getInjectable({
 
       browserWindow.webContents.session.setCertificateVerifyProc(sessionCertificateVerifier);
 
+      const stopManagingZoom = manageZoomOfWebContents(browserWindow.webContents);
+
       browserWindow
         .on("focus", () => {
           configuration.onFocus?.();
@@ -123,6 +127,7 @@ const createElectronWindowInjectable = getInjectable({
           configuration.onBlur?.();
         })
         .on("closed", () => {
+          stopManagingZoom();
           configuration.onClose();
           applicationWindowState.unmanage();
         })
