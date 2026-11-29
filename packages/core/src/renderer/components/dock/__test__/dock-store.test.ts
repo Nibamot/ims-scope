@@ -75,4 +75,20 @@ describe("DockStore", () => {
 
     expect(dockStore.selectedTabId).toBe("terminal");
   });
+
+  it("closes the tabs to the left of a tab and keeps it selected", () => {
+    dockStore.tabs = initialTabs;
+    dockStore.selectTab("edit");
+    dockStore.closeTabsToTheLeft("edit");
+
+    expect(dockStore.tabs.map((tab) => tab.id)).toEqual(["edit", "install", "logs"]);
+    expect(dockStore.selectedTabId).toBe("edit");
+  });
+
+  it("closes nothing to the left of the first tab", () => {
+    dockStore.tabs = initialTabs;
+    dockStore.closeTabsToTheLeft("terminal");
+
+    expect(dockStore.tabs).toHaveLength(initialTabs.length);
+  });
 });
