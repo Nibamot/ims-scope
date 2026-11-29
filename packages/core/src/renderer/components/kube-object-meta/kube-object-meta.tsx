@@ -59,6 +59,27 @@ function ManagedFieldEntryLabel({ entry }: { entry: ManagedFieldsEntry }) {
   );
 }
 
+const lastAppliedConfigurationAnnotation = "kubectl.kubernetes.io/last-applied-configuration";
+
+/**
+ * The configuration `kubectl apply` last applied to an object, from the JSON
+ * kubectl keeps in an annotation of it, as YAML. `undefined` when the object
+ * has no such annotation or it does not hold valid JSON.
+ */
+export function getLastAppliedConfigurationYaml(object: KubeObject): string | undefined {
+  const json = object.metadata.annotations?.[lastAppliedConfigurationAnnotation];
+
+  if (!json) {
+    return undefined;
+  }
+
+  try {
+    return yaml.dump(JSON.parse(json), defaultYamlDumpOptions);
+  } catch {
+    return undefined;
+  }
+}
+
 const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMetaProps) => {
   const { apiManager, getDetailsUrl, object, hideFields = ["uid", "resourceVersion", "selfLink"], logger } = props;
 
@@ -92,6 +113,7 @@ const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMeta
     metadata: { creationTimestamp, deletionTimestamp, managedFields },
   } = object;
   const ownerRefs = object.getOwnerRefs();
+  const lastAppliedConfiguration = getLastAppliedConfigurationYaml(object);
   const namespace = object.getNs();
 
   return (
@@ -136,6 +158,13 @@ const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMeta
               <Link to={getDetailsUrl(apiManager.lookupApiLink(ref, object))}>{ref.name}</Link>
             </p>
           ))}
+        </DrawerItem>
+      )}
+      {lastAppliedConfiguration && (
+        <DrawerItem name="Last Applied Configuration" hidden={isHidden("annotations")}>
+          <DrawerParamToggler label="kubectl apply">
+            <MonacoEditor readOnly style={{ height: 300 }} value={lastAppliedConfiguration} />
+          </DrawerParamToggler>
         </DrawerItem>
       )}
       {managedFields && managedFields.length > 0 && (
