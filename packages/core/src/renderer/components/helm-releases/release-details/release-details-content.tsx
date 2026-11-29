@@ -15,6 +15,7 @@ import { kebabCase } from "es-toolkit";
 import { observer } from "mobx-react";
 import { Badge } from "../../badge";
 import { Checkbox } from "../../checkbox";
+import { CopyToClipboardIcon } from "../../copy-to-clipboard-icon";
 import { DrawerItem, DrawerTitle } from "../../drawer";
 import { SubTitle } from "../../layout/sub-title";
 import { MonacoEditor } from "../../monaco-editor";
@@ -142,7 +143,10 @@ const ReleaseValues = observer(({ releaseId, configuration, onlyUserSuppliedValu
 
   return (
     <div className="values">
-      <DrawerTitle>Values</DrawerTitle>
+      <DrawerTitle className="flex items-center gap-2">
+        Values
+        <CopyToClipboardIcon value={() => configuration.nonSavedValue.get()} data-testid="helm-release-values-copy" />
+      </DrawerTitle>
 
       <div className="flex flex-col gap-2">
         <Checkbox

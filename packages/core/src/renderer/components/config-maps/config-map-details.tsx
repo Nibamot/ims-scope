@@ -14,6 +14,7 @@ import { withInjectables } from "@ogre-tools/injectable-react";
 import { autorun, makeObservable, observable } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
+import { CopyToClipboardIcon } from "../copy-to-clipboard-icon";
 import { DrawerTitle } from "../drawer";
 import { MonacoEditor } from "../monaco-editor";
 import configMapStoreInjectable from "./store.injectable";
@@ -109,7 +110,13 @@ class NonInjectedConfigMapDetails extends React.Component<ConfigMapDetailsProps 
             <DrawerTitle>Data</DrawerTitle>
             {data.map(([name, value = ""]) => (
               <div key={name} className="data">
-                <div className="name">{name}</div>
+                <div className="name flex items-center gap-2">
+                  {name}
+                  <CopyToClipboardIcon
+                    value={() => this.data.get(name) ?? ""}
+                    data-testid={`config-map-data-${name}-copy`}
+                  />
+                </div>
                 <MonacoEditor
                   id={`config-map-data-${name}`}
                   style={{

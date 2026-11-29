@@ -12,6 +12,7 @@ import * as yaml from "js-yaml";
 import { observer } from "mobx-react";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
 import { defaultYamlDumpOptions } from "../../../common/kube-helpers";
+import { CopyToClipboardIcon } from "../copy-to-clipboard-icon";
 import { DrawerItem, DrawerItemLabels, DrawerParamToggler } from "../drawer";
 import { DurationAbsoluteTimestamp } from "../events";
 import getDetailsUrlInjectable from "../kube-detail-params/get-details-url.injectable";
@@ -162,7 +163,14 @@ const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMeta
       )}
       {lastAppliedConfiguration && (
         <DrawerItem name="Last Applied Configuration" hidden={isHidden("annotations")}>
-          <DrawerParamToggler label="kubectl apply">
+          <DrawerParamToggler
+            label={
+              <span className="flex items-center gap-2">
+                kubectl apply
+                <CopyToClipboardIcon value={lastAppliedConfiguration} />
+              </span>
+            }
+          >
             <MonacoEditor readOnly style={{ height: 300 }} value={lastAppliedConfiguration} />
           </DrawerParamToggler>
         </DrawerItem>
@@ -175,7 +183,12 @@ const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMeta
             // operation alone are not unique — a manager typically owns both a plain
             // Update and an Update of the status subresource.
             <DrawerParamToggler
-              label={<ManagedFieldEntryLabel entry={entry} />}
+              label={
+                <span className="flex items-center gap-2">
+                  <ManagedFieldEntryLabel entry={entry} />
+                  <CopyToClipboardIcon value={() => yaml.dump(entry.fieldsV1, defaultYamlDumpOptions)} />
+                </span>
+              }
               key={`${entry.manager}-${entry.operation}-${entry.apiVersion ?? ""}-${entry.subresource ?? ""}`}
             >
               <MonacoEditor
