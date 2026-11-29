@@ -37,7 +37,7 @@ metadata:
 spec:
   displayName: Ayu
   description: Ayu Dark and Ayu Light, after the Ayu color scheme (ayutheme.com)
-  author: Freelens Authors
+  author: IMS-Scope Authors
   dark:
     colors:
       blue: "#59c2ff"

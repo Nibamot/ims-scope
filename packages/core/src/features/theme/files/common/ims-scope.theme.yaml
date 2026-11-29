@@ -10,7 +10,7 @@ metadata:
 spec:
   displayName: IMS-Scope
   description: The default IMS-Scope theme
-  author: Freelens Authors
+  author: IMS-Scope Authors
   dark:
     colors:
       blue: "#00a7a0"

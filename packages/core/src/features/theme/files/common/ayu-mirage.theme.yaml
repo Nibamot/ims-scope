@@ -37,7 +37,7 @@ metadata:
 spec:
   displayName: Ayu Mirage
   description: Ayu Mirage and Ayu Light, after the Ayu color scheme (ayutheme.com)
-  author: Freelens Authors
+  author: IMS-Scope Authors
   dark:
     colors:
       blue: "#73d0ff"

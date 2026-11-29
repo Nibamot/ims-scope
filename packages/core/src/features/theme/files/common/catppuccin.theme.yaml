@@ -40,7 +40,7 @@ metadata:
 spec:
   displayName: Catppuccin
   description: Catppuccin Mocha and Latte, after the Catppuccin theme (catppuccin.com)
-  author: Freelens Authors
+  author: IMS-Scope Authors
   dark:
     colors:
       blue: "#cba6f7"

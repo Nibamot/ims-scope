@@ -50,7 +50,7 @@ metadata:
 spec:
   displayName: Solarized
   description: Solarized Dark and Solarized Light, after Solarized by Ethan Schoonover (ethanschoonover.com/solarized)
-  author: Freelens Authors
+  author: IMS-Scope Authors
   dark:
     colors:
       blue: "#268bd2"

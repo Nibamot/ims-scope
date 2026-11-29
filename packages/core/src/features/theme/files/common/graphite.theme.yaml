@@ -41,7 +41,7 @@ metadata:
 spec:
   displayName: Graphite
   description: Graphite and Graphite Light, after the Graphite theme for Home Assistant by Tilman Griesel (graphite.rocketengine.io)
-  author: Freelens Authors
+  author: IMS-Scope Authors
   dark:
     colors:
       blue: "#e08a00"

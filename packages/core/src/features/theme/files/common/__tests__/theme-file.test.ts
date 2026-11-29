@@ -795,7 +795,7 @@ describe("theme files", () => {
 
         expect(findBuiltInTheme("high-contrast")?.spec).toMatchObject({
           displayName: "High Contrast",
-          author: "Freelens Authors",
+          author: "IMS-Scope Authors",
         });
         expect(source).not.toContain("Permission is hereby granted");
       });

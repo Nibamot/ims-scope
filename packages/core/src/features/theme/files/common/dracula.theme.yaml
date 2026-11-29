@@ -37,7 +37,7 @@ metadata:
 spec:
   displayName: Dracula
   description: Dracula Classic and Alucard Classic, after the Dracula theme (draculatheme.com)
-  author: Freelens Authors
+  author: IMS-Scope Authors
   dark:
     colors:
       blue: "#bd93f9"

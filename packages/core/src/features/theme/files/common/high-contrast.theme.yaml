@@ -28,7 +28,7 @@ metadata:
 spec:
   displayName: High Contrast
   description: High Contrast Dark and High Contrast Light, with text at the WCAG AAA contrast and borders at 3:1
-  author: Freelens Authors
+  author: IMS-Scope Authors
   dark:
     colors:
       blue: "#00e5ff"
