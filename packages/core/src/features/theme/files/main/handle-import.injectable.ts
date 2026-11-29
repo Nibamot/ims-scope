@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { getRequestChannelListenerInjectable } from "@freelensapp/messaging";
+import { getRequestChannelListenerInjectable } from "@nibamot/messaging";
 import fsInjectable from "../../../../common/fs/fs.injectable";
 import pathExistsInjectable from "../../../../common/fs/path-exists.injectable";
 import readFileInjectable from "../../../../common/fs/read-file.injectable";

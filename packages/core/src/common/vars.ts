@@ -5,7 +5,7 @@
  */
 
 // App's common configuration for any process (main, renderer, build pipeline, etc.)
-export const defaultThemePreference = "freelens";
+export const defaultThemePreference = "ims-scope";
 export const defaultThemeVariantPreference = "system";
 export const defaultFontSize = 12;
 export const defaultTerminalFontFamily = "RobotoMono";

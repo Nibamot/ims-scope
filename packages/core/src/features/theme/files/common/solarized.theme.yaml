@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json
 #
-# A built-in theme of Freelens, Solarized: Solarized Dark and Solarized Light. It sets every
-# token, so nothing of it comes from the default theme, freelens.
+# A built-in theme of IMS-Scope, Solarized: Solarized Dark and Solarized Light. It sets every
+# token, so nothing of it comes from the default theme, ims-scope.
 #
 # The colors are those of Solarized by Ethan Schoonover, https://ethanschoonover.com/solarized/:
 # the sixteen colors of https://github.com/altercation/solarized, base03 to base3 and the eight
@@ -12,7 +12,7 @@
 # from `xresources/solarized`, and the editor colors follow the syntax groups of the Vim theme,
 # `vim-colors-solarized/colors/solarized.vim`.
 #
-# A base color that Freelens draws as text the user has to read and that does not reach the WCAG
+# A base color that IMS-Scope draws as text the user has to read and that does not reach the WCAG
 # AA contrast on its background is replaced with the next base color that does: the secondary
 # text, base01 (base1), takes base0 (base01), and in the light variant the body text, base00,
 # takes base01, also in the terminal and the editor. The emphasized text of the light variant,

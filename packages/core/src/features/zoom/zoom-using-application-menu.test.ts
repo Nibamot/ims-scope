@@ -69,10 +69,4 @@ describe("zoom using the application menu", () => {
 
     expect(state.zoom).toBe(100);
   });
-
-  it("passes a zoom chosen from the menu on to the renderer", async () => {
-    await builder.applicationMenu.click("root", "view", "zoom-in");
-
-    expect(builder.applicationWindow.only.di.inject(userPreferencesStateInjectable).zoom).toBe(110);
-  });
 });

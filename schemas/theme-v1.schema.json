@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json",
-  "title": "Freelens theme",
-  "description": "A Freelens theme file, apiVersion freelens.app/v1",
+  "$id": "https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json",
+  "title": "IMS-Scope theme",
+  "description": "A IMS-Scope theme file, apiVersion freelens.app/v1",
   "type": "object",
   "properties": {
     "$schema": {

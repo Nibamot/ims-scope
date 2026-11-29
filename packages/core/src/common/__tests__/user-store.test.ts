@@ -84,11 +84,11 @@ describe("user store tests", () => {
     });
 
     describe.each([
-      [undefined, "freelens", "system"],
-      ["system", "freelens", "system"],
-      ["Dark", "freelens", "dark"],
-      ["Light", "freelens", "light"],
-      ["some removed theme", "freelens", "dark"],
+      [undefined, "ims-scope", "system"],
+      ["system", "ims-scope", "system"],
+      ["Dark", "ims-scope", "dark"],
+      ["Light", "ims-scope", "light"],
+      ["some removed theme", "ims-scope", "dark"],
     ] as const)("with the colorTheme %j of an earlier version", (colorTheme, theme, themeVariant) => {
       beforeEach(() => {
         const writeJsonSync = di.inject(writeJsonSyncInjectable);
@@ -116,8 +116,8 @@ describe("user store tests", () => {
 
     describe.each([
       [undefined, "", "dark"],
-      ["Dark", "freelens", "dark"],
-      ["Light", "freelens", "light"],
+      ["Dark", "ims-scope", "dark"],
+      ["Light", "ims-scope", "light"],
     ] as const)("with the terminalTheme %j of an earlier version", (terminalTheme, name, variant) => {
       beforeEach(() => {
         const writeJsonSync = di.inject(writeJsonSyncInjectable);

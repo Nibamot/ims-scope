@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json
 #
-# A built-in theme of Freelens, High Contrast: High Contrast Dark and High Contrast Light. It sets
-# every token, so nothing of it comes from the default theme, freelens. It is a design of Freelens
+# A built-in theme of IMS-Scope, High Contrast: High Contrast Dark and High Contrast Light. It sets
+# every token, so nothing of it comes from the default theme, ims-scope. It is a design of IMS-Scope
 # of its own, for users who need stronger contrast than the other themes give.
 #
 # The surfaces are black (white) with a single step, #1a1a1a (#ebebeb), for headers and for the

@@ -1,13 +1,13 @@
 # Themes
 
-A Freelens theme is a YAML file. Every theme, the built-in ones included,
-has the same format: Freelens reads the files, lets the user pick one in
+A IMS-Scope theme is a YAML file. Every theme, the built-in ones included,
+has the same format: IMS-Scope reads the files, lets the user pick one in
 Preferences → Personalization, import more and export any of them.
 
 ## A theme file
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json
 apiVersion: freelens.app/v1
 kind: Theme
 metadata:
@@ -44,7 +44,7 @@ The file has the shape of a Kubernetes object:
   takes lowercase letters, digits and `-`, starts and ends with a letter or a
   digit, and is at most 63 characters long. The names of the
   [built-in themes](#built-in-themes) cannot be taken. `metadata` may also have `labels` and
-  `annotations`, which Freelens keeps but does not interpret.
+  `annotations`, which IMS-Scope keeps but does not interpret.
 - `spec.displayName` is the name shown in the preferences. `description` and
   `author` are optional.
 - `spec.dark` and `spec.light` are the two variants. Each is optional, but a
@@ -74,7 +74,7 @@ written as JSON is valid as well, since JSON is YAML.
     when more is needed.
 
 A variant may leave out any token, and the `editor` as a whole. What it
-leaves out comes from the default theme, `freelens`, in the same variant, so
+leaves out comes from the default theme, `ims-scope`, in the same variant, so
 a theme of a few lines is complete. The default theme defines every token:
 exporting it from the preferences gives a full starting point.
 
@@ -91,10 +91,10 @@ A token the theme sets replaces the default theme's style of that token as a
 whole: `comment: "#6a737d"` sets the foreground and drops any background or
 font style the default theme gives `comment`.
 
-Freelens ignores a color token of `colors` or `terminalColors` it does not
+IMS-Scope ignores a color token of `colors` or `terminalColors` it does not
 know, and lists it when the file is imported, so a theme written for a newer
-Freelens still loads in an older one. The names in `editor.colors` and
-`editor.tokens` are Monaco's, which Freelens passes on without checking.
+IMS-Scope still loads in an older one. The names in `editor.colors` and
+`editor.tokens` are Monaco's, which IMS-Scope passes on without checking.
 
 ### Colors
 
@@ -120,16 +120,16 @@ The first swatch of each row, "Theme", stands for no choice: it shows the
 `primary` of the active theme in that variant, and is selected when no accent
 is stored. Without a choice, the theme's own colors stay. Every other swatch,
 Teal included, stores its color. A stored accent equal to the `primary` of the
-active variant leaves the theme as it is too, so Teal on `freelens` looks the
+active variant leaves the theme as it is too, so Teal on `ims-scope` looks the
 same as "Theme".
 
 ## Built-in themes
 
-Freelens comes with these themes, each with a dark and a light variant:
+IMS-Scope comes with these themes, each with a dark and a light variant:
 
 | `metadata.name` | Name          | Dark               | Light               |
 | --------------- | ------------- | ------------------ | ------------------- |
-| `freelens`      | Freelens      | Freelens           | Freelens            |
+| `ims-scope`      | IMS-Scope      | IMS-Scope           | IMS-Scope            |
 | `ayu`           | Ayu           | Ayu Dark           | Ayu Light           |
 | `ayu-mirage`    | Ayu Mirage    | Ayu Mirage         | Ayu Light           |
 | `dracula`       | Dracula       | Dracula Classic    | Alucard Classic     |
@@ -138,7 +138,7 @@ Freelens comes with these themes, each with a dark and a light variant:
 | `solarized`     | Solarized     | Solarized Dark     | Solarized Light     |
 | `high-contrast` | High Contrast | High Contrast Dark | High Contrast Light |
 
-`freelens` is the default theme, and the theme every other one, built-in or
+`ims-scope` is the default theme, and the theme every other one, built-in or
 imported, takes the tokens it leaves out from. The other built-in themes set
 every token. The Ayu themes share the same Ayu Light variant.
 
@@ -197,7 +197,7 @@ the background is the closest color of the same hue that does. Its accent is
 Solarized blue, with base03 darkened to the WCAG AA contrast on it in both
 variants. The file carries the MIT notice of Solarized in its header.
 
-The High Contrast theme is a design of Freelens of its own, for users who
+The High Contrast theme is a design of IMS-Scope of its own, for users who
 need stronger contrast than the other themes give. Its surfaces are black in
 High Contrast Dark and white in High Contrast Light, with a single step for
 headers and the hovered, selected and active states, and borders tell the
@@ -227,9 +227,9 @@ white text in the light one.
 ## The JSON Schema
 
 The schema of `apiVersion: freelens.app/v1` is
-<https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json>,
+<https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json>,
 `schemas/theme-v1.schema.json` in this repository. It describes every token
-and checks the whole file. It is stricter than Freelens: it rejects tokens it
+and checks the whole file. It is stricter than IMS-Scope: it rejects tokens it
 does not know, so that an editor marks a misspelled one.
 
 Editors with the YAML language server, such as VS Code with the YAML
@@ -237,7 +237,7 @@ extension, validate a file against it through the modeline on its first
 line, which exported themes carry:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json
 ```
 
 A theme written as JSON points at it with a `$schema` field. In CI, any JSON
@@ -267,20 +267,20 @@ from it later. Import it again to update it.
 ## Where themes live
 
 Imported themes are files in the `themes` directory of the user data
-directory of Freelens. Import copies a file there as `<metadata.name>.yaml`,
+directory of IMS-Scope. Import copies a file there as `<metadata.name>.yaml`,
 and Remove deletes it. When that would replace a file, because
 `<metadata.name>.yaml` exists already (whatever it holds) or another file holds
-a theme of the same name, Freelens says which and asks first. A file put there
+a theme of the same name, IMS-Scope says which and asks first. A file put there
 by hand is picked up as well, while
-Freelens runs. A file that is invalid, whose name is taken by another file,
+IMS-Scope runs. A file that is invalid, whose name is taken by another file,
 or whose name is that of a built-in theme, is listed in Preferences →
 Personalization with the reason and is not applied. When the selected theme
-goes away, Freelens falls back to the default theme.
+goes away, IMS-Scope falls back to the default theme.
 
 ## Extensions
 
 `Renderer.Theme.activeTheme` describes the active theme in the variant in
-use: `name` is the theme's `metadata.name`, such as `freelens` or `ayu`, the
+use: `name` is the theme's `metadata.name`, such as `ims-scope` or `ayu`, the
 same in both variants, so `type` is what tells dark from light. `isDefault`
 is set for the default theme only. `colors` and
 `terminalColors` are complete, with the accent color applied, and

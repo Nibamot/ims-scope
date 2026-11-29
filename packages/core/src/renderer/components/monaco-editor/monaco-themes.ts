@@ -8,7 +8,7 @@ import type { editor } from "monaco-editor";
 
 /**
  * The names of the built-in editor themes: Monaco's own, and `clouds-midnight`, the dark editor
- * theme of the built-in Freelens theme. Every theme registers its own editor themes under further
+ * theme of the built-in IMS-Scope theme. Every theme registers its own editor themes under further
  * names, which `LensTheme.monacoTheme` gives.
  */
 export type MonacoTheme = "vs" | "vs-dark" | "hc-black" | MonacoCustomTheme;

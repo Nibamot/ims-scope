@@ -27,7 +27,7 @@ export const getAvailableVariants = (theme: ThemeFile): ThemeVariantName[] =>
  * The name the editor theme of a variant is registered under in Monaco.
  */
 export const getMonacoThemeName = (themeName: string, variant: ThemeVariantName) =>
-  `freelens-theme-${themeName}-${variant}`;
+  `ims-scope-theme-${themeName}-${variant}`;
 
 const pickKnown = <Name extends string>(
   names: readonly Name[],

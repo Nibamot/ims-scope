@@ -8,7 +8,7 @@ import { defaultThemePreference } from "../../../common/vars";
 import type { UserPreferencesModel } from "./preferences-helpers";
 
 /**
- * The preferences as Freelens stored them before themes became files, which had a single
+ * The preferences as IMS-Scope stored them before themes became files, which had a single
  * `colorTheme`, `"system"`, `"Dark"` or `"Light"`, and a terminal theme that named the same themes.
  */
 export type LegacyThemePreferences = UserPreferencesModel & {
@@ -16,7 +16,7 @@ export type LegacyThemePreferences = UserPreferencesModel & {
 };
 
 /**
- * Turns the theme preferences of an earlier Freelens into a theme and a variant, so that an
+ * Turns the theme preferences of an earlier IMS-Scope into a theme and a variant, so that an
  * update changes nothing visible:
  *
  * - `colorTheme` `"system"` becomes the `System` variant of the built-in theme, `"Dark"` and

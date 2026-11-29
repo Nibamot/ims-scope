@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json
 #
-# A built-in theme of Freelens, Graphite: Graphite and Graphite Light. It sets every token, so
-# nothing of it comes from the default theme, freelens.
+# A built-in theme of IMS-Scope, Graphite: Graphite and Graphite Light. It sets every token, so
+# nothing of it comes from the default theme, ims-scope.
 #
 # The colors are those of Graphite, the calm and clean theme for Home Assistant by Tilman
 # Griesel, https://graphite.rocketengine.io/: the `token-*` variables and the code editor colors

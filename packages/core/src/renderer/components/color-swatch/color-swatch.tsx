@@ -3,14 +3,14 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { TooltipPosition, withTooltip } from "@freelensapp/tooltip";
-import { cssNames } from "@freelensapp/utilities";
+import { TooltipPosition, withTooltip } from "@nibamot/tooltip";
+import { cssNames } from "@nibamot/utilities";
 import { useEffect, useRef, useState } from "react";
 import { HexColorInput, HexColorPicker } from "react-colorful";
 import { getTextColorOnAccent } from "../../themes/accent-colors";
 import styles from "./color-swatch.module.scss";
 
-import type { StrictReactNode } from "@freelensapp/utilities";
+import type { StrictReactNode } from "@nibamot/utilities";
 
 import type { ButtonHTMLAttributes } from "react";
 

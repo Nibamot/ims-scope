@@ -37,7 +37,7 @@ describe("active theme with an accent color", () => {
 
     di = getDiForUnitTesting();
     di.override(accentColorsInjectable, () => computed(() => ({ dark: undefined, light: undefined, ...accentColors })));
-    di.override(themePreferenceInjectable, () => computed(() => ({ name: "freelens", variant: type })));
+    di.override(themePreferenceInjectable, () => computed(() => ({ name: "ims-scope", variant: type })));
 
     const baseTheme = resolveThemeVariant(defaultTheme, type, defaultTheme);
 
@@ -136,7 +136,7 @@ describe("active theme with an accent color", () => {
   describe("when the theme follows the computer", () => {
     beforeEach(() => {
       di.override(accentColorsInjectable, () => computed(() => ({ dark: purple, light: cyan })));
-      di.override(themePreferenceInjectable, () => computed(() => ({ name: "freelens", variant: "system" as const })));
+      di.override(themePreferenceInjectable, () => computed(() => ({ name: "ims-scope", variant: "system" as const })));
     });
 
     it("applies the dark accent in dark mode", () => {
@@ -198,12 +198,12 @@ spec:
   it("is the built-in theme in the variant of the operating system by default", () => {
     const theme = di.inject(activeThemeInjectable).get();
 
-    expect(theme).toMatchObject({ name: "freelens", type: "light", isDefault: true });
+    expect(theme).toMatchObject({ name: "ims-scope", type: "light", isDefault: true });
     expect(theme.colors.mainBackground).toBe("#f1f1f1");
   });
 
   it("names the editor theme of the variant", () => {
-    expect(di.inject(activeThemeInjectable).get().monacoTheme).toBe("freelens-theme-freelens-light");
+    expect(di.inject(activeThemeInjectable).get().monacoTheme).toBe("ims-scope-theme-ims-scope-light");
   });
 
   describe("with an imported theme that has only a dark variant selected", () => {
@@ -229,7 +229,7 @@ spec:
         type: "dark",
         author: "Someone",
         description: "",
-        monacoTheme: "freelens-theme-midnight-dark",
+        monacoTheme: "ims-scope-theme-midnight-dark",
       });
       expect(di.inject(activeThemeInjectable).get().isDefault).toBeUndefined();
     });
@@ -254,7 +254,7 @@ spec:
     it("falls back to the built-in theme when the theme is removed", () => {
       di.inject(importedThemesStateInjectable).set({ themes: [], invalidFiles: [] });
 
-      expect(di.inject(activeThemeInjectable).get()).toMatchObject({ name: "freelens", type: "light" });
+      expect(di.inject(activeThemeInjectable).get()).toMatchObject({ name: "ims-scope", type: "light" });
     });
 
     it("gives the terminal the colors of the theme", () => {
@@ -283,12 +283,12 @@ spec:
     it("follows the operating system between its variants", () => {
       const activeTheme = di.inject(activeThemeInjectable);
 
-      expect(activeTheme.get()).toMatchObject({ name, type: "light", monacoTheme: `freelens-theme-${name}-light` });
+      expect(activeTheme.get()).toMatchObject({ name, type: "light", monacoTheme: `ims-scope-theme-${name}-light` });
       expect(activeTheme.get().colors.mainBackground).toBe(lightMainBackground);
 
       runInAction(() => systemType.set("dark"));
 
-      expect(activeTheme.get()).toMatchObject({ name, type: "dark", monacoTheme: `freelens-theme-${name}-dark` });
+      expect(activeTheme.get()).toMatchObject({ name, type: "dark", monacoTheme: `ims-scope-theme-${name}-dark` });
       expect(activeTheme.get().colors.mainBackground).toBe(darkMainBackground);
     });
 
@@ -341,7 +341,7 @@ spec:
   describe("the terminal theme", () => {
     it("can be a variant of another theme", () => {
       importTheme(darkOnlyTheme);
-      di.inject(userPreferencesStateInjectable).terminalTheme = "freelens";
+      di.inject(userPreferencesStateInjectable).terminalTheme = "ims-scope";
       di.inject(userPreferencesStateInjectable).terminalThemeVariant = "dark";
 
       expect(di.inject(xtermColorThemeInjectable).get().background).toBe(

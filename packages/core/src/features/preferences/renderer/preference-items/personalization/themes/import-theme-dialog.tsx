@@ -3,8 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { Icon } from "@freelensapp/icon";
-import { prevDefault } from "@freelensapp/utilities";
+import { Icon } from "@nibamot/icon";
+import { prevDefault } from "@nibamot/utilities";
 import { useRef, useState } from "react";
 import { Dialog } from "../../../../../../renderer/components/dialog";
 import { Input, InputValidators, inputValidator } from "../../../../../../renderer/components/input";
@@ -12,7 +12,7 @@ import { Wizard, WizardStep } from "../../../../../../renderer/components/wizard
 import { getThemeUrlError } from "../../../../../theme/files/common/import-source";
 import styles from "./themes.module.scss";
 
-import type { StrictReactNode } from "@freelensapp/utilities";
+import type { StrictReactNode } from "@nibamot/utilities";
 
 import type { ImportThemeRequest } from "../../../../../theme/files/common/channels";
 

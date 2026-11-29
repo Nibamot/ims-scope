@@ -52,7 +52,7 @@ describe("accent color preference", () => {
 
   it("names the theme in the tooltip of Theme", () => {
     expect(screen.getByTestId("tooltip-content-for-accent-color-dark-theme")).toHaveTextContent(
-      "The accent of the Freelens theme",
+      "The accent of the IMS-Scope theme",
     );
   });
 

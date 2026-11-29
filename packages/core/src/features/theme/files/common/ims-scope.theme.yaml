@@ -1,15 +1,15 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json
 #
-# The default theme of Freelens, and the reference of every other theme: it defines every token,
+# The default theme of IMS-Scope, and the reference of every other theme: it defines every token,
 # and every other theme, built-in or imported, takes the tokens it leaves out from here, in the
 # same variant.
 apiVersion: freelens.app/v1
 kind: Theme
 metadata:
-  name: freelens
+  name: ims-scope
 spec:
-  displayName: Freelens
-  description: The default Freelens theme
+  displayName: IMS-Scope
+  description: The default IMS-Scope theme
   author: Freelens Authors
   dark:
     colors:

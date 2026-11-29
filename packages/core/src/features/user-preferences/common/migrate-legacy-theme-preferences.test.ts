@@ -13,7 +13,7 @@ describe("migrating the theme preferences of an earlier version", () => {
     ["Light", "light"],
     ["unknown", "dark"],
   ] as const)("turns colorTheme %j into the %s variant of the built-in theme", (colorTheme, themeVariant) => {
-    expect(migrateLegacyThemePreferences({ colorTheme })).toEqual({ theme: "freelens", themeVariant });
+    expect(migrateLegacyThemePreferences({ colorTheme })).toEqual({ theme: "ims-scope", themeVariant });
   });
 
   it("leaves preferences without colorTheme alone", () => {
@@ -29,7 +29,7 @@ describe("migrating the theme preferences of an earlier version", () => {
     ["Light", "light"],
   ] as const)("turns terminalTheme %j into the %s variant of the built-in theme", (terminalTheme, variant) => {
     expect(migrateLegacyThemePreferences({ terminalTheme })).toEqual({
-      terminalTheme: "freelens",
+      terminalTheme: "ims-scope",
       terminalThemeVariant: variant,
     });
   });

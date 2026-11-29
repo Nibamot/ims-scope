@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json
 #
-# A built-in theme of Freelens, Ayu Mirage: Ayu Mirage and Ayu Light. It sets every token, so nothing
-# of it comes from the default theme, freelens.
+# A built-in theme of IMS-Scope, Ayu Mirage: Ayu Mirage and Ayu Light. It sets every token, so nothing
+# of it comes from the default theme, ims-scope.
 #
 # The colors are those of Ayu, https://ayutheme.com/: the palettes of ayu-colors,
 # https://github.com/ayu-theme/ayu-colors, and the editor themes of vscode-ayu,

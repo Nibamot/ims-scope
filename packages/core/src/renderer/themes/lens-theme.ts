@@ -11,7 +11,7 @@ export type LensThemeType = "dark" | "light";
  */
 export interface LensTheme {
   /**
-   * The `metadata.name` of the theme file, `freelens` for the built-in theme. The same for both
+   * The `metadata.name` of the theme file, `ims-scope` for the built-in theme. The same for both
    * variants: {@link LensTheme.type} tells dark from light.
    */
   name: string;
@@ -44,7 +44,34 @@ export interface LensTheme {
   isDefault?: boolean;
 }
 
-export type TerminalColorName = keyof ITheme;
+export type TerminalColorName =
+  | "foreground"
+  | "background"
+  | "cursor"
+  | "cursorAccent"
+  | "selectionBackground"
+  | "selectionForeground"
+  | "selectionInactiveBackground"
+  | "scrollbarSliderBackground"
+  | "scrollbarSliderHoverBackground"
+  | "scrollbarSliderActiveBackground"
+  | "overviewRulerBorder"
+  | "black"
+  | "red"
+  | "green"
+  | "yellow"
+  | "blue"
+  | "magenta"
+  | "cyan"
+  | "white"
+  | "brightBlack"
+  | "brightRed"
+  | "brightGreen"
+  | "brightYellow"
+  | "brightBlue"
+  | "brightMagenta"
+  | "brightCyan"
+  | "brightWhite";
 
 export type LensColorName =
   | "blue"

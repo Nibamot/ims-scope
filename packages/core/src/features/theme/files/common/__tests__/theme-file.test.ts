@@ -356,7 +356,7 @@ describe("theme files", () => {
         type: "dark",
         description: "",
         author: "",
-        monacoTheme: "freelens-theme-my-theme-dark",
+        monacoTheme: "ims-scope-theme-my-theme-dark",
       });
       expect(resolveThemeVariant(theme, "dark", defaultTheme).isDefault).toBeUndefined();
     });
@@ -454,7 +454,7 @@ describe("theme files", () => {
   });
 
   describe("the default theme", () => {
-    it("is named freelens", () => {
+    it("is named ims-scope", () => {
       expect(defaultTheme.metadata.name).toBe(defaultThemeName);
     });
 
@@ -491,9 +491,9 @@ describe("theme files", () => {
     const otherThemes = builtInThemes.filter(({ theme }) => theme.metadata.name !== defaultThemeName);
     const sourceOf = (name: string) => builtInThemes.find(({ theme }) => theme.metadata.name === name)?.source ?? "";
 
-    it("are freelens, the default, then Ayu, Ayu Mirage, Dracula, Graphite, Catppuccin, Solarized and High Contrast", () => {
+    it("are ims-scope, the default, then Ayu, Ayu Mirage, Dracula, Graphite, Catppuccin, Solarized and High Contrast", () => {
       expect(builtInThemeNames).toEqual([
-        "freelens",
+        "ims-scope",
         "ayu",
         "ayu-mirage",
         "dracula",
@@ -790,7 +790,7 @@ describe("theme files", () => {
         };
       };
 
-      it("is a design of Freelens, without the notice of another theme", () => {
+      it("is a design of IMS-Scope, without the notice of another theme", () => {
         const source = sourceOf("high-contrast");
 
         expect(findBuiltInTheme("high-contrast")?.spec).toMatchObject({

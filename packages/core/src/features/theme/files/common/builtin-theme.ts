@@ -7,9 +7,9 @@ import ayuSource from "./ayu.theme.yaml?raw";
 import ayuMirageSource from "./ayu-mirage.theme.yaml?raw";
 import catppuccinSource from "./catppuccin.theme.yaml?raw";
 import draculaSource from "./dracula.theme.yaml?raw";
-import freelensSource from "./freelens.theme.yaml?raw";
 import graphiteSource from "./graphite.theme.yaml?raw";
 import highContrastSource from "./high-contrast.theme.yaml?raw";
+import imsScopeSource from "./ims-scope.theme.yaml?raw";
 import { parseThemeFile } from "./parse";
 import solarizedSource from "./solarized.theme.yaml?raw";
 
@@ -38,7 +38,7 @@ const parseBuiltInTheme = (source: string): BuiltInTheme => {
  * theme first.
  */
 export const builtInThemes: readonly BuiltInTheme[] = [
-  freelensSource,
+  imsScopeSource,
   ayuSource,
   ayuMirageSource,
   draculaSource,
@@ -48,7 +48,7 @@ export const builtInThemes: readonly BuiltInTheme[] = [
   highContrastSource,
 ].map(parseBuiltInTheme);
 
-export const defaultThemeName = "freelens";
+export const defaultThemeName = "ims-scope";
 
 /**
  * The built-in theme of a name, if there is one.

@@ -67,7 +67,7 @@ describe("themes preference", () => {
     });
 
     state = di.inject(userPreferencesStateInjectable);
-    state.theme = "freelens";
+    state.theme = "ims-scope";
     state.themeVariant = "system";
     user = userEvent.setup();
     renderFor(di)(
@@ -80,21 +80,21 @@ describe("themes preference", () => {
   });
 
   it("selects the built-in theme by default", () => {
-    expect(screen.getByTestId("theme-select-freelens")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("theme-select-ims-scope")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("theme-select-midnight")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("previews both variants of the built-in theme and the single one of an imported theme", () => {
-    expect(screen.getByTestId("theme-preview-freelens-dark")).toBeInTheDocument();
-    expect(screen.getByTestId("theme-preview-freelens-light")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-preview-ims-scope-dark")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-preview-ims-scope-light")).toBeInTheDocument();
     expect(screen.getByTestId("theme-preview-midnight-dark")).toBeInTheDocument();
     expect(screen.queryByTestId("theme-preview-midnight-light")).not.toBeInTheDocument();
   });
 
   it("marks imported themes and lets only them be removed", () => {
     expect(screen.getByTestId("theme-card-midnight")).toHaveTextContent("Imported");
-    expect(screen.getByTestId("theme-card-freelens")).not.toHaveTextContent("Imported");
-    expect(screen.queryByTestId("theme-remove-freelens")).not.toBeInTheDocument();
+    expect(screen.getByTestId("theme-card-ims-scope")).not.toHaveTextContent("Imported");
+    expect(screen.queryByTestId("theme-remove-ims-scope")).not.toBeInTheDocument();
     expect(screen.getByTestId("theme-remove-midnight")).toBeInTheDocument();
   });
 
@@ -102,7 +102,7 @@ describe("themes preference", () => {
     const cards = screen.getAllByRole("listitem").map((card) => card.getAttribute("data-testid"));
 
     expect(cards).toEqual([
-      "theme-card-freelens",
+      "theme-card-ims-scope",
       "theme-card-ayu",
       "theme-card-ayu-mirage",
       "theme-card-dracula",
@@ -137,9 +137,9 @@ describe("themes preference", () => {
   });
 
   it("exports any theme, the built-in one included", async () => {
-    await user.click(screen.getByTestId("theme-export-freelens"));
+    await user.click(screen.getByTestId("theme-export-ims-scope"));
 
-    expect(exportTheme).toHaveBeenCalledWith("freelens");
+    expect(exportTheme).toHaveBeenCalledWith("ims-scope");
   });
 
   it("disables the variant control for a theme with a single variant", async () => {

@@ -3,8 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { onLoadOfApplicationInjectionToken } from "@freelensapp/application";
-import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
+import { onLoadOfApplicationInjectionToken } from "@nibamot/application";
+import { sendMessageToChannelInjectionToken } from "@nibamot/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
 import { reaction } from "mobx";
 import { importedThemesUpdateChannel } from "../common/channels";

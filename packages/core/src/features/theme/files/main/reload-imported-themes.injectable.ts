@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { prefixedLoggerInjectable } from "@freelensapp/logger";
+import { prefixedLoggerInjectable } from "@nibamot/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 import { runInAction } from "mobx";
 import ensureDirInjectable from "../../../../common/fs/ensure-dir.injectable";

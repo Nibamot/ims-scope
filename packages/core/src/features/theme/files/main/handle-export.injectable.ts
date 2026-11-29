@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { getRequestChannelListenerInjectable } from "@freelensapp/messaging";
+import { getRequestChannelListenerInjectable } from "@nibamot/messaging";
 import writeFileInjectable from "../../../../common/fs/write-file.injectable";
 import electronDialogInjectable from "../../../../main/electron-app/features/electron-dialog.injectable";
 import { findBuiltInTheme } from "../common/builtin-theme";

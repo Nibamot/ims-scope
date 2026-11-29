@@ -18,7 +18,7 @@ import type { LensTheme } from "../../renderer/themes/lens-theme";
  * The active theme in the variant in use, a mobx computed: reading it inside a reaction tracks
  * every change of the theme, of its variant and of the accent color.
  *
- * - `name` is the `metadata.name` of the theme file, `freelens` for the built-in theme in both
+ * - `name` is the `metadata.name` of the theme file, `ims-scope` for the built-in theme in both
  *   variants. Use `type` to tell dark from light.
  * - `colors` and `terminalColors` are complete: the tokens of the file, the missing ones from the
  *   built-in theme, and the accent color applied.

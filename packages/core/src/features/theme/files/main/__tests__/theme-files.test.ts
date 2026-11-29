@@ -171,7 +171,7 @@ describe("theme files in the main process", () => {
       expect(themeNames()).toEqual([]);
     });
 
-    it.each(["freelens", "ayu", "ayu-mirage", "dracula", "graphite", "catppuccin", "solarized", "high-contrast"])(
+    it.each(["ims-scope", "ayu", "ayu-mirage", "dracula", "graphite", "catppuccin", "solarized", "high-contrast"])(
       "refuses the name of the built-in theme %s",
       async (name) => {
         await writeFile(`/downloads/${name}.yaml`, theme(name));
@@ -599,9 +599,9 @@ describe("theme files in the main process", () => {
     });
 
     it("refuses the name of a built-in theme", async () => {
-      respond = () => new Response(theme("freelens"));
+      respond = () => new Response(theme("ims-scope"));
 
-      expect(await importFromUrl("https://example.com/freelens.yaml")).toMatchObject({
+      expect(await importFromUrl("https://example.com/ims-scope.yaml")).toMatchObject({
         status: "invalid",
         error: expect.stringContaining("a built-in theme"),
       });
@@ -722,7 +722,7 @@ describe("theme files in the main process", () => {
       expect(await pathExists("/user-data/themes/mine.yaml")).toBe(false);
     });
 
-    it.each(["freelens", "ayu", "ayu-mirage", "dracula", "graphite", "catppuccin", "solarized", "high-contrast"])(
+    it.each(["ims-scope", "ayu", "ayu-mirage", "dracula", "graphite", "catppuccin", "solarized", "high-contrast"])(
       "does not remove the built-in theme %s",
       async (name) => {
         resetSpies();
@@ -748,20 +748,20 @@ describe("theme files in the main process", () => {
 
   describe("export", () => {
     it("writes the built-in theme as a file that imports back", async () => {
-      savePath = "/exports/freelens.yaml";
+      savePath = "/exports/ims-scope.yaml";
 
-      expect(await di.inject(exportThemeListenerInjectable).handler("freelens")).toEqual({
+      expect(await di.inject(exportThemeListenerInjectable).handler("ims-scope")).toEqual({
         status: "exported",
-        filePath: "/exports/freelens.yaml",
+        filePath: "/exports/ims-scope.yaml",
       });
 
-      const exported = await readFile("/exports/freelens.yaml");
+      const exported = await readFile("/exports/ims-scope.yaml");
 
       expect(parseThemeFile(exported).isValid).toBe(true);
 
-      await writeFile("/exports/copy.yaml", exported.replace('name: "freelens"', 'name: "freelens-copy"'));
+      await writeFile("/exports/copy.yaml", exported.replace('name: "ims-scope"', 'name: "ims-scope-copy"'));
 
-      expect(await chooseAndImport("/exports/copy.yaml")).toMatchObject({ status: "imported", name: "freelens-copy" });
+      expect(await chooseAndImport("/exports/copy.yaml")).toMatchObject({ status: "imported", name: "ims-scope-copy" });
     });
 
     it.each(["ayu", "ayu-mirage", "dracula", "graphite", "catppuccin", "solarized", "high-contrast"])(
@@ -786,7 +786,7 @@ describe("theme files in the main process", () => {
     );
 
     it("does nothing when the dialog is canceled", async () => {
-      expect(await di.inject(exportThemeListenerInjectable).handler("freelens")).toEqual({ status: "canceled" });
+      expect(await di.inject(exportThemeListenerInjectable).handler("ims-scope")).toEqual({ status: "canceled" });
     });
 
     it.each(hostileNames)("refuses the name %j without touching the file system", async (name) => {

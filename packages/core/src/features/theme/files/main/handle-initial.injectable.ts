@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { getRequestChannelListenerInjectable } from "@freelensapp/messaging";
+import { getRequestChannelListenerInjectable } from "@nibamot/messaging";
 import { initialImportedThemesChannel } from "../common/channels";
 import importedThemesStateInjectable from "./imported-themes-state.injectable";
 

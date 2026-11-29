@@ -141,6 +141,9 @@ catalogs:
     '@xterm/xterm':
       specifier: 6.0.0
       version: 6.0.0
+    ajv:
+      specifier: 8.20.0
+      version: 8.20.0
     ansi_up:
       specifier: 6.0.6
       version: 6.0.6
@@ -273,6 +276,9 @@ catalogs:
     react:
       specifier: 19.2.8
       version: 19.2.8
+    react-colorful:
+      specifier: 5.8.1
+      version: 5.8.1
     react-dom:
       specifier: 19.2.8
       version: 19.2.8
@@ -1018,6 +1024,9 @@ importers:
       react:
         specifier: 'catalog:'
         version: 19.2.8
+      react-colorful:
+        specifier: 'catalog:'
+        version: 5.8.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react-dom:
         specifier: 'catalog:'
         version: 19.2.8(react@19.2.8)
@@ -1130,6 +1139,9 @@ importers:
       '@types/ws':
         specifier: 'catalog:'
         version: 8.18.1
+      ajv:
+        specifier: 'catalog:'
+        version: 8.20.0
       electron:
         specifier: 'catalog:'
         version: 44.11.6(supports-color@8.1.1)
@@ -6487,6 +6499,12 @@ packages:
     resolution: {integrity: sha512-WuyALRjWPDGtt/wzJiadO5AXY+8hZ80hVpe6MyivgraREW751X3SbhRvG3eLKOYN+8VEvqLcf3wdnt44Z4S4SA==}
     engines: {node: '>=10'}
 
+  react-colorful@5.8.1:
+    resolution: {integrity: sha512-oz68bhsnFWnpDf1ZR8daiQbYpXUnM2h2J6hl9Zg2rTpM/DU6vCqe1E+CpqmqLnJucMZetHZeifSAfJ+geN9lcA==}
+    peerDependencies:
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
+
   react-dom@19.2.8:
     resolution: {integrity: sha512-rVprimfGBG3DR+Tq0IQG2DT5PxKth1WIGDmj5yPmlzr4YBe7uyE+Du4oVqTDXZSHGGGXRtTJEGSSePyQCMBglQ==}
     peerDependencies:
@@ -11335,6 +11353,11 @@ snapshots:
   pvutils@1.1.5: {}
 
   quick-lru@5.1.1: {}
+
+  react-colorful@5.8.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+    dependencies:
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
 
   react-dom@19.2.8(react@19.2.8):
     dependencies:

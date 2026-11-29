@@ -20,8 +20,7 @@ export const themeKind = "Theme";
  * The URL of the JSON Schema of `freelens.app/v1` theme files. The file behind it is
  * `schemas/theme-v1.schema.json` of the repository, generated from {@link themeFileJsonSchemaSource}.
  */
-export const themeSchemaUrl =
-  "https://raw.githubusercontent.com/freelensapp/freelens/main/schemas/theme-v1.schema.json";
+export const themeSchemaUrl = "https://raw.githubusercontent.com/Nibamot/ims-scope/main/schemas/theme-v1.schema.json";
 
 export type ThemeVariantName = "dark" | "light";
 
@@ -133,7 +132,7 @@ const createThemeFileSchema = (strict: boolean) => {
   const colorsShape = buildColorsShape<LensColorName>(lensColorDescriptions);
   const terminalColorsShape = buildColorsShape<TerminalColorName>(terminalColorDescriptions);
 
-  // The application ignores unknown tokens, so that a theme written for a newer Freelens still
+  // The application ignores unknown tokens, so that a theme written for a newer IMS-Scope still
   // loads; the JSON Schema rejects them, so that an editor marks a typo while the file is written.
   const colors = (strict ? z.strictObject(colorsShape) : z.looseObject(colorsShape)).meta({
     description: "The colors of the application; missing ones are taken from the built-in theme",
@@ -220,8 +219,8 @@ export const getThemeFileJsonSchema = () => {
   return {
     $schema: jsonSchema.$schema,
     $id: themeSchemaUrl,
-    title: "Freelens theme",
-    description: `A Freelens theme file, apiVersion ${themeApiVersion}`,
+    title: "IMS-Scope theme",
+    description: `A IMS-Scope theme file, apiVersion ${themeApiVersion}`,
     ...jsonSchema,
   };
 };
