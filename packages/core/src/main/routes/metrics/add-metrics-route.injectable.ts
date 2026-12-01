@@ -19,6 +19,12 @@ import type { Cluster } from "../../../common/cluster/cluster";
 import type { ClusterPrometheusMetadata } from "../../../common/cluster-types";
 import type { GetMetrics } from "../../get-metrics.injectable";
 
+/**
+ * The answer for a query that failed while others of the same request did not: what Prometheus returns for a query
+ * without series, so the views show it the same way.
+ */
+const emptyMetricResult = () => ({ status: "success", data: { resultType: "matrix", result: [] } });
+
 // This is used for backoff retry tracking.
 const ATTEMPTS = [false, false, false, false, true];
 
@@ -65,7 +71,7 @@ const loadMetricsFor =
     cluster: Cluster,
     prometheusPath: string,
     queryParams: Partial<Record<string, string>>,
-  ): Promise<any[]> => {
+  ): Promise<PromiseSettledResult<any>[]> => {
     const queries = promQueries.map((p) => p.trim());
     const loaders = new Map<string, Promise<any>>();
 
@@ -96,8 +102,20 @@ const loadMetricsFor =
       return loaders.get(query) ?? loaders.set(query, loadMetricHelper()).get(query);
     }
 
-    return Promise.all(queries.map(loadMetric));
+    return Promise.allSettled(queries.map(loadMetric));
   };
+
+/**
+ * The results of queries whose answers are given by position, all or none: the first failure fails them all.
+ */
+const allOrNone = (results: PromiseSettledResult<any>[]): any[] =>
+  results.map((result) => {
+    if (result.status === "rejected") {
+      throw result.reason;
+    }
+
+    return result.value;
+  });
 
 const addMetricsRouteInjectable = getRouteInjectable({
   id: "add-metrics-route",
@@ -106,6 +124,16 @@ const addMetricsRouteInjectable = getRouteInjectable({
     const getMetrics = di.inject(getMetricsInjectable);
     const loadMetrics = loadMetricsFor(getMetrics);
     const logger = di.inject(loggerInjectionToken);
+
+    const logFailure = (cluster: Cluster, error: unknown) => {
+      const description = error instanceof Error ? (error.cause as MetricsErrorDescription | undefined) : undefined;
+
+      if (description?.status === 422) {
+        logger.warn(`[METRICS-ROUTE]: query failed for clusterId=${cluster.id}`, description);
+      } else {
+        logger.warn(`[METRICS-ROUTE]: failed to get metrics for clusterId=${cluster.id}: ${error}`);
+      }
+    };
 
     return clusterRoute({
       method: "post",
@@ -130,13 +158,13 @@ const addMetricsRouteInjectable = getRouteInjectable({
 
         // return data in same structure as query
         if (typeof payload === "string") {
-          const [data] = await loadMetrics([payload], cluster, prometheusPath, queryParams);
+          const [data] = allOrNone(await loadMetrics([payload], cluster, prometheusPath, queryParams));
 
           return { response: data };
         }
 
         if (Array.isArray(payload)) {
-          const data = await loadMetrics(payload, cluster, prometheusPath, queryParams);
+          const data = allOrNone(await loadMetrics(payload, cluster, prometheusPath, queryParams));
 
           return { response: data };
         }
@@ -147,8 +175,27 @@ const addMetricsRouteInjectable = getRouteInjectable({
             .entries(data)
             .map(([queryName, queryOpts]) => provider.getQuery({ ...queryOpts, mountpoints }, queryName));
 
-          const result = await loadMetrics(queries, cluster, prometheusPath, queryParams);
-          const response = object.fromEntries(object.keys(data).map((metricName, i) => [metricName, result[i]]));
+          const settled = await loadMetrics(queries, cluster, prometheusPath, queryParams);
+          const failures = settled.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
+
+          // A view asks for its metrics together, so one query that Prometheus rejects would leave the view without
+          // any of them. Only when every query fails is Prometheus itself taken to be unavailable.
+          if (failures.length > 0 && failures.length === settled.length) {
+            throw failures[0];
+          }
+
+          for (const failure of failures) {
+            logFailure(cluster, failure);
+          }
+
+          const response = object.fromEntries(
+            object
+              .keys(data)
+              .map((metricName, i) => [
+                metricName,
+                settled[i].status === "fulfilled" ? settled[i].value : emptyMetricResult(),
+              ]),
+          );
 
           prometheusMetadata.success = true;
 
@@ -158,13 +205,7 @@ const addMetricsRouteInjectable = getRouteInjectable({
         return { response: {} };
       } catch (error) {
         prometheusMetadata.success = false;
-        const description = error instanceof Error ? (error.cause as MetricsErrorDescription | undefined) : undefined;
-
-        if (description?.status === 422) {
-          logger.warn(`[METRICS-ROUTE]: query failed for clusterId=${cluster.id}`, description);
-        } else {
-          logger.warn(`[METRICS-ROUTE]: failed to get metrics for clusterId=${cluster.id}: ${error}`);
-        }
+        logFailure(cluster, error);
 
         return { response: {} };
       } finally {
