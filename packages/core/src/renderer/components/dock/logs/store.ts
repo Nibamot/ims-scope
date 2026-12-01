@@ -4,8 +4,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { getOrInsertWith, interval, waitUntilDefined } from "@nibamot/utilities";
-import { observable } from "mobx";
+import { getOrInsertWith, interval } from "@nibamot/utilities";
+import { observable, when } from "mobx";
 
 import type { Pod, PodLogsQuery } from "@nibamot/kube-object";
 import type { IntervalFn } from "@nibamot/utilities";
@@ -32,22 +32,14 @@ export class LogStore {
   protected podLogs = observable.map<TabId, PodLogLine[]>();
   protected refreshers = new Map<TabId, IntervalFn>();
   /**
-   * Bumped whenever a tab's logs are cleared, so a request started before
-   * that (a refresh still in flight when the user reloads or switches
-   * container) can tell its response is stale and drop it.
+   * The one pending load or poll of each tab, covering both the wait for the
+   * Pod and the HTTP request. The refresher fires every few seconds while a
+   * request may take up to its timeout, so without this they would pile up;
+   * aborting it is how a stopped or superseded tab drops a late response.
    */
-  protected generations = new Map<TabId, number>();
-  /**
-   * Tabs with a refresh in flight. The refresher fires every few seconds while
-   * a request may take up to its timeout, so without this they would pile up.
-   */
-  protected refreshesInFlight = new Set<TabId>();
+  private readonly requests = new Map<TabId, AbortController>();
 
   constructor(private dependencies: Dependencies) {}
-
-  protected getGeneration(tabId: TabId): number {
-    return this.generations.get(tabId) ?? 0;
-  }
 
   protected describeError(error: any): string[] {
     if (error?.error && !(error.message || error.reason || error.code)) {
@@ -85,26 +77,20 @@ export class LogStore {
     computedPod: IComputedValue<Pod | undefined>,
     logTabData: IComputedValue<LogTabData | undefined>,
   ): Promise<void> {
-    const generation = this.getGeneration(tabId);
+    // A manual load supersedes any poll or load from the previous tab selection.
+    this.stopLoadingLogs(tabId);
 
-    try {
-      const logs = await this.loadLogs(computedPod, logTabData, {
-        tailLines: this.getLogLines(tabId) + logLinesToLoad,
-      });
-
-      if (generation !== this.getGeneration(tabId)) {
-        return;
-      }
-
-      this.getRefresher(tabId, computedPod, logTabData).start();
-      this.podLogs.set(tabId, logs);
-    } catch (error) {
-      if (generation !== this.getGeneration(tabId)) {
-        return;
-      }
-
-      this.handlerError(tabId, error);
-    }
+    await this.loadForTab(
+      tabId,
+      computedPod,
+      logTabData,
+      { tailLines: this.getLogLines(tabId) + logLinesToLoad },
+      (logs) => {
+        this.getRefresher(tabId, computedPod, logTabData).start();
+        this.podLogs.set(tabId, logs);
+      },
+      (error) => this.handlerError(tabId, error),
+    );
   }
 
   private getRefresher(
@@ -122,11 +108,18 @@ export class LogStore {
   }
 
   /**
-   * Stop loading more logs for a given tab
+   * Stop loading more logs for a given tab, and cancel its pending request
    * @param tabId The ID of the logs tab to stop loading more logs for
    */
   public stopLoadingLogs(tabId: TabId): void {
     this.refreshers.get(tabId)?.stop();
+    this.refreshers.delete(tabId);
+    this.cancelRequest(tabId);
+  }
+
+  private cancelRequest(tabId: TabId): void {
+    this.requests.get(tabId)?.abort();
+    this.requests.delete(tabId);
   }
 
   /**
@@ -140,66 +133,107 @@ export class LogStore {
     computedPod: IComputedValue<Pod | undefined>,
     logTabData: IComputedValue<LogTabData | undefined>,
   ): Promise<void> {
-    const oldLogs = this.podLogs.get(tabId);
-
-    if (!oldLogs?.length || this.refreshesInFlight.has(tabId)) {
+    if (!this.podLogs.get(tabId)?.length) {
       return;
     }
 
-    const generation = this.getGeneration(tabId);
+    await this.loadForTab(
+      tabId,
+      computedPod,
+      logTabData,
+      { sinceTime: this.getLastSinceTime(tabId) },
+      (logs) => {
+        // Add newly received logs to bottom. Read the current lines: they may
+        // have changed since the request started.
+        this.podLogs.set(tabId, [...this.getLogs(tabId), ...logs.filter(Boolean)]);
+      },
+      (error) => {
+        // A failed refresh keeps the logs already shown and leaves the refresher
+        // running, so the next tick retries; replacing them with an error and
+        // stopping would leave the tab dead until a manual reload.
+        console.warn(`[LOG-STORE]: failed to refresh logs for tab ${tabId}, will retry`, error);
+      },
+    );
+  }
 
-    this.refreshesInFlight.add(tabId);
+  /**
+   * Runs one load or poll of a tab, unless one is already pending. The result
+   * and errors of a request canceled meanwhile are ignored.
+   */
+  private async loadForTab(
+    tabId: TabId,
+    computedPod: IComputedValue<Pod | undefined>,
+    logTabData: IComputedValue<LogTabData | undefined>,
+    params: Partial<PodLogsQuery>,
+    onLoad: (logs: string[]) => void,
+    onError: (error: unknown) => void,
+  ): Promise<void> {
+    if (this.requests.has(tabId)) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    this.requests.set(tabId, controller);
 
     try {
-      const logs = await this.loadLogs(computedPod, logTabData, {
-        sinceTime: this.getLastSinceTime(tabId),
-      });
+      const logs = await this.loadLogs(computedPod, logTabData, params, controller.signal);
 
-      if (generation !== this.getGeneration(tabId)) {
-        return;
+      if (!controller.signal.aborted) {
+        onLoad(logs);
       }
-
-      // Add newly received logs to bottom. Read the current lines rather than
-      // `oldLogs`: they may have grown (loading older lines) meanwhile.
-      this.podLogs.set(tabId, [...this.getLogs(tabId), ...logs.filter(Boolean)]);
     } catch (error) {
-      // A failed refresh keeps the logs already shown and leaves the refresher
-      // running, so the next tick retries; replacing them with an error and
-      // stopping would leave the tab dead until a manual reload.
-      console.warn(`[LOG-STORE]: failed to refresh logs for tab ${tabId}, will retry`, error);
+      if (!controller.signal.aborted) {
+        onError(error);
+      }
     } finally {
-      this.refreshesInFlight.delete(tabId);
+      // A canceled request must not remove the request started by a newer load.
+      if (this.requests.get(tabId) === controller) {
+        this.requests.delete(tabId);
+      }
     }
   }
 
   /**
    * Main logs loading function adds necessary data to payload and makes
    * an API request
-   * @param tabId
    * @param params request parameters described in IPodLogsQuery interface
+   * @param signal cancels both the wait for the Pod and the request
    * @returns A fetch request promise
    */
   private async loadLogs(
     computedPod: IComputedValue<Pod | undefined>,
     logTabData: IComputedValue<LogTabData | undefined>,
     params: Partial<PodLogsQuery>,
+    signal: AbortSignal,
   ): Promise<string[]> {
-    const {
-      pod,
-      tabData: { selectedContainer, showPrevious },
-    } = await waitUntilDefined(
+    let target: { pod: Pod; tabData: LogTabData } | undefined;
+
+    await when(
       () => {
         const pod = computedPod.get();
         const tabData = logTabData.get();
 
-        if (pod && tabData) {
-          return { pod, tabData };
+        if (!pod || !tabData) {
+          return false;
         }
 
-        return undefined;
+        target = { pod, tabData };
+
+        return true;
       },
-      { timeout: podDataWaitTimeoutMs },
+      { signal, timeout: podDataWaitTimeoutMs },
     );
+    signal.throwIfAborted();
+
+    if (!target) {
+      throw new Error("The Pod and the tab data are not available after the wait");
+    }
+
+    const {
+      pod,
+      tabData: { selectedContainer, showPrevious },
+    } = target;
     const namespace = pod.getNs();
     const name = pod.getName();
 
@@ -211,6 +245,7 @@ export class LogStore {
         container: selectedContainer,
         previous: showPrevious,
       },
+      signal,
     );
 
     return result.trimEnd().replace(/\r/g, "\n").split("\n");
@@ -296,7 +331,8 @@ export class LogStore {
   }
 
   clearLogs(tabId: TabId): void {
-    this.generations.set(tabId, this.getGeneration(tabId) + 1);
+    // A request started before the logs were cleared would bring back stale lines.
+    this.cancelRequest(tabId);
     this.podLogs.delete(tabId);
   }
 

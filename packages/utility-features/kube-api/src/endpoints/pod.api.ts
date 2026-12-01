@@ -87,10 +87,15 @@ export class PodApi extends KubeApi<Pod> {
     return this.forceDelete(resource);
   }
 
-  async getLogs(params: ResourceDescriptor, query?: PodLogsQuery): Promise<string> {
+  async getLogs(params: ResourceDescriptor, query?: PodLogsQuery, signal?: AbortSignal): Promise<string> {
     const path = `${this.getUrl(params)}/log`;
+    const timeout = AbortSignal.timeout(POD_LOGS_TIMEOUT_MS);
 
-    const logs = await this.request.get(path, { query }, { signal: AbortSignal.timeout(POD_LOGS_TIMEOUT_MS) });
+    const logs = await this.request.get(
+      path,
+      { query },
+      { signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
+    );
 
     if (typeof logs !== "string") {
       return "";

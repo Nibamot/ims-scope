@@ -11,7 +11,8 @@ import { ConfigMap } from "@nibamot/kube-object";
 import { loggerInjectionToken } from "@nibamot/logger";
 import { showErrorNotificationInjectable, showSuccessNotificationInjectable } from "@nibamot/notifications";
 import { withInjectables } from "@ogre-tools/injectable-react";
-import { autorun, makeObservable, observable } from "mobx";
+import { isEqual } from "es-toolkit";
+import { makeObservable, observable } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
 import { CopyToClipboardIcon } from "../copy-to-clipboard-icon";
@@ -36,7 +37,6 @@ interface Dependencies {
 
 @observer
 class NonInjectedConfigMapDetails extends React.Component<ConfigMapDetailsProps & Dependencies> {
-  private readonly disposers: (() => void)[] = [];
   @observable isSaving = false;
   @observable data = observable.map<string, string | undefined>();
 
@@ -46,21 +46,25 @@ class NonInjectedConfigMapDetails extends React.Component<ConfigMapDetailsProps 
   }
 
   componentDidMount() {
-    // Capture the object before the autorun: mobx-react 9 forbids reading
-    // this.props inside a derivation (the autorun below).
-    const { object: configMap } = this.props;
-
-    this.disposers.push(
-      autorun(() => {
-        if (configMap) {
-          this.data.replace(configMap.data); // refresh
-        }
-      }),
-    );
+    this.showData();
   }
 
-  componentWillUnmount() {
-    this.disposers.forEach((dispose) => dispose());
+  componentDidUpdate(prevProps: ConfigMapDetailsProps & Dependencies) {
+    // The store builds a new object for every change of the config map in the
+    // cluster, a change of its metadata only included, while the drawer keeps
+    // this component. Show the newest data when the data changed, and keep the
+    // unsaved edits when it did not.
+    if (!isEqual(prevProps.object?.data, this.props.object?.data)) {
+      this.showData();
+    }
+  }
+
+  private showData() {
+    const { object: configMap } = this.props;
+
+    if (configMap) {
+      this.data.replace(configMap.data);
+    }
   }
 
   save = () => {

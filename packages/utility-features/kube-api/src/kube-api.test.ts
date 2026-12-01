@@ -54,6 +54,47 @@ describe("KubeApi", () => {
     );
   });
 
+  describe("pod logs", () => {
+    let api: PodApi;
+    const url = "http://127.0.0.1:9999/api-kube/api/v1/namespaces/default/pods/test/log?container=app";
+
+    beforeEach(() => {
+      api = new PodApi({
+        logDebug: vi.fn(),
+        logError: vi.fn(),
+        logInfo: vi.fn(),
+        logWarn: vi.fn(),
+        maybeKubeApi: kubeJsonApi,
+      });
+    });
+
+    it("fetches the logs with a timeout when no signal is given", async () => {
+      const logs = api.getLogs({ name: "test", namespace: "default" }, { container: "app" });
+      await flushPromises();
+
+      expect(fetchMock.mock.lastCall?.[0]).toBe(url);
+      expect(fetchMock.mock.lastCall?.[1]?.signal).toBeInstanceOf(AbortSignal);
+
+      await fetchMock.resolve(createMockResponseFromString(url, "log line"));
+      expect(await logs).toBe("log line");
+    });
+
+    it("aborts the request when the given signal aborts", async () => {
+      const controller = new AbortController();
+      const logs = api.getLogs({ name: "test", namespace: "default" }, { container: "app" }, controller.signal);
+      await flushPromises();
+
+      const requestSignal = fetchMock.mock.lastCall?.[1]?.signal as AbortSignal;
+
+      expect(requestSignal.aborted).toBe(false);
+      controller.abort();
+      expect(requestSignal.aborted).toBe(true);
+
+      await fetchMock.resolve(createMockResponseFromString(url, "log line"));
+      await logs.catch(() => undefined);
+    });
+  });
+
   describe("patching deployments", () => {
     let api: DeploymentApi;
 
