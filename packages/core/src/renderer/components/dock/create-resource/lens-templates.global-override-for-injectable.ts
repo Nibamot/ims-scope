@@ -8,6 +8,6 @@ import { getGlobalOverride } from "@nibamot/test-utils";
 import lensCreateResourceTemplatesInjectable from "./lens-templates.injectable";
 
 export default getGlobalOverride(lensCreateResourceTemplatesInjectable, () => ({
-  label: "lens",
+  label: "Built-in",
   options: [],
 }));
