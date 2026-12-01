@@ -4,7 +4,7 @@
  */
 
 import directoryForUserDataInjectable from "../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
-import readFileInjectable from "../../common/fs/read-file.injectable";
+import readKubeconfigFileInjectable from "../../common/kube-helpers/read-kubeconfig-file.injectable";
 import { getDiForUnitTesting } from "../getDiForUnitTesting";
 import kubeconfigManagerInjectable from "../kubeconfig-manager/kubeconfig-manager.injectable";
 import lensProxyTokenInjectable from "../lens-proxy/lens-proxy-token.injectable";
@@ -41,7 +41,7 @@ describe("loadProxyKubeconfig", () => {
     const cluster = { id: "some-cluster-id" } as Cluster;
 
     di.override(directoryForUserDataInjectable, () => "/some-directory-for-user-data");
-    di.override(readFileInjectable, () => async () => proxyKubeconfig);
+    di.override(readKubeconfigFileInjectable, () => async () => proxyKubeconfig);
     di.override(
       kubeconfigManagerInjectable,
       () => ({ ensurePath: async () => "/some-proxy-kubeconfig" }) as unknown as KubeconfigManager,
