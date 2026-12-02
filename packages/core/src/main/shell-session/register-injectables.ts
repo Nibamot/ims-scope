@@ -14,6 +14,7 @@ import { registerInjectables as registerShellEnvModifierInjectables } from "./sh
 import shellSessionEnvsInjectable from "./shell-envs.injectable";
 import spawnPtyInjectable from "./spawn-pty.injectable";
 import { registerInjectables as registerStandaloneShellSessionInjectables } from "./standalone-shell-session/register-injectables";
+import { registerInjectables as registerTempShellSessionInjectables } from "./temp-shell-session/register-injectables";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -55,6 +56,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerStandaloneShellSessionInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerTempShellSessionInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

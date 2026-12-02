@@ -23,6 +23,7 @@ import { DockTabs } from "./dock-tabs";
 import { EditResource } from "./edit-resource/view";
 import { InstallChart } from "./install-chart/view";
 import { LogsDockTab } from "./logs/view";
+import openTempShellDialogInjectable from "./temp-shell/open.injectable";
 import createTerminalTabInjectable from "./terminal/create-terminal-tab.injectable";
 import { TerminalWindow } from "./terminal/view";
 import { UpgradeChart } from "./upgrade-chart/view";
@@ -36,6 +37,7 @@ export interface DockProps {
 interface Dependencies {
   createResourceTab: () => void;
   createTerminalTab: () => void;
+  openTempShellDialog: () => void;
   dockStore: DockStore;
 }
 
@@ -175,6 +177,10 @@ class NonInjectedDock extends React.Component<DockProps & Dependencies> {
                   <Icon small material="terminal" />
                   Terminal session
                 </MenuItem>
+                <MenuItem className="create-temp-shell-tab" onClick={() => this.props.openTempShellDialog()}>
+                  <Icon small material="add_box" />
+                  Temp shell in namespace
+                </MenuItem>
                 <MenuItem className="create-resource-tab" onClick={() => this.props.createResourceTab()}>
                   <Icon small material="create" />
                   Create resource
@@ -211,6 +217,7 @@ export const Dock = withInjectables<Dependencies, DockProps>(
       createResourceTab: di.inject(createResourceTabInjectable),
       dockStore: di.inject(dockStoreInjectable),
       createTerminalTab: di.inject(createTerminalTabInjectable),
+      openTempShellDialog: di.inject(openTempShellDialogInjectable),
       ...props,
     }),
   },

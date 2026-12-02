@@ -15,6 +15,7 @@ import requestDeleteNamespaceInjectable from "./request-delete-namespace.injecta
 import requestDeleteNormalNamespaceInjectable from "./request-delete-normal-namespace.injectable";
 import requestDeleteSubNamespaceAnchorInjectable from "./request-delete-sub-namespace.injectable";
 import namespaceStoreInjectable from "./store.injectable";
+import namespaceTempShellMenuInjectable from "./temp-shell-menu.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -26,6 +27,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(namespaceStoreInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(namespaceTempShellMenuInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
