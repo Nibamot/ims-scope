@@ -12,6 +12,7 @@ import { registerInjectables as registerDockTabStoreInjectables } from "./dock-t
 import { registerInjectables as registerEditResourceInjectables } from "./edit-resource/register-injectables";
 import { registerInjectables as registerInstallChartInjectables } from "./install-chart/register-injectables";
 import { registerInjectables as registerLogsInjectables } from "./logs/register-injectables";
+import { registerInjectables as registerTempShellInjectables } from "./temp-shell/register-injectables";
 import { registerInjectables as registerTerminalInjectables } from "./terminal/register-injectables";
 import { registerInjectables as registerUpgradeChartInjectables } from "./upgrade-chart/register-injectables";
 
@@ -45,6 +46,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerLogsInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerTempShellInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

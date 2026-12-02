@@ -6,8 +6,10 @@
 
 import { action, observable } from "mobx";
 import { TerminalChannels } from "../../../../common/terminal/channels";
+import { toTempShellQuery } from "../../../../common/terminal/temp-shell";
 import { WebSocketApiState } from "../../../api/websocket-api";
 
+import type { TempShellSpec } from "../../../../common/terminal/temp-shell";
 import type { CreateTerminalApi } from "../../../api/create-terminal-api.injectable";
 import type { TerminalApi } from "../../../api/terminal-api";
 import type { DockTab, TabId } from "../dock/store";
@@ -16,6 +18,7 @@ import type { Terminal } from "./terminal";
 
 export interface ITerminalTab extends DockTab {
   node?: string; // activate node shell mode
+  tempShell?: TempShellSpec; // activate temp shell mode
 }
 
 interface Dependencies {
@@ -37,6 +40,7 @@ export class TerminalStore {
     const api = this.dependencies.createTerminalApi({
       id: tab.id,
       node: tab.node,
+      ...(tab.tempShell ? toTempShellQuery(tab.tempShell) : {}),
     });
     const terminal = this.dependencies.createTerminal(tab.id, api);
 

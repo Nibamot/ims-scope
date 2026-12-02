@@ -7,6 +7,7 @@
 import { loggerInjectionToken } from "@nibamot/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 import { WebSocketServer } from "ws";
+import { parseTempShellQuery } from "../../../common/terminal/temp-shell";
 import openShellSessionInjectable from "../../shell-session/create-shell-session.injectable";
 import { messageOfError, terminalStatusReporterFor } from "../../shell-session/send-terminal-status";
 import getClusterForRequestInjectable from "../get-cluster-for-request.injectable";
@@ -35,7 +36,20 @@ const shellApiRequestInjectable = getInjectable({
       const isStandalone = type === "standalone";
       const cluster = isStandalone ? undefined : getClusterForRequest(req);
       const scope = isStandalone ? standaloneShellScope : cluster?.id;
-      const shellKind = isStandalone ? "standalone" : nodeName ? "node" : "local";
+      let tempShell: ReturnType<typeof parseTempShellQuery>;
+
+      try {
+        // a temp shell is a cluster concept by definition, like a node shell
+        tempShell = isStandalone ? undefined : parseTempShellQuery(searchParams);
+      } catch (error) {
+        logger.warn(`[SHELL-SESSION]: rejected a temp shell request: ${messageOfError(error)}`);
+        socket.write("Invalid shell request");
+        socket.end();
+
+        return;
+      }
+
+      const shellKind = isStandalone ? "standalone" : tempShell ? "temp" : nodeName ? "node" : "local";
 
       if (!tabId || !scope || !authenticateRequest(scope, tabId, shellToken)) {
         socket.write("Invalid shell request");
@@ -50,6 +64,7 @@ const shellApiRequestInjectable = getInjectable({
             tabId,
             // a node shell is a cluster concept by definition
             nodeName: isStandalone ? undefined : nodeName,
+            tempShell,
           }).catch((error) => {
             logger.error(`[SHELL-SESSION]: failed to open a ${shellKind} shell`, error);
 
