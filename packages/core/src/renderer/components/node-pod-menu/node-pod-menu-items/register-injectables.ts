@@ -10,6 +10,7 @@ import NodeMenuInjectable from "./node-menu.injectable";
 import podAttachMenuInjectable from "./pod-attach-menu.injectable";
 import PodLogsMenuInjectable from "./pod-logs-menu.injectable";
 import PodShellMenuInjectable from "./pod-shell-menu.injectable";
+import podSniffMenuInjectable from "./pod-sniff-menu.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -31,6 +32,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(podAttachMenuInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(podSniffMenuInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

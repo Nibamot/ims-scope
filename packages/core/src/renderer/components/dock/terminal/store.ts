@@ -6,9 +6,11 @@
 
 import { action, observable } from "mobx";
 import { TerminalChannels } from "../../../../common/terminal/channels";
+import { toPodSniffQuery } from "../../../../common/terminal/pod-sniff";
 import { toTempShellQuery } from "../../../../common/terminal/temp-shell";
 import { WebSocketApiState } from "../../../api/websocket-api";
 
+import type { PodSniffSpec } from "../../../../common/terminal/pod-sniff";
 import type { TempShellSpec } from "../../../../common/terminal/temp-shell";
 import type { CreateTerminalApi } from "../../../api/create-terminal-api.injectable";
 import type { TerminalApi } from "../../../api/terminal-api";
@@ -19,6 +21,7 @@ import type { Terminal } from "./terminal";
 export interface ITerminalTab extends DockTab {
   node?: string; // activate node shell mode
   tempShell?: TempShellSpec; // activate temp shell mode
+  podSniff?: PodSniffSpec; // activate pod traffic capture mode
 }
 
 interface Dependencies {
@@ -41,6 +44,7 @@ export class TerminalStore {
       id: tab.id,
       node: tab.node,
       ...(tab.tempShell ? toTempShellQuery(tab.tempShell) : {}),
+      ...(tab.podSniff ? toPodSniffQuery(tab.podSniff) : {}),
     });
     const terminal = this.dependencies.createTerminal(tab.id, api);
 

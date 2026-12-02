@@ -9,6 +9,7 @@
 import openShellSessionInjectable from "./create-shell-session.injectable";
 import { registerInjectables as registerLocalShellSessionInjectables } from "./local-shell-session/register-injectables";
 import { registerInjectables as registerNodeShellSessionInjectables } from "./node-shell-session/register-injectables";
+import { registerInjectables as registerPodSniffSessionInjectables } from "./pod-sniff-session/register-injectables";
 import shellSessionProcessesInjectable from "./processes.injectable";
 import { registerInjectables as registerShellEnvModifierInjectables } from "./shell-env-modifier/register-injectables";
 import shellSessionEnvsInjectable from "./shell-envs.injectable";
@@ -46,6 +47,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerNodeShellSessionInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerPodSniffSessionInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }
