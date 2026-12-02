@@ -1,0 +1,164 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+import { isValidTempShellImage, isValidTempShellNamespace } from "./temp-shell";
+
+/**
+ * A capture of a pod's network traffic. An ephemeral container joins the pod
+ * (sharing its network, so it sees exactly the pod's traffic), runs tcpdump,
+ * and the packets stream into a local Wireshark. The pod is neither restarted
+ * nor changed otherwise, and nothing privileged runs on the node.
+ */
+export interface PodSniffSpec {
+  namespace: string;
+  pod: string;
+  image: string;
+  /**
+   * The network interface to capture on, "any" for all of them.
+   */
+  interface: string;
+  /**
+   * A tcpdump (BPF) filter expression, such as "port 443".
+   */
+  filter?: string;
+  durationMinutes: number;
+  /**
+   * Stop after this many packets.
+   */
+  packetLimit?: number;
+  /**
+   * Where Wireshark is, when it is not in its usual place.
+   */
+  wiresharkPath?: string;
+  /**
+   * When the capture's time is up, in milliseconds since the epoch. A tab
+   * restored after that (the app restarted, say) must not start a new capture
+   * and open Wireshark on its own.
+   */
+  expiresAt: number;
+}
+
+export const defaultPodSniffInterface = "any";
+export const defaultPodSniffDurationMinutes = 10;
+export const maxPodSniffDurationMinutes = 24 * 60;
+export const maxPodSniffPacketLimit = 100_000_000;
+export const maxPodSniffFilterLength = 2048;
+
+export const podSniffQueryKeys = {
+  namespace: "sniffNamespace",
+  pod: "sniffPod",
+  image: "sniffImage",
+  interface: "sniffInterface",
+  filter: "sniffFilter",
+  durationMinutes: "sniffDuration",
+  packetLimit: "sniffPacketLimit",
+  wiresharkPath: "sniffWireshark",
+  expiresAt: "sniffExpiresAt",
+} as const;
+
+export type PodSniffQuery = Partial<Record<(typeof podSniffQueryKeys)[keyof typeof podSniffQueryKeys], string>>;
+
+export const toPodSniffQuery = (spec: PodSniffSpec): PodSniffQuery => ({
+  [podSniffQueryKeys.namespace]: spec.namespace,
+  [podSniffQueryKeys.pod]: spec.pod,
+  [podSniffQueryKeys.image]: spec.image,
+  [podSniffQueryKeys.interface]: spec.interface,
+  ...(spec.filter ? { [podSniffQueryKeys.filter]: spec.filter } : {}),
+  [podSniffQueryKeys.durationMinutes]: String(spec.durationMinutes),
+  ...(spec.packetLimit !== undefined ? { [podSniffQueryKeys.packetLimit]: String(spec.packetLimit) } : {}),
+  ...(spec.wiresharkPath ? { [podSniffQueryKeys.wiresharkPath]: spec.wiresharkPath } : {}),
+  [podSniffQueryKeys.expiresAt]: String(spec.expiresAt),
+});
+
+// RFC 1123 subdomain, which is what a pod name must be.
+const dnsSubdomain = /^(?=.{1,253}$)[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$/;
+// Linux interface names: at most 15 characters, no slashes or whitespace.
+const interfaceName = /^[A-Za-z0-9_.:@-]{1,15}$/;
+// Printable text only: it is passed to tcpdump as a single argument, never
+// through a shell, so quotes and the like are harmless.
+const printableText = /^[^\p{Cc}]*$/u;
+
+export const isValidPodSniffPod = (value: string) => dnsSubdomain.test(value);
+export const isValidPodSniffInterface = (value: string) => interfaceName.test(value);
+export const isValidPodSniffFilter = (value: string) =>
+  value.length <= maxPodSniffFilterLength && printableText.test(value);
+export const isValidPodSniffDuration = (value: number) =>
+  Number.isInteger(value) && value >= 1 && value <= maxPodSniffDurationMinutes;
+export const isValidPodSniffPacketLimit = (value: number) =>
+  Number.isInteger(value) && value >= 1 && value <= maxPodSniffPacketLimit;
+export const isValidWiresharkPath = (value: string) =>
+  value.length > 0 && value.length <= 1024 && printableText.test(value);
+
+export const isPodSniffExpired = (spec: Pick<PodSniffSpec, "expiresAt">, now = Date.now()) => spec.expiresAt <= now;
+
+/**
+ * Reads a capture out of the shell request's query, or returns `undefined`
+ * when the request is not for one. Throws when it is, but a field is invalid.
+ */
+export function parsePodSniffQuery(searchParams: URLSearchParams): PodSniffSpec | undefined {
+  const pod = searchParams.get(podSniffQueryKeys.pod);
+
+  if (pod === null) {
+    return undefined;
+  }
+
+  const namespace = searchParams.get(podSniffQueryKeys.namespace) ?? "";
+  const image = searchParams.get(podSniffQueryKeys.image) ?? "";
+  const iface = searchParams.get(podSniffQueryKeys.interface) ?? "";
+  const filter = searchParams.get(podSniffQueryKeys.filter) || undefined;
+  const durationMinutes = Number(searchParams.get(podSniffQueryKeys.durationMinutes));
+  const rawPacketLimit = searchParams.get(podSniffQueryKeys.packetLimit);
+  const packetLimit = rawPacketLimit ? Number(rawPacketLimit) : undefined;
+  const wiresharkPath = searchParams.get(podSniffQueryKeys.wiresharkPath) || undefined;
+  const expiresAt = Number(searchParams.get(podSniffQueryKeys.expiresAt));
+
+  if (!isValidTempShellNamespace(namespace)) {
+    throw new Error(`Invalid namespace for a capture: ${JSON.stringify(namespace)}`);
+  }
+
+  if (!isValidPodSniffPod(pod)) {
+    throw new Error(`Invalid pod name for a capture: ${JSON.stringify(pod)}`);
+  }
+
+  if (!isValidTempShellImage(image)) {
+    throw new Error(`Invalid image for a capture: ${JSON.stringify(image)}`);
+  }
+
+  if (!isValidPodSniffInterface(iface)) {
+    throw new Error(`Invalid network interface for a capture: ${JSON.stringify(iface)}`);
+  }
+
+  if (filter !== undefined && !isValidPodSniffFilter(filter)) {
+    throw new Error(`A capture filter must be printable text of at most ${maxPodSniffFilterLength} characters`);
+  }
+
+  if (!isValidPodSniffDuration(durationMinutes)) {
+    throw new Error(`A capture's time limit must be 1 to ${maxPodSniffDurationMinutes} minutes`);
+  }
+
+  if (packetLimit !== undefined && !isValidPodSniffPacketLimit(packetLimit)) {
+    throw new Error(`A capture's packet limit must be 1 to ${maxPodSniffPacketLimit}`);
+  }
+
+  if (wiresharkPath !== undefined && !isValidWiresharkPath(wiresharkPath)) {
+    throw new Error("Invalid Wireshark path");
+  }
+
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= 0) {
+    throw new Error("Invalid end time for a capture");
+  }
+
+  return {
+    namespace,
+    pod,
+    image,
+    interface: iface,
+    filter,
+    durationMinutes,
+    packetLimit,
+    wiresharkPath,
+    expiresAt,
+  };
+}

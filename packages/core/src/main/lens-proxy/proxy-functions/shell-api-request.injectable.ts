@@ -7,6 +7,7 @@
 import { loggerInjectionToken } from "@nibamot/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 import { WebSocketServer } from "ws";
+import { parsePodSniffQuery } from "../../../common/terminal/pod-sniff";
 import { parseTempShellQuery } from "../../../common/terminal/temp-shell";
 import openShellSessionInjectable from "../../shell-session/create-shell-session.injectable";
 import { messageOfError, terminalStatusReporterFor } from "../../shell-session/send-terminal-status";
@@ -37,19 +38,30 @@ const shellApiRequestInjectable = getInjectable({
       const cluster = isStandalone ? undefined : getClusterForRequest(req);
       const scope = isStandalone ? standaloneShellScope : cluster?.id;
       let tempShell: ReturnType<typeof parseTempShellQuery>;
+      let podSniff: ReturnType<typeof parsePodSniffQuery>;
 
       try {
-        // a temp shell is a cluster concept by definition, like a node shell
+        // temp shells and captures are cluster concepts by definition, like a
+        // node shell
         tempShell = isStandalone ? undefined : parseTempShellQuery(searchParams);
+        podSniff = isStandalone ? undefined : parsePodSniffQuery(searchParams);
       } catch (error) {
-        logger.warn(`[SHELL-SESSION]: rejected a temp shell request: ${messageOfError(error)}`);
+        logger.warn(`[SHELL-SESSION]: rejected a shell request: ${messageOfError(error)}`);
         socket.write("Invalid shell request");
         socket.end();
 
         return;
       }
 
-      const shellKind = isStandalone ? "standalone" : tempShell ? "temp" : nodeName ? "node" : "local";
+      const shellKind = isStandalone
+        ? "standalone"
+        : podSniff
+          ? "capture"
+          : tempShell
+            ? "temp"
+            : nodeName
+              ? "node"
+              : "local";
 
       if (!tabId || !scope || !authenticateRequest(scope, tabId, shellToken)) {
         socket.write("Invalid shell request");
@@ -65,6 +77,7 @@ const shellApiRequestInjectable = getInjectable({
             // a node shell is a cluster concept by definition
             nodeName: isStandalone ? undefined : nodeName,
             tempShell,
+            podSniff,
           }).catch((error) => {
             logger.error(`[SHELL-SESSION]: failed to open a ${shellKind} shell`, error);
 

@@ -39,7 +39,7 @@ const podStartTimeoutMs = 5 * 60 * 1000;
  * Waiting reasons after which the pod will not start without the user changing
  * something, so there is no point in waiting out the timeout.
  */
-const fatalWaitingReasons = new Set([
+export const fatalWaitingReasons = new Set([
   "ErrImagePull",
   "ImagePullBackOff",
   "InvalidImageName",

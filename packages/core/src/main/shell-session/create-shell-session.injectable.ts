@@ -7,12 +7,14 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import openLocalShellSessionInjectable from "./local-shell-session/open.injectable";
 import openNodeShellSessionInjectable from "./node-shell-session/open.injectable";
+import openPodSniffSessionInjectable from "./pod-sniff-session/open.injectable";
 import openStandaloneShellSessionInjectable from "./standalone-shell-session/open.injectable";
 import openTempShellSessionInjectable from "./temp-shell-session/open.injectable";
 
 import type WebSocket from "ws";
 
 import type { Cluster } from "../../common/cluster/cluster";
+import type { PodSniffSpec } from "../../common/terminal/pod-sniff";
 import type { TempShellSpec } from "../../common/terminal/temp-shell";
 
 export interface OpenShellSessionArgs {
@@ -24,6 +26,7 @@ export interface OpenShellSessionArgs {
   tabId: string;
   nodeName?: string;
   tempShell?: TempShellSpec;
+  podSniff?: PodSniffSpec;
 }
 
 export type OpenShellSession = (args: OpenShellSessionArgs) => Promise<void>;
@@ -36,10 +39,15 @@ const openShellSessionInjectable = getInjectable({
     const openNodeShellSession = di.inject(openNodeShellSessionInjectable);
     const openStandaloneShellSession = di.inject(openStandaloneShellSessionInjectable);
     const openTempShellSession = di.inject(openTempShellSessionInjectable);
+    const openPodSniffSession = di.inject(openPodSniffSessionInjectable);
 
-    return ({ cluster, nodeName, tempShell, ...args }) => {
+    return ({ cluster, nodeName, tempShell, podSniff, ...args }) => {
       if (!cluster) {
         return openStandaloneShellSession(args);
+      }
+
+      if (podSniff) {
+        return openPodSniffSession({ cluster, spec: podSniff, ...args });
       }
 
       if (tempShell) {
