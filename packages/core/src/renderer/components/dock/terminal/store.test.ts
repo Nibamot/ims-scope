@@ -10,6 +10,17 @@ import { TerminalStore } from "./store";
 describe("TerminalStore", () => {
   const tabId = "tab-id";
 
+  const createStore = ({ isReady }: { isReady: boolean }) => {
+    const terminalApi = { isReady, connect: vi.fn(), sendMessage: vi.fn(), destroy: vi.fn() } as any;
+    const createTerminalApi = vi.fn(() => terminalApi);
+    const store = new TerminalStore({
+      createTerminalApi,
+      createTerminal: vi.fn(() => ({ destroy: vi.fn() }) as any),
+    });
+
+    return { store, terminalApi, createTerminalApi };
+  };
+
   it("sends exit and destroys resources when terminal is ready", () => {
     const sendMessage = vi.fn();
     const apiConnect = vi.fn();
@@ -81,5 +92,30 @@ describe("TerminalStore", () => {
     expect(apiDestroy).toHaveBeenCalled();
     expect(store.getTerminalApi(tabId)).toBeUndefined();
     expect(store.getTerminal(tabId)).toBeUndefined();
+  });
+
+  it("asks main for a debug container for a debug tab", () => {
+    const { store, terminalApi, createTerminalApi } = createStore({ isReady: true });
+
+    store.connect({
+      id: tabId,
+      kind: TabKind.TERMINAL,
+      title: "Debug",
+      pinned: false,
+      debugContainer: {
+        namespace: "default",
+        pod: "app",
+        podUid: "pod-uid",
+        container: "ims-debug-123",
+        image: "alpine",
+        target: "app",
+      },
+    });
+    expect(createTerminalApi).toHaveBeenCalledWith(expect.objectContaining({ type: "debug-container", pod: "app" }));
+
+    store.destroy(tabId);
+
+    expect(terminalApi.sendMessage).not.toHaveBeenCalled();
+    expect(terminalApi.destroy).toHaveBeenCalled();
   });
 });

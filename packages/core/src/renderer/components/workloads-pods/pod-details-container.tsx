@@ -33,6 +33,7 @@ import type { PortForwardStore } from "../../port-forward";
 export interface PodDetailsContainerProps {
   pod: Pod;
   container: ContainerWithType | EphemeralContainerWithType;
+  children?: React.ReactNode;
 }
 
 interface Dependencies {
@@ -118,6 +119,7 @@ class NonInjectedPodDetailsContainer extends React.Component<PodDetailsContainer
           {name}
           {name === getAnnotatedDefaultContainerNameOfPod(pod) && <span className="ml-2 opacity-60">(default)</span>}
         </div>
+        {this.props.children}
         {isMetricVisible && containersType === "containers" && (
           <>
             {containerMetrics.map((ContainerMetrics) => (
