@@ -29,6 +29,7 @@ import { kubectlStatusOptionsFor, terminalStatusReporterFor } from "../send-term
 import modifyTerminalShellEnvInjectable from "../shell-env-modifier/modify-terminal-shell-env.injectable";
 import shellSessionEnvsInjectable from "../shell-envs.injectable";
 import spawnPtyInjectable from "../spawn-pty.injectable";
+import { closedDuring, websocketClosedSignal } from "../websocket-closed";
 import { LocalShellSession } from "./local-shell-session";
 
 import type WebSocket from "ws";
@@ -74,6 +75,10 @@ const openLocalShellSessionInjectable = getInjectable({
     };
 
     return async (args) => {
+      // Before the first await, so that a tab closed during any of them is seen.
+      const signal = websocketClosedSignal(args.websocket);
+      const closed = (stage: string) =>
+        closedDuring(signal, dependencies.logger, `${args.cluster.id}:${args.tabId}`, stage);
       const kubectl = createKubectl(args.cluster.version.get());
       const kubeconfigManager = di.inject(kubeconfigManagerInjectable, args.cluster);
       // The websocket is already upgraded and writable here, long before the
@@ -83,11 +88,19 @@ const openLocalShellSessionInjectable = getInjectable({
       status.info("Starting cluster proxy ...");
       const proxyKubeconfigPath = await kubeconfigManager.ensurePath();
 
+      if (closed("starting the cluster proxy")) {
+        return;
+      }
+
       const kubectlStatus = kubectlStatusOptionsFor(kubectl.kubectlVersion, status);
 
       status.info(`Checking kubectl v${kubectl.kubectlVersion} ...`);
 
       const directoryContainingKubectl = await kubectl.binDir(kubectlStatus).finally(() => kubectlStatus.done());
+
+      if (closed(`checking kubectl v${kubectl.kubectlVersion}`)) {
+        return;
+      }
 
       const session = new LocalShellSession(
         {
@@ -95,7 +108,7 @@ const openLocalShellSessionInjectable = getInjectable({
           proxyKubeconfigPath,
           directoryContainingKubectl,
         },
-        { kubectl, ...args },
+        { kubectl, ...args, signal },
       );
 
       return session.open();
