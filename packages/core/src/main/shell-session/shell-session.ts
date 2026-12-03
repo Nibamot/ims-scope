@@ -11,6 +11,7 @@ import { TerminalChannels, type TerminalMessage } from "../../common/terminal/ch
 import { lensProxyTokenEnvVar } from "../lens-proxy/lens-proxy-token";
 import { clearKubeconfigEnvVars } from "../utils/clear-kube-env-vars";
 import { type TerminalStatusReporter, terminalStatusReporterFor } from "./send-terminal-status";
+import { closedDuring, websocketClosedSignal } from "./websocket-closed";
 
 import type { Logger } from "@nibamot/logger";
 
@@ -149,6 +150,11 @@ export interface ShellSessionDependencies {
 export interface ShellSessionArgs {
   kubectl?: Kubectl;
   websocket: WebSocket;
+  /**
+   * Aborted once {@link websocket} closes. Taken from the socket when the
+   * session is created if not given.
+   */
+  signal?: AbortSignal;
   cluster?: Cluster;
   tabId: string;
 }
@@ -167,6 +173,7 @@ export abstract class ShellSession {
   protected readonly terminalId: string;
   protected readonly kubectl?: Kubectl;
   protected readonly websocket: WebSocket;
+  protected readonly signal: AbortSignal;
   protected readonly cluster?: Cluster;
   protected readonly status: TerminalStatusReporter;
 
@@ -200,10 +207,11 @@ export abstract class ShellSession {
 
   constructor(
     protected readonly dependencies: ShellSessionDependencies,
-    { kubectl, websocket, cluster, tabId: terminalId }: ShellSessionArgs,
+    { kubectl, websocket, signal, cluster, tabId: terminalId }: ShellSessionArgs,
   ) {
     this.kubectl = kubectl;
     this.websocket = websocket;
+    this.signal = signal ?? websocketClosedSignal(websocket);
     this.cluster = cluster;
     this.status = terminalStatusReporterFor(websocket);
     this.terminalId = `${cluster?.id ?? standaloneSessionId}:${terminalId}`;
@@ -247,8 +255,21 @@ export abstract class ShellSession {
     return "."; // Always valid
   }
 
+  /**
+   * Whether the start stops here because the terminal has closed.
+   */
+  protected closedDuring(stage: string): boolean {
+    return closedDuring(this.signal, this.dependencies.logger, this.terminalId, stage);
+  }
+
   protected async openShellProcess(shell: string, args: string[], env: Record<string, string | undefined>) {
     const cwd = await this.getCwd(env);
+
+    // The `close` handler below would be attached to a socket that has already
+    // closed, and nothing else would ever kill the PTY.
+    if (this.closedDuring("preparing the shell")) {
+      return;
+    }
 
     this.status.info("Starting shell ...");
 
