@@ -11,7 +11,6 @@ import getHelmChartReadmeInjectable from "./get-helm-chart-readme.injectable";
 import getHelmChartValuesInjectable from "./get-helm-chart-values.injectable";
 import getHelmChartVersionsInjectable from "./get-helm-chart-versions.injectable";
 import getHelmReleaseInjectable from "./get-helm-release.injectable";
-import getHelmReleaseDataInjectable from "./get-helm-release-data.injectable";
 import getClusterHelmReleaseHistoryInjectable from "./get-helm-release-history.injectable";
 import { registerInjectables as registerGetHelmReleaseResourcesInjectables } from "./get-helm-release-resources/register-injectables";
 import getClusterHelmReleaseValuesInjectable from "./get-helm-release-values.injectable";
@@ -51,11 +50,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(getHelmChartVersionsInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    di.register(getHelmReleaseDataInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
