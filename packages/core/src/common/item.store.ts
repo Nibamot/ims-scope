@@ -6,12 +6,29 @@
 
 import { Ordering, rectifyOrdering, sortCompare } from "@nibamot/utilities";
 import autoBind from "auto-bind";
+import { isEqual } from "es-toolkit";
 import { action, computed, makeObservable, observable, when } from "mobx";
 
 import type { ItemObject } from "@nibamot/list-layout";
 
+/**
+ * How a store orders its items: by the values of `by` in turn, `order` being
+ * `"asc"` (default) or `"desc"`.
+ */
+export interface ItemSorting<Item> {
+  readonly by: ((item: Item) => any)[];
+  readonly order?: "asc" | "desc";
+}
+
 export abstract class ItemStore<Item extends ItemObject> {
   protected defaultSorting = (item: Item) => item.getName();
+
+  /**
+   * The order of `items`, declared once: `sortItems` sorts by it, and
+   * `sortKeyChanged` compares the same values to decide whether a replaced
+   * item can have moved. Not part of the extension API.
+   */
+  protected readonly sorting: ItemSorting<Item> = { by: [(item) => this.defaultSorting(item)] };
 
   @observable failedLoading = false;
   @observable isLoading = false;
@@ -54,19 +71,16 @@ export abstract class ItemStore<Item extends ItemObject> {
    * to determine where to place them relative to each other. Once the `sorting`
    * functions have been all exhausted then the order is unchanged (ie a stable sort).
    * @param items the items to be sorted (default: the current items in this store)
-   * @param sorting list of functions to determine sort order (default: sorting by name)
+   * @param sorting list of functions to determine sort order (default: `this.sorting`, with its order)
    * @param order whether to sort from least to greatest (`"asc"` (default)) or vice-versa (`"desc"`)
    */
   @action
-  protected sortItems(
-    items: Item[] = this.items,
-    sorting: ((item: Item) => any)[] = [this.defaultSorting],
-    order?: "asc" | "desc",
-  ): Item[] {
-    const direction = order ?? "asc";
+  protected sortItems(items: Item[] = this.items, sorting?: ((item: Item) => any)[], order?: "asc" | "desc"): Item[] {
+    const keys = sorting ?? this.sorting.by;
+    const direction = order ?? (sorting ? undefined : this.sorting.order) ?? "asc";
 
     return items
-      .map((item, index) => ({ item, index, keys: sorting.map((getKey) => getKey(item)) }))
+      .map((item, index) => ({ item, index, keys: keys.map((getKey) => getKey(item)) }))
       .sort((left, right) => {
         for (let i = 0; i < left.keys.length; i++) {
           const ordering = rectifyOrdering(sortCompare(left.keys[i], right.keys[i]), direction);
@@ -79,6 +93,41 @@ export abstract class ItemStore<Item extends ItemObject> {
         return left.index - right.index;
       })
       .map(({ item }) => item);
+  }
+
+  /**
+   * Whether replacing `previous` with `next` can move it in a sorted `items`.
+   * A subclass that overrides `sortItems` sorts by a comparator this class
+   * cannot see, so for it every replacement can.
+   */
+  protected sortKeyChanged(previous: Item, next: Item): boolean {
+    if (Object.getPrototypeOf(this).sortItems !== ItemStore.prototype.sortItems) {
+      return true;
+    }
+
+    return this.sorting.by.some((sort) => !isEqual(sort(previous), sort(next)));
+  }
+
+  /**
+   * Puts `item` in place of the stored item with the same id, or appends it
+   * when there is none, and sorts when it can have moved. `items` has to stay
+   * sorted outside a full sort: the watch flush of `KubeObjectStore` sorts
+   * only when its own events change a sort key.
+   */
+  @action
+  protected putItem(item: Item, sort = true): void {
+    const index = this.getIndexById(item.getId());
+
+    if (sort && (index < 0 || this.sortKeyChanged(this.items[index], item))) {
+      const items = this.getItems();
+
+      items.splice(index < 0 ? items.length : index, 1, item);
+      this.items.replace(this.sortItems(items));
+    } else if (index < 0) {
+      this.items.push(item);
+    } else {
+      this.items[index] = item;
+    }
   }
 
   protected async createItem(...args: any[]): Promise<any>;
@@ -134,18 +183,7 @@ export abstract class ItemStore<Item extends ItemObject> {
     const item = await Promise.resolve(request()).catch(() => null);
 
     if (item) {
-      const existingItem = this.items.find((el) => el.getId() === item.getId());
-
-      if (existingItem) {
-        const index = this.items.findIndex((item) => item === existingItem);
-
-        this.items.splice(index, 1, item);
-      } else {
-        let items = [...this.items, item];
-
-        if (sortItems) items = this.sortItems(items);
-        this.items.replace(items);
-      }
+      this.putItem(item, sortItems);
     }
 
     return item;
@@ -154,9 +192,8 @@ export abstract class ItemStore<Item extends ItemObject> {
   @action
   protected async updateItem(item: Item, request: () => Promise<Item>) {
     const updatedItem = await request();
-    const index = this.items.findIndex((i) => i.getId() === item.getId());
 
-    this.items.splice(index, 1, updatedItem);
+    this.putItem(updatedItem);
 
     return updatedItem;
   }

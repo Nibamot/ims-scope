@@ -10,6 +10,7 @@ import { loggerInjectionToken } from "@nibamot/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 import { kubeObjectStoreInjectionToken } from "../../../../common/k8s-api/api-manager/kube-object-store-token";
 import clusterFrameContextForClusterScopedResourcesInjectable from "../../../cluster-frame-context/for-cluster-scoped-resources.injectable";
+import watchReconnectInjectable from "../../../k8s/watch-reconnect/watch-reconnect.injectable";
 import { ClusterRoleBindingStore } from "./store";
 
 const clusterRoleBindingStoreInjectable = getInjectable({
@@ -25,6 +26,7 @@ const clusterRoleBindingStoreInjectable = getInjectable({
     return new ClusterRoleBindingStore(
       {
         context: di.inject(clusterFrameContextForClusterScopedResourcesInjectable),
+        watchReconnect: di.inject(watchReconnectInjectable),
         logger: di.inject(loggerInjectionToken),
       },
       api,
