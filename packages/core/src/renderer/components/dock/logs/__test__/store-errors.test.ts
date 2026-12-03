@@ -4,14 +4,16 @@
  */
 
 import { computed } from "mobx";
-import { LogStore } from "./store";
+import { LogStore } from "../store";
 
 import type { Pod } from "@nibamot/kube-object";
 
-import type { LogTabData } from "./tab-store";
+import type { LogTabData } from "../tab-store";
 
 const tabId = "some-tab-id";
-const pod = computed(() => ({ getNs: () => "some-namespace", getName: () => "some-pod" }) as Pod);
+const pod = computed(() => [
+  { getId: () => "some-pod-id", getNs: () => "some-namespace", getName: () => "some-pod" } as Pod,
+]);
 const tabData = computed(
   () =>
     ({
@@ -79,7 +81,8 @@ describe("LogStore", () => {
     const refreshed = store.loadMore(tabId, pod, tabData);
 
     await flush();
-    calls[2].resolve("2026-01-01T00:00:05Z second line");
+    // The answer starts at the second of the last line received, so it brings that line again.
+    calls[2].resolve("2026-01-01T00:00:00Z first line\n2026-01-01T00:00:05Z second line");
     await refreshed;
 
     expect(store.getLogs(tabId)).toEqual(["2026-01-01T00:00:00Z first line", "2026-01-01T00:00:05Z second line"]);
