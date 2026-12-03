@@ -41,7 +41,7 @@ jobs:
             os: linux
             arch: arm64
 
-          - runs-on: macos-15
+          - runs-on: macos-26
             os: macos
             arch: arm64
 
