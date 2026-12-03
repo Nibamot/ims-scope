@@ -6,13 +6,19 @@
  * This replaces the webpack-based auto-registration system.
  */
 
-import requestHelmManifestInjectable from "./call-for-helm-manifest.injectable";
+import releaseObjectStoresInjectable from "./release-object-stores.injectable";
+import releaseObjectsInjectable from "./release-objects.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
-    di.register(requestHelmManifestInjectable);
+    di.register(releaseObjectStoresInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(releaseObjectsInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
