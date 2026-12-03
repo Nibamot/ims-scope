@@ -66,7 +66,7 @@ describe("opening a debug container terminal", () => {
     di.override(execFileInjectable, () => execFile);
     di.override(writeFileInjectable, () => writeFile);
     di.override(unlinkInjectable, () => unlink);
-    socket = { send: vi.fn(), readyState: 1, OPEN: 1 } as unknown as WebSocket & { readyState: number };
+    socket = { send: vi.fn(), once: vi.fn(), readyState: 1, OPEN: 1 } as unknown as WebSocket & { readyState: number };
     open = vi.spyOn(DebugContainerShellSession.prototype, "open").mockResolvedValue();
   });
 
