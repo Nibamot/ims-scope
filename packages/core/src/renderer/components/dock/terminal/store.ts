@@ -8,10 +8,12 @@ import { action, observable } from "mobx";
 import { TerminalChannels } from "../../../../common/terminal/channels";
 import { toPodSniffQuery } from "../../../../common/terminal/pod-sniff";
 import { toTempShellQuery } from "../../../../common/terminal/temp-shell";
+import { debugContainerQuery } from "../../../../features/debug-containers/common/debug-container";
 import { WebSocketApiState } from "../../../api/websocket-api";
 
 import type { PodSniffSpec } from "../../../../common/terminal/pod-sniff";
 import type { TempShellSpec } from "../../../../common/terminal/temp-shell";
+import type { DebugContainerSpec } from "../../../../features/debug-containers/common/debug-container";
 import type { CreateTerminalApi } from "../../../api/create-terminal-api.injectable";
 import type { TerminalApi } from "../../../api/terminal-api";
 import type { DockTab, TabId } from "../dock/store";
@@ -22,6 +24,10 @@ export interface ITerminalTab extends DockTab {
   node?: string; // activate node shell mode
   tempShell?: TempShellSpec; // activate temp shell mode
   podSniff?: PodSniffSpec; // activate pod traffic capture mode
+  /**
+   * The ephemeral container of a tab opened by the Debug menu of a pod.
+   */
+  debugContainer?: DebugContainerSpec;
 }
 
 interface Dependencies {
@@ -32,6 +38,7 @@ interface Dependencies {
 export class TerminalStore {
   protected terminals = new Map<TabId, Terminal>();
   protected connections = observable.map<TabId, TerminalApi>();
+  private readonly debugTabs = new Set<TabId>();
 
   constructor(private dependencies: Dependencies) {}
 
@@ -45,11 +52,16 @@ export class TerminalStore {
       node: tab.node,
       ...(tab.tempShell ? toTempShellQuery(tab.tempShell) : {}),
       ...(tab.podSniff ? toPodSniffQuery(tab.podSniff) : {}),
+      ...(tab.debugContainer ? debugContainerQuery(tab.debugContainer) : {}),
     });
     const terminal = this.dependencies.createTerminal(tab.id, api);
 
     this.connections.set(tab.id, api);
     this.terminals.set(tab.id, terminal);
+
+    if (tab.debugContainer) {
+      this.debugTabs.add(tab.id);
+    }
 
     api.connect();
   }
@@ -59,7 +71,9 @@ export class TerminalStore {
     const terminal = this.terminals.get(tabId);
     const terminalApi = this.connections.get(tabId);
 
-    if (terminalApi?.isReady) {
+    // Typing exit into a debug container would stop it: closing its tab leaves it running, so that
+    // the tab can attach to it again.
+    if (terminalApi?.isReady && !this.debugTabs.has(tabId)) {
       terminalApi.sendMessage({
         type: TerminalChannels.STDIN,
         data: "exit\r",
@@ -70,6 +84,7 @@ export class TerminalStore {
     terminalApi?.destroy();
     this.connections.delete(tabId);
     this.terminals.delete(tabId);
+    this.debugTabs.delete(tabId);
   }
 
   /**

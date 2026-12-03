@@ -9,6 +9,10 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { WebSocketServer } from "ws";
 import { parsePodSniffQuery } from "../../../common/terminal/pod-sniff";
 import { parseTempShellQuery } from "../../../common/terminal/temp-shell";
+import {
+  debugContainerSpecError,
+  parseDebugContainerQuery,
+} from "../../../features/debug-containers/common/debug-container";
 import openShellSessionInjectable from "../../shell-session/create-shell-session.injectable";
 import { messageOfError, terminalStatusReporterFor } from "../../shell-session/send-terminal-status";
 import getClusterForRequestInjectable from "../get-cluster-for-request.injectable";
@@ -53,17 +57,25 @@ const shellApiRequestInjectable = getInjectable({
         return;
       }
 
+      const debugContainer = isStandalone ? undefined : parseDebugContainerQuery(searchParams);
+      const invalidDebugContainer = debugContainer && debugContainerSpecError(debugContainer);
       const shellKind = isStandalone
         ? "standalone"
         : podSniff
           ? "capture"
           : tempShell
             ? "temp"
-            : nodeName
-              ? "node"
-              : "local";
+            : debugContainer
+              ? "debug container"
+              : nodeName
+                ? "node"
+                : "local";
 
-      if (!tabId || !scope || !authenticateRequest(scope, tabId, shellToken)) {
+      if (invalidDebugContainer) {
+        logger.warn(`[SHELL-SESSION]: refused a debug container: ${invalidDebugContainer}`);
+      }
+
+      if (invalidDebugContainer || !tabId || !scope || !authenticateRequest(scope, tabId, shellToken)) {
         socket.write("Invalid shell request");
         socket.end();
       } else {
@@ -78,6 +90,7 @@ const shellApiRequestInjectable = getInjectable({
             nodeName: isStandalone ? undefined : nodeName,
             tempShell,
             podSniff,
+            ...(debugContainer ? { debugContainer } : {}),
           }).catch((error) => {
             logger.error(`[SHELL-SESSION]: failed to open a ${shellKind} shell`, error);
 

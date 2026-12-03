@@ -5,6 +5,7 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
+import openDebugContainerShellInjectable from "../../features/debug-containers/main/open-shell.injectable";
 import openLocalShellSessionInjectable from "./local-shell-session/open.injectable";
 import openNodeShellSessionInjectable from "./node-shell-session/open.injectable";
 import openPodSniffSessionInjectable from "./pod-sniff-session/open.injectable";
@@ -16,6 +17,7 @@ import type WebSocket from "ws";
 import type { Cluster } from "../../common/cluster/cluster";
 import type { PodSniffSpec } from "../../common/terminal/pod-sniff";
 import type { TempShellSpec } from "../../common/terminal/temp-shell";
+import type { DebugContainerSpec } from "../../features/debug-containers/common/debug-container";
 
 export interface OpenShellSessionArgs {
   websocket: WebSocket;
@@ -27,6 +29,10 @@ export interface OpenShellSessionArgs {
   nodeName?: string;
   tempShell?: TempShellSpec;
   podSniff?: PodSniffSpec;
+  /**
+   * The ephemeral container of a debug terminal, which it adds and attaches to.
+   */
+  debugContainer?: DebugContainerSpec;
 }
 
 export type OpenShellSession = (args: OpenShellSessionArgs) => Promise<void>;
@@ -40,8 +46,9 @@ const openShellSessionInjectable = getInjectable({
     const openStandaloneShellSession = di.inject(openStandaloneShellSessionInjectable);
     const openTempShellSession = di.inject(openTempShellSessionInjectable);
     const openPodSniffSession = di.inject(openPodSniffSessionInjectable);
+    const openDebugContainerShell = di.inject(openDebugContainerShellInjectable);
 
-    return ({ cluster, nodeName, tempShell, podSniff, ...args }) => {
+    return ({ cluster, nodeName, tempShell, podSniff, debugContainer, ...args }) => {
       if (!cluster) {
         return openStandaloneShellSession(args);
       }
@@ -52,6 +59,10 @@ const openShellSessionInjectable = getInjectable({
 
       if (tempShell) {
         return openTempShellSession({ cluster, spec: tempShell, ...args });
+      }
+
+      if (debugContainer) {
+        return openDebugContainerShell({ cluster, debugContainer, ...args });
       }
 
       return nodeName
