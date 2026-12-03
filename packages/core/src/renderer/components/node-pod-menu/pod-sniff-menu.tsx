@@ -47,8 +47,10 @@ const NonInjectedPodSniffMenu = ({
   return (
     <MenuItem
       onClick={() => {
-        openPodSniffDialog({ namespace: pod.getNs(), pod: pod.getName() });
+        // Hide the details first: hiding them changes the URL, and a dialog
+        // closes itself on any navigation, so it would close this one at once.
         hideDetails();
+        openPodSniffDialog({ namespace: pod.getNs(), pod: pod.getName() });
       }}
     >
       <Icon material="wifi_tethering" interactive={toolbar} tooltip={toolbar && "Capture traffic"} />
