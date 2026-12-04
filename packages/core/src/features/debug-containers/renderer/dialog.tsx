@@ -92,6 +92,16 @@ export const DebugContainerDialogContent = observer(({ state }: { state: DebugCo
           state.set("profile", option?.value ?? "");
         }}
       />
+      <label htmlFor="debug-time-limit">Time limit in minutes (optional)</label>
+      <Input
+        id="debug-time-limit"
+        aria-label="Time limit in minutes"
+        placeholder="No limit"
+        value={state.timeLimit}
+        onChange={(value) => {
+          state.set("timeLimit", value);
+        }}
+      />
       <span>Environment variables</span>
       <YamlEditor id="debug-container-env" value={state.env} onChange={(value) => state.set("env", value)} />
       <span>Custom container spec</span>
@@ -103,7 +113,8 @@ export const DebugContainerDialogContent = observer(({ state }: { state: DebugCo
       />
       <p>
         Runs <code>kubectl debug</code> in a new terminal tab. The ephemeral container stays in the pod until the pod is
-        deleted. While it runs, Attach in its details connects to it again.
+        deleted. While it runs, Attach in its details connects to it again. With a time limit, it stops by itself after
+        that many minutes, attached or not, and runs bash, ash or sh instead of the command of the image.
       </p>
       {state.error && <p role="status">{state.error}</p>}
     </WizardStep>

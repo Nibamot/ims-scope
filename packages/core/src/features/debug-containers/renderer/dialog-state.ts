@@ -6,7 +6,7 @@
 import * as yaml from "js-yaml";
 import { makeAutoObservable } from "mobx";
 import { findOptimalDefaultContainer } from "../../../renderer/components/dock/logs/default-container-helper";
-import { debugContainerSpecError, debugUnavailableReason } from "../common/debug-container";
+import { debugContainerSpecError, debugUnavailableReason, maxDebugTimeLimitMinutes } from "../common/debug-container";
 
 import type { EphemeralContainer, Pod } from "@nibamot/kube-object";
 
@@ -57,6 +57,7 @@ export class DebugContainerDialogState {
   profile: DebugProfile | "" = "";
   env = initialDebugEnv;
   custom = initialDebugCustom;
+  timeLimit = "";
 
   constructor(private readonly dependencies: DebugDialogDependencies) {
     makeAutoObservable<this, "dependencies">(this, { dependencies: false }, { autoBind: true });
@@ -80,7 +81,22 @@ export class DebugContainerDialogState {
 
     if (error !== undefined) return { error };
 
+    if (value && this.timeLimit.trim() && ("command" in value || "args" in value)) {
+      return { error: "A time limit sets the command of the container: remove command and args from the custom spec." };
+    }
+
     return { value: value ? this.custom : undefined };
+  }
+
+  get parsedTimeLimit(): Parsed<number | undefined> {
+    const text = this.timeLimit.trim();
+
+    if (!text) return { value: undefined };
+    if (!/^\d+$/.test(text) || Number(text) < 1 || Number(text) > maxDebugTimeLimitMinutes) {
+      return { error: `The time limit must be a whole number of minutes from 1 to ${maxDebugTimeLimitMinutes}.` };
+    }
+
+    return { value: Number(text) };
   }
 
   get spec(): DebugContainerSpec | undefined {
@@ -96,6 +112,7 @@ export class DebugContainerDialogState {
       profile: this.profile || undefined,
       env: this.parsedEnv.value ?? [],
       custom: this.parsedCustom.value,
+      timeLimitMinutes: this.parsedTimeLimit.value,
     };
   }
 
@@ -106,6 +123,7 @@ export class DebugContainerDialogState {
       debugUnavailableReason(this.pod) ??
       this.parsedEnv.error ??
       this.parsedCustom.error ??
+      this.parsedTimeLimit.error ??
       debugContainerSpecError(this.spec ?? {})
     );
   }
@@ -118,9 +136,10 @@ export class DebugContainerDialogState {
     this.profile = "general";
     this.env = initialDebugEnv;
     this.custom = initialDebugCustom;
+    this.timeLimit = "";
   }
 
-  set<K extends "image" | "target" | "profile" | "env" | "custom">(field: K, value: this[K]) {
+  set<K extends "image" | "target" | "profile" | "env" | "custom" | "timeLimit">(field: K, value: this[K]) {
     this[field] = value;
   }
 

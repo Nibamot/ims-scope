@@ -23,7 +23,7 @@ const lensCreateResourceTemplatesInjectable = getInjectable({
     }) as Record<string, string>;
 
     return {
-      label: "lens",
+      label: "Built-in",
       options: Object.entries(templates).map(([key, value]) => ({
         label: parsePath(key).name,
         value,

@@ -50,9 +50,14 @@ export class DebugContainerShellSession extends ShellSession {
     // Sent once kubectl has started, which prints its own hint about the prompt only after it has
     // connected, so this line comes first. A resumed session has shown it already.
     if (this.running && !resume) {
+      const { timeLimitMinutes } = this.debugContainer;
+      const limit = timeLimitMinutes
+        ? ` It stops by itself ${timeLimitMinutes} minute${timeLimitMinutes === 1 ? "" : "s"} after it started.`
+        : "";
+
       this.send({
         type: TerminalChannels.STDOUT,
-        data: "Typing exit in the shell stops the debug container. Closing this tab leaves it running.\r\n",
+        data: `Typing exit in the shell stops the debug container. Closing this tab leaves it running.${limit}\r\n`,
       });
     }
   }
