@@ -14,6 +14,7 @@ import { getDiForUnitTesting } from "../../../main/getDiForUnitTesting";
 import kubeconfigManagerInjectable from "../../../main/kubeconfig-manager/kubeconfig-manager.injectable";
 import createKubectlInjectable from "../../../main/kubectl/create-kubectl.injectable";
 import { buildVersionStateInjectable } from "../../vars/build-version/main/init.injectable";
+import { debugTimeLimitScript } from "../common/debug-container";
 import { debugSpec, debugTestPod } from "../test-utils";
 import openDebugContainerShellInjectable from "./open-shell.injectable";
 import { DebugContainerShellSession } from "./shell-session";
@@ -101,6 +102,25 @@ describe("opening a debug container terminal", () => {
       "--quiet",
     ]);
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("runs a shell that ends itself after the time limit", async () => {
+    readNamespacedPod
+      .mockResolvedValueOnce(debugTestPod())
+      .mockResolvedValueOnce(debugTestPod({ running: { startedAt: "now" } }));
+
+    await openShell({ ...debugSpec, timeLimitMinutes: 90 });
+
+    const args: string[] = execFile.mock.calls[0][1];
+
+    expect(args.slice(args.indexOf("--quiet") + 1)).toEqual([
+      "--",
+      "sh",
+      "-c",
+      debugTimeLimitScript,
+      "ims-debug",
+      "5400",
+    ]);
   });
 
   it("attaches to the container a restored tab created before", async () => {

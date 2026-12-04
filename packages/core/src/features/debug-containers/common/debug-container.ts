@@ -27,6 +27,11 @@ export interface DebugContainerSpec {
   profile?: DebugProfile;
   env?: string[];
   custom?: string;
+  /**
+   * Minutes after which the container stops by itself. Unset, it runs until its shell exits or the
+   * pod goes.
+   */
+  timeLimitMinutes?: number;
 }
 
 /**
@@ -38,6 +43,10 @@ export const kubernetesNamePattern = /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/;
 export const debugImagePattern = /^[^\s-]\S*$/;
 export const debugEnvPattern = /^[-._a-zA-Z][-._a-zA-Z0-9]*=/;
 export const maxDebugCustomSpecLength = 64 * 1024;
+export const maxDebugTimeLimitMinutes = 7 * 24 * 60;
+
+export const isValidDebugTimeLimit = (minutes: number) =>
+  Number.isInteger(minutes) && minutes >= 1 && minutes <= maxDebugTimeLimitMinutes;
 
 export function debugContainerSpecError(spec: Partial<DebugContainerSpec>): string | undefined {
   if (!spec.namespace || !kubernetesNamePattern.test(spec.namespace)) return "Invalid namespace.";
@@ -54,6 +63,9 @@ export function debugContainerSpecError(spec: Partial<DebugContainerSpec>): stri
 
   if (invalidEnv !== undefined) return `Invalid environment variable: ${invalidEnv}`;
   if (spec.custom && spec.custom.length > maxDebugCustomSpecLength) return "The custom container spec is too long.";
+  if (spec.timeLimitMinutes !== undefined && !isValidDebugTimeLimit(spec.timeLimitMinutes)) {
+    return `The time limit must be a whole number of minutes from 1 to ${maxDebugTimeLimitMinutes}.`;
+  }
 
   return undefined;
 }
@@ -75,6 +87,18 @@ export function debugUnavailableReason(pod: Pod): string | undefined {
 }
 
 /**
+ * The command of a debug container with a time limit, given the limit in seconds as `$1`. It ends
+ * the shell after the limit as Stop does: an interactive shell ignores SIGTERM, but not SIGHUP.
+ * The timer runs in the background of the container, so it holds whether or not a terminal is
+ * attached, and goes with the container when the shell exits first. It replaces the command of the
+ * image, so it starts the first of bash, ash and sh it finds.
+ */
+export const debugTimeLimitScript = [
+  '(sleep "$1"; kill -HUP $$; sleep 2; kill -KILL $$) </dev/null >/dev/null 2>&1 &',
+  'for shell in bash ash sh; do command -v "$shell" >/dev/null 2>&1 && exec "$shell" -i; done',
+].join("\n");
+
+/**
  * The arguments of kubectl, after `--kubeconfig`, that add the debug container to the pod without
  * attaching to it. It gets a terminal and an open stdin, which the session attaches to.
  */
@@ -94,6 +118,9 @@ export function debugContainerCreateArgs(spec: DebugContainerSpec, customFile?: 
     "--tty",
     "--attach=false",
     "--quiet",
+    ...(spec.timeLimitMinutes
+      ? ["--", "sh", "-c", debugTimeLimitScript, "ims-debug", String(spec.timeLimitMinutes * 60)]
+      : []),
   ];
 }
 
@@ -116,6 +143,7 @@ export function debugContainerQuery(spec: DebugContainerSpec): Record<string, st
     ...(spec.profile ? { profile: spec.profile } : {}),
     ...(spec.env?.length ? { env: spec.env } : {}),
     ...(spec.custom ? { custom: spec.custom } : {}),
+    ...(spec.timeLimitMinutes ? { timeLimitMinutes: String(spec.timeLimitMinutes) } : {}),
   };
 }
 
@@ -132,6 +160,7 @@ export function parseDebugContainerQuery(params: URLSearchParams): DebugContaine
     profile: (params.get("profile") || undefined) as DebugProfile | undefined,
     env: params.getAll("env"),
     custom: params.get("custom") || undefined,
+    timeLimitMinutes: params.has("timeLimitMinutes") ? Number(params.get("timeLimitMinutes")) : undefined,
   };
 }
 

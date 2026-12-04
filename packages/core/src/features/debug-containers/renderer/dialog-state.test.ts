@@ -42,6 +42,27 @@ describe("debug container dialog", () => {
     expect(openTerminal).toHaveBeenCalledWith({ ...debugSpec, profile: undefined, custom: undefined });
   });
 
+  it("passes an optional time limit in minutes", () => {
+    expect(state.timeLimit).toBe("");
+    state.set("timeLimit", " 30 ");
+    state.start();
+    expect(openTerminal).toHaveBeenCalledWith(expect.objectContaining({ timeLimitMinutes: 30 }));
+  });
+
+  it.each(["0", "1.5", "abc", "100000"])("rejects the time limit %s", (timeLimit) => {
+    state.set("timeLimit", timeLimit);
+    expect(state.error).toContain("time limit must be");
+    state.start();
+    expect(openTerminal).not.toHaveBeenCalled();
+  });
+
+  it("rejects a custom command with a time limit, which sets the command", () => {
+    state.set("custom", "command: [sleep, infinity]\n");
+    expect(state.error).toBeUndefined();
+    state.set("timeLimit", "10");
+    expect(state.error).toContain("remove command and args");
+  });
+
   it("attaches to a running ephemeral container without the dialog", () => {
     const pod = debugTestPod({ running: { startedAt: "now" } });
 
