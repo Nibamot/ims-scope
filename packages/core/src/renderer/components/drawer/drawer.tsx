@@ -14,6 +14,7 @@ import { cssNames, noop } from "@nibamot/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import React from "react";
 import { createPortal } from "react-dom";
+import { DrawerSectionTabs } from "./drawer-section-tabs";
 import drawerStorageInjectable, { defaultDrawerWidth } from "./drawer-storage/drawer-storage.injectable";
 
 import type { AnimateName } from "@nibamot/animate";
@@ -21,6 +22,7 @@ import type { History } from "@nibamot/routing";
 import type { StrictReactNode } from "@nibamot/utilities";
 
 import type { StorageLayer } from "../../utils/storage-helper";
+import type { DrawerStorage } from "./drawer-storage/drawer-storage.injectable";
 
 export type DrawerPosition = "top" | "left" | "right" | "bottom";
 
@@ -41,6 +43,16 @@ export interface DrawerProps {
   animation?: AnimateName;
   onClose?: () => void;
   toolbar?: StrictReactNode;
+
+  /**
+   * Shows a button that widens a resizable drawer to fill the window and back.
+   */
+  maximizable?: boolean;
+
+  /**
+   * Shows a tab for each section heading in the content, which scrolls to it.
+   */
+  sectionTabs?: boolean;
   children?: StrictReactNode;
   "data-testid"?: string;
   testIdForClose?: string;
@@ -56,6 +68,7 @@ const defaultProps = {
 interface State {
   isCopied: boolean;
   width: number;
+  maximized: boolean;
 }
 
 export const resizingAnchorProps: Record<DrawerPosition, [ResizeDirection, ResizeSide, ResizeGrowthDirection]> = {
@@ -67,7 +80,7 @@ export const resizingAnchorProps: Record<DrawerPosition, [ResizeDirection, Resiz
 
 interface Dependencies {
   history: History;
-  drawerStorage: StorageLayer<{ width: number }>;
+  drawerStorage: StorageLayer<DrawerStorage>;
 }
 
 class NonInjectedDrawer extends React.Component<DrawerProps & Dependencies & typeof defaultProps, State> {
@@ -85,6 +98,7 @@ class NonInjectedDrawer extends React.Component<DrawerProps & Dependencies & typ
   public state = {
     isCopied: false,
     width: this.props.drawerStorage.get().width,
+    maximized: Boolean(this.props.drawerStorage.get().maximized),
   };
 
   componentDidMount() {
@@ -107,6 +121,15 @@ class NonInjectedDrawer extends React.Component<DrawerProps & Dependencies & typ
     this.setState({ width });
     this.props.drawerStorage.merge({ width });
   };
+
+  toggleMaximized = () => {
+    const maximized = !this.state.maximized;
+
+    this.setState({ maximized });
+    this.props.drawerStorage.merge({ maximized });
+  };
+
+  getScrollElem = () => this.scrollElem;
 
   fixUpTripleClick = (ev: MouseEvent) => {
     // detail: A count of consecutive clicks that happened in a short amount of time
@@ -204,18 +227,21 @@ class NonInjectedDrawer extends React.Component<DrawerProps & Dependencies & typ
       usePortal,
       "data-testid": testId,
       testIdForClose,
+      maximizable,
+      sectionTabs,
     } = this.props;
     const { isCopied, width } = this.state;
+    const maximized = Boolean(maximizable && !size && this.state.maximized);
     const copyTooltip = isCopied ? "Copied!" : "Copy";
     const copyIcon = isCopied ? "done" : "content_copy";
     const canCopyTitle = typeof title === "string" && title.length > 0;
     const [direction, placement, growthDirection] = resizingAnchorProps[position];
-    const drawerSize = size || `${width}px`;
+    const drawerSize = size || (maximized ? "100%" : `${width}px`);
 
     const drawer = (
       <Animate name={animation} enter={open}>
         <div
-          className={cssNames("Drawer", className, position)}
+          className={cssNames("Drawer", className, position, { maximized })}
           style={{ "--size": drawerSize } as React.CSSProperties}
           ref={(e) => {
             this.contentElem = e;
@@ -231,8 +257,17 @@ class NonInjectedDrawer extends React.Component<DrawerProps & Dependencies & typ
                 )}
               </div>
               {toolbar}
+              {maximizable && !size && (
+                <Icon
+                  material={maximized ? "close_fullscreen" : "open_in_full"}
+                  tooltip={maximized ? "Restore size" : "Fit to window"}
+                  onClick={this.toggleMaximized}
+                  data-testid="drawer-maximize"
+                />
+              )}
               <Icon material="close" tooltip="Close" onClick={this.close} data-testid={testIdForClose} />
             </div>
+            {sectionTabs && <DrawerSectionTabs getContainer={this.getScrollElem} />}
             <div
               className={cssNames("drawer-content flex flex-col grow shrink-0 basis-0", contentClass)}
               onScroll={this.saveScrollPos}
@@ -243,7 +278,7 @@ class NonInjectedDrawer extends React.Component<DrawerProps & Dependencies & typ
               {children}
             </div>
           </div>
-          {!size && (
+          {!size && !maximized && (
             <ResizingAnchor
               direction={direction}
               placement={placement}

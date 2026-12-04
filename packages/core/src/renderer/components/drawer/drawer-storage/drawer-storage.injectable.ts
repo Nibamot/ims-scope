@@ -9,14 +9,21 @@ import createStorageInjectable from "../../../utils/create-storage/create-storag
 
 export const defaultDrawerWidth = 725;
 
+export interface DrawerStorage {
+  width: number;
+  /** Whether a drawer that can fill the window does so. */
+  maximized?: boolean;
+}
+
 const drawerStorageInjectable = getInjectable({
   id: "drawer-storage",
 
   instantiate: (di) => {
     const createStorage = di.inject(createStorageInjectable);
 
-    return createStorage("drawer", {
+    return createStorage<DrawerStorage>("drawer", {
       width: defaultDrawerWidth,
+      maximized: false,
     });
   },
 });
