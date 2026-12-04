@@ -21,6 +21,7 @@ import {
   podLogColors,
   splitLogLines,
 } from "./merge-pod-logs";
+import { getLogTabContainers } from "./tab-store";
 
 import type { Pod, PodLogsQuery } from "@nibamot/kube-object";
 import type { IntervalFn } from "@nibamot/utilities";
@@ -45,26 +46,57 @@ interface Dependencies {
 }
 
 /**
- * How far the lines of a pod have been read: the timestamp of the newest line
- * and the lines that carry it, which the next request returns again.
+ * How far the lines of a log source have been read: the timestamp of the
+ * newest line and the lines that carry it, which the next request returns
+ * again.
  */
 interface PodLogsCursor {
   timestamp: string;
   lines: Set<string>;
 }
 
-interface PodLogs {
+/**
+ * One log stream of a tab: a container of a pod.
+ */
+interface LogSource {
   pod: Pod;
+  container: string;
+  /** Identifies the source in the cursors and line counts of the tab. */
+  key: string;
+  /** What its lines are tagged with when the tab has more than one source. */
+  label: string;
+}
+
+interface PodLogs {
+  source: LogSource;
   lines: string[];
+}
+
+/**
+ * The log streams of a tab: every container of `containers` in every pod. The
+ * tag of their lines names the pod when the tab has several pods, the
+ * container when it has several containers, and both when it has both.
+ */
+export function getLogSources(pods: readonly Pod[], containers: readonly string[]): LogSource[] {
+  return pods.flatMap((pod) =>
+    containers.map((container) => ({
+      pod,
+      container,
+      key: `${pod.getId()}/${container}`,
+      label: [pods.length > 1 ? pod.getName() : "", containers.length > 1 ? container : ""].filter(Boolean).join("/"),
+    })),
+  );
 }
 
 export class LogStore {
   protected podLogs = observable.map<TabId, PodLogLine[]>();
   protected refreshers = new Map<TabId, IntervalFn>();
   private readonly requests = new Map<TabId, AbortController>();
+  // By the key of the log source.
   private readonly cursors = new Map<TabId, Map<string, PodLogsCursor>>();
+  // By the label of the log source.
   private readonly podColors = new Map<TabId, Map<string, string>>();
-  // How many lines every pod has in the tab, by pod id.
+  // How many lines every log source has in the tab, by its key.
   private readonly lineCounts = new Map<TabId, Map<string, number>>();
 
   constructor(private dependencies: Dependencies) {}
@@ -122,7 +154,7 @@ export class LogStore {
       tabId,
       computedPods,
       logTabData,
-      (pod, podCount) => ({ tailLines: this.getTailLines(lineCounts?.get(pod.getId()) ?? 0, podCount) }),
+      (source, sourceCount) => ({ tailLines: this.getTailLines(lineCounts?.get(source.key) ?? 0, sourceCount) }),
       (logsOfPods, tagged) => {
         const oldLogs = this.podLogs.get(tabId) ?? [];
         const oldCursors = this.cursors.get(tabId);
@@ -134,13 +166,13 @@ export class LogStore {
 
         const answer = this.mergeNewLines(tabId, cursors, logsOfPods, tagged);
 
-        // A pod that brought no line, as one whose log was rotated a moment
-        // ago or whose request failed, keeps its place, so that the refresh
-        // does not ask it again for lines the tab still has.
-        for (const [podId, cursor] of oldCursors ?? []) {
-          if (!cursors.has(podId)) {
-            cursors.set(podId, cursor);
-            newLineCounts.set(podId, lineCounts?.get(podId) ?? 0);
+        // A source that brought no line, as one whose log was rotated a
+        // moment ago or whose request failed, keeps its place, so that the
+        // refresh does not ask it again for lines the tab still has.
+        for (const [key, cursor] of oldCursors ?? []) {
+          if (!cursors.has(key)) {
+            cursors.set(key, cursor);
+            newLineCounts.set(key, lineCounts?.get(key) ?? 0);
           }
         }
 
@@ -175,17 +207,17 @@ export class LogStore {
   }
 
   /**
-   * The lines to ask a pod for: the ones it has in the tab and
-   * `logLinesToLoad` more. In a combined tab every pod asks for its own lines,
-   * not the lines of the whole tab. No pod asks for more than its share of
-   * `maxLogLines`, all of it for a single pod, even when the polling has given
-   * it more since: the tab keeps no more than that, so a request for more
-   * would only be cut.
+   * The lines to ask a log source for: the ones it has in the tab and
+   * `logLinesToLoad` more. In a tab of several pods or containers every source
+   * asks for its own lines, not the lines of the whole tab. No source asks for
+   * more than its share of `maxLogLines`, all of it for a single one, even when
+   * the polling has given it more since: the tab keeps no more than that, so a
+   * request for more would only be cut.
    */
-  private getTailLines(podLines: number, podCount: number): number {
-    const share = podCount <= 1 ? maxLogLines : Math.max(logLinesToLoad, Math.floor(maxLogLines / podCount));
+  private getTailLines(sourceLines: number, sourceCount: number): number {
+    const share = sourceCount <= 1 ? maxLogLines : Math.max(logLinesToLoad, Math.floor(maxLogLines / sourceCount));
 
-    return Math.min(podLines + logLinesToLoad, share);
+    return Math.min(sourceLines + logLinesToLoad, share);
   }
 
   /**
@@ -245,10 +277,11 @@ export class LogStore {
       tabId,
       computedPods,
       logTabData,
-      (pod) => {
-        const cursor = cursors.get(pod.getId());
+      (source) => {
+        const cursor = cursors.get(source.key);
 
-        // A pod that joined the workload after the last load has no lines yet.
+        // A pod that joined the workload after the last load, or a container
+        // added to the tab, has no lines yet.
         return cursor ? { sinceTime: this.getSinceTime(cursor.timestamp) } : { tailLines: logLinesToLoad };
       },
       (logsOfPods, tagged) => {
@@ -270,7 +303,7 @@ export class LogStore {
     tabId: TabId,
     computedPods: IComputedValue<Pod[]>,
     logTabData: IComputedValue<LogTabData | undefined>,
-    getParams: (pod: Pod, podCount: number) => Partial<PodLogsQuery>,
+    getParams: (source: LogSource, sourceCount: number) => Partial<PodLogsQuery>,
     onLoad: (logsOfPods: PodLogs[], tagged: boolean) => void,
     onError: (error: unknown) => void,
   ): Promise<void> {
@@ -303,19 +336,19 @@ export class LogStore {
 
   /**
    * Main logs loading function adds necessary data to payload and makes an API
-   * request per pod, a few at a time.
+   * request per log source, a container of a pod, a few at a time.
    * @param computedPods the pod(s) to fetch logs for; more than one means this
    * is a combined logs tab
    * @param logTabData
    * @param getParams request parameters described in IPodLogsQuery interface,
-   * for a pod and the number of pods of the tab
+   * for a log source and the number of sources of the tab
    * @param signal cancels the wait for the pods and the requests
-   * @returns The lines of every pod that answered
+   * @returns The lines of every source that answered
    */
   private async loadLogs(
     computedPods: IComputedValue<Pod[]>,
     logTabData: IComputedValue<LogTabData | undefined>,
-    getParams: (pod: Pod, podCount: number) => Partial<PodLogsQuery>,
+    getParams: (source: LogSource, sourceCount: number) => Partial<PodLogsQuery>,
     signal: AbortSignal,
   ): Promise<{ logsOfPods: PodLogs[]; tagged: boolean }> {
     let target: { pods: Pod[]; tabData: LogTabData } | undefined;
@@ -341,54 +374,54 @@ export class LogStore {
       throw new Error("The Pods and the tab data are not available after the wait");
     }
 
-    const {
-      pods,
-      tabData: { selectedContainer, showPrevious },
-    } = target;
+    const { pods, tabData } = target;
+    const sources = getLogSources(pods, getLogTabContainers(tabData));
     const logsOfPods: PodLogs[] = [];
     const errors: unknown[] = [];
-    const queue = [...pods];
+    const queue = [...sources];
 
-    const readNextPod = async (): Promise<void> => {
-      for (let pod = queue.shift(); pod && !signal.aborted; pod = queue.shift()) {
+    const readNextSource = async (): Promise<void> => {
+      for (let source = queue.shift(); source && !signal.aborted; source = queue.shift()) {
         try {
           const result = await this.dependencies.callForLogs(
-            { namespace: pod.getNs(), name: pod.getName() },
+            { namespace: source.pod.getNs(), name: source.pod.getName() },
             {
-              ...getParams(pod, pods.length),
+              ...getParams(source, sources.length),
               timestamps: true, // Always setting timestamp to separate old logs from new ones
-              container: selectedContainer,
-              previous: showPrevious,
+              container: source.container,
+              previous: tabData.showPrevious,
             },
             signal,
           );
 
-          logsOfPods.push({ pod, lines: splitLogLines(result) });
+          logsOfPods.push({ source, lines: splitLogLines(result) });
         } catch (error) {
           errors.push(error);
         }
       }
     };
 
-    await Promise.all(Array.from({ length: Math.min(maxConcurrentLogRequests, pods.length) }, readNextPod));
+    await Promise.all(Array.from({ length: Math.min(maxConcurrentLogRequests, sources.length) }, readNextSource));
     signal.throwIfAborted();
 
-    // Only surface an error (and blank out the tab) when every pod failed; a
-    // single pod being briefly unreachable (e.g. it just got deleted) shouldn't
-    // wipe out the logs still being received from the rest of a combined tab.
+    // Only surface an error (and blank out the tab) when every source failed:
+    // a pod briefly unreachable (e.g. it just got deleted), or a container
+    // that has not started, shouldn't wipe out the logs still being received
+    // from the rest of the tab.
     if (logsOfPods.length === 0 && errors.length > 0) {
       throw errors[0];
     }
 
-    // The pods answer in any order: put them back in the order of the tab.
-    logsOfPods.sort((a, b) => pods.indexOf(a.pod) - pods.indexOf(b.pod));
+    // The sources answer in any order: put them back in the order of the tab.
+    logsOfPods.sort((a, b) => sources.indexOf(a.source) - sources.indexOf(b.source));
 
-    return { logsOfPods, tagged: pods.length > 1 };
+    return { logsOfPods, tagged: sources.length > 1 };
   }
 
   /**
-   * Keeps, of the lines received from every pod, the ones that follow its
-   * cursor, moves the cursor and merges what is left in chronological order.
+   * Keeps, of the lines received from every log source, the ones that follow
+   * its cursor, moves the cursor and merges what is left in chronological
+   * order.
    */
   private mergeNewLines(
     tabId: TabId,
@@ -396,21 +429,20 @@ export class LogStore {
     logsOfPods: PodLogs[],
     tagged: boolean,
   ): string[] {
-    const linesByPodName = new Map<string, string[]>();
+    const linesByLabel = new Map<string, string[]>();
     const colors = getOrInsertWith(this.podColors, tabId, () => new Map<string, string>());
     const lineCounts = getOrInsertWith(this.lineCounts, tabId, () => new Map<string, number>());
 
-    // Every pod keeps, as long as the tab is not reloaded, the color it got
+    // Every source keeps, as long as the tab is not reloaded, the color it got
     // when the tab first read it: the next one of the palette.
-    for (const { pod } of logsOfPods) {
-      if (!colors.has(pod.getName())) {
-        colors.set(pod.getName(), podLogColors[colors.size % podLogColors.length]);
+    for (const { source } of logsOfPods) {
+      if (!colors.has(source.label)) {
+        colors.set(source.label, podLogColors[colors.size % podLogColors.length]);
       }
     }
 
-    for (const { pod, lines } of logsOfPods) {
-      const podId = pod.getId();
-      let cursor = cursors.get(podId);
+    for (const { source, lines } of logsOfPods) {
+      let cursor = cursors.get(source.key);
       const lastTimestamp = cursor?.timestamp;
       let isNew = !cursor;
       const newLines: string[] = [];
@@ -458,14 +490,14 @@ export class LogStore {
       }
 
       if (cursor) {
-        cursors.set(podId, cursor);
+        cursors.set(source.key, cursor);
       }
 
-      lineCounts.set(podId, (lineCounts.get(podId) ?? 0) + newApiLines);
-      linesByPodName.set(pod.getName(), newLines);
+      lineCounts.set(source.key, (lineCounts.get(source.key) ?? 0) + newApiLines);
+      linesByLabel.set(source.label, newLines);
     }
 
-    return mergePodLogs(linesByPodName, { tagged, colors });
+    return mergePodLogs(linesByLabel, { tagged, colors });
   }
 
   /**

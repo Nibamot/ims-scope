@@ -62,6 +62,13 @@ export interface LogTabData {
   selectedContainer: string;
 
   /**
+   * The containers whose logs the tab shows together, when there is more than
+   * one: every pod of the tab is read once for each of them, and the lines are
+   * tagged with their container. `selectedContainer` is then the first one.
+   */
+  selectedContainers?: string[];
+
+  /**
    * Whether to show timestamps in the logs
    */
   showTimestamps: boolean;
@@ -75,6 +82,13 @@ export interface LogTabData {
    * Whether to wrap long log lines
    */
   showWordWrap: boolean;
+}
+
+/**
+ * The containers whose logs a tab shows, at least one.
+ */
+export function getLogTabContainers(data: Pick<LogTabData, "selectedContainer" | "selectedContainers">): string[] {
+  return data.selectedContainers?.length ? data.selectedContainers : [data.selectedContainer];
 }
 
 export class LogTabStore extends DockTabStore<LogTabData> {

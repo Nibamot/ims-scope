@@ -13,6 +13,8 @@ import {
 } from "../../../../features/user-preferences/common/preferences-helpers";
 import { getTimestampedLogFilename } from "./get-timestamped-log-filename";
 import { stripAnsiColors } from "./merge-pod-logs";
+import { getLogSources } from "./store";
+import { getLogTabContainers } from "./tab-store";
 
 import type { ResourceDescriptor } from "@nibamot/kube-api";
 import type { Pod, PodLogsQuery } from "@nibamot/kube-object";
@@ -25,6 +27,7 @@ import type { SearchStore } from "../../../search-store/search-store";
 import type { GetPodById } from "../../workloads-pods/get-pod-by-id.injectable";
 import type { GetPodsByOwnerId } from "../../workloads-pods/get-pods-by-owner-id.injectable";
 import type { TabId } from "../dock/store";
+import type { PodLogsDescriptor } from "./download-all-logs-for-pods.injectable";
 import type { GetWorkloadPods } from "./get-workload-pods.injectable";
 import type { LoadLogs } from "./load-logs.injectable";
 import type { LogTabData } from "./tab-store";
@@ -49,11 +52,7 @@ export interface LogTabViewModelDependencies {
   areLogsPresent: (tabId: TabId) => boolean;
   downloadLogs: (filename: string, logs: string[]) => void;
   downloadAllLogs: (params: ResourceDescriptor, query: PodLogsQuery) => Promise<void>;
-  downloadAllLogsForPods: (
-    filename: string,
-    pods: readonly { name: string; namespace: string }[],
-    query: PodLogsQuery,
-  ) => Promise<void>;
+  downloadAllLogsForPods: (filename: string, pods: readonly PodLogsDescriptor[], query: PodLogsQuery) => Promise<void>;
   searchStore: SearchStore;
   userPreferencesState: UserPreferencesState;
 }
@@ -109,6 +108,15 @@ export class LogTabViewModel {
   readonly isMerged = computed(() => Boolean(this.logTabData.get()?.combined));
 
   /**
+   * The containers whose logs the tab shows, read in every pod of the tab.
+   */
+  readonly containers = computed(() => {
+    const data = this.logTabData.get();
+
+    return data ? getLogTabContainers(data) : [];
+  });
+
+  /**
    * All the pods the workload of a combined logs tab has now, in name order.
    * It is read again at every refresh, so the tab follows a rollout or a
    * scale of the workload.
@@ -137,9 +145,18 @@ export class LogTabViewModel {
   );
 
   /**
+   * The most pods a combined logs tab reads with its containers: every pod is
+   * read once for each container, and `maxCombinedLogsPods` bounds the number
+   * of those reads, so that more containers do not mean more requests.
+   */
+  readonly maxPodsForContainers = computed(() =>
+    Math.max(1, Math.floor(this.maxCombinedLogsPods.get() / Math.max(1, this.containers.get().length))),
+  );
+
+  /**
    * The pods whose logs are fetched and merged into this tab's log stream:
    * just the selected pod normally, or the pods of the workload, up to
-   * `maxCombinedLogsPods`, for a combined logs tab.
+   * `maxPodsForContainers`, for a combined logs tab.
    */
   readonly logSourcePods = computed(() => {
     const data = this.logTabData.get();
@@ -149,7 +166,7 @@ export class LogTabViewModel {
     }
 
     if (data.combined) {
-      return this.workloadPods.get().slice(0, this.maxCombinedLogsPods.get());
+      return this.workloadPods.get().slice(0, this.maxPodsForContainers.get());
     }
 
     return [this.dependencies.getPodById(data.selectedPodId)].filter(isDefined);
@@ -198,8 +215,10 @@ export class LogTabViewModel {
       const fileName = isMerged && tabData.owner ? tabData.owner.name : pods[0].getName();
       const logs: string[] = tabData.showTimestamps ? this.logs.get() : this.logsWithoutTimestamps.get();
 
-      // The colors of the pod tags are for the screen: the file keeps the tags.
-      this.dependencies.downloadLogs(getTimestampedLogFilename(fileName), isMerged ? logs.map(stripAnsiColors) : logs);
+      // The colors of the tags are for the screen: the file keeps the tags.
+      const tagged = pods.length > 1 || this.containers.get().length > 1;
+
+      this.dependencies.downloadLogs(getTimestampedLogFilename(fileName), tagged ? logs.map(stripAnsiColors) : logs);
     }
   };
 
@@ -211,17 +230,23 @@ export class LogTabViewModel {
       return;
     }
 
+    const containers = this.containers.get();
     const query = {
       timestamps: tabData.showTimestamps,
       previous: tabData.showPrevious,
       container: tabData.selectedContainer,
     };
 
-    if (this.isMerged.get()) {
-      const fileName = tabData.owner?.name ?? pods[0].getName();
-      const podDescriptors = pods.map((pod) => ({ name: pod.getName(), namespace: pod.getNs() }));
+    if (this.isMerged.get() || containers.length > 1) {
+      const fileName = (this.isMerged.get() && tabData.owner?.name) || pods[0].getName();
+      const sources = getLogSources(pods, containers).map(({ pod, container, label }) => ({
+        name: pod.getName(),
+        namespace: pod.getNs(),
+        container,
+        label,
+      }));
 
-      return this.dependencies.downloadAllLogsForPods(fileName, podDescriptors, query);
+      return this.dependencies.downloadAllLogsForPods(fileName, sources, query);
     }
 
     const params = { name: pods[0].getName(), namespace: pods[0].getNs() };

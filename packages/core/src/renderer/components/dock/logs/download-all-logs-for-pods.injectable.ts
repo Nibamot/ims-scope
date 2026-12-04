@@ -24,7 +24,13 @@ import type { PodLogsQuery } from "@nibamot/kube-object";
 export interface PodLogsDescriptor {
   name: string;
   namespace: string;
+  /** The container to read, instead of the container of the query. */
+  container?: string;
+  /** What the lines are tagged with, instead of the name of the pod. */
+  label?: string;
 }
+
+const labelOf = (pod: PodLogsDescriptor) => pod.label ?? pod.name;
 
 export type DownloadAllLogsForPods = (
   filename: string,
@@ -48,7 +54,7 @@ function removeLeadingTimestamp(line: string): string {
 }
 
 function namePods(names: readonly string[]): string {
-  return names.length <= 3 ? names.join(", ") : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more pods`;
+  return names.length <= 3 ? names.join(", ") : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
 }
 
 // Runs `read` for every item, a few at a time.
@@ -86,12 +92,16 @@ const downloadAllLogsForPodsInjectable = getInjectable({
     ): Promise<PodLogsRead> => {
       // The timestamps are what the lines of the pods are ordered by:
       // they are always asked for, and removed at the end when not wanted.
-      const logs = await callForLogs(pod, {
-        ...query,
-        timestamps: true,
-        limitBytes,
-        ...(tailLines === undefined ? {} : { tailLines }),
-      });
+      const logs = await callForLogs(
+        { name: pod.name, namespace: pod.namespace },
+        {
+          ...query,
+          ...(pod.container ? { container: pod.container } : {}),
+          timestamps: true,
+          limitBytes,
+          ...(tailLines === undefined ? {} : { tailLines }),
+        },
+      );
       const bytes = encoder.encode(logs).byteLength;
       const lines = splitLogLines(logs).filter(Boolean);
       const cut = bytes >= limitBytes;
@@ -129,12 +139,12 @@ const downloadAllLogsForPodsInjectable = getInjectable({
             if (read.cut) {
               longPods.push({ pod, read });
             } else {
-              linesByPod.set(pod.name, read.lines);
+              linesByPod.set(labelOf(pod), read.lines);
               bytesOfWholeLogs += read.bytes;
             }
           } catch (error) {
             logger.error("Can't download logs: ", error);
-            failedPods.add(pod.name);
+            failedPods.add(labelOf(pod));
           }
         });
 
@@ -157,24 +167,24 @@ const downloadAllLogsForPodsInjectable = getInjectable({
               read = await readPodLogs(pod, query, budget, tailLines);
             }
 
-            linesByPod.set(pod.name, read.lines);
+            linesByPod.set(labelOf(pod), read.lines);
 
             // Fewer lines than asked for, and not cut, are the whole log.
             if (read.cut || read.apiLines >= tailLines) {
-              cutPods.push(pod.name);
+              cutPods.push(labelOf(pod));
             }
           } catch (error) {
             logger.error("Can't download logs: ", error);
-            failedPods.add(pod.name);
+            failedPods.add(labelOf(pod));
           }
         });
 
         // The pods answer in any order: a fixed order keeps the file stable.
         const orderedLinesByPod = new Map(
           pods.flatMap((pod) => {
-            const lines = linesByPod.get(pod.name);
+            const lines = linesByPod.get(labelOf(pod));
 
-            return lines ? [[pod.name, lines] as const] : [];
+            return lines ? [[labelOf(pod), lines] as const] : [];
           }),
         );
         const logs = mergePodLogs(orderedLinesByPod, { tagged: pods.length > 1 })
