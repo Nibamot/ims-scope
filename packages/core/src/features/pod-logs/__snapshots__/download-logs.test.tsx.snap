@@ -817,17 +817,16 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
                           class="Select__control css-13cymwt-control"
                         >
                           <div
-                            class="Select__value-container Select__value-container--has-value css-hlgwow"
+                            class="Select__value-container Select__value-container--is-multi Select__value-container--has-value css-1dyz3mf"
                           >
                             <div
-                              class="Select__single-value css-1dimb5e-singleValue"
+                              class="Select__multi-value css-1p3m7a8-multiValue"
                             >
-                              docker-exporter
-                              <span
-                                class="text-secondary"
+                              <div
+                                class="Select__multi-value__label css-9jq23d"
                               >
-                                 (default)
-                              </span>
+                                docker-exporter
+                              </div>
                             </div>
                             <div
                               class="Select__input-container css-19bb58m"
@@ -1881,17 +1880,16 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
                           class="Select__control css-13cymwt-control"
                         >
                           <div
-                            class="Select__value-container Select__value-container--has-value css-hlgwow"
+                            class="Select__value-container Select__value-container--is-multi Select__value-container--has-value css-1dyz3mf"
                           >
                             <div
-                              class="Select__single-value css-1dimb5e-singleValue"
+                              class="Select__multi-value css-1p3m7a8-multiValue"
                             >
-                              docker-exporter
-                              <span
-                                class="text-secondary"
+                              <div
+                                class="Select__multi-value__label css-9jq23d"
                               >
-                                 (default)
-                              </span>
+                                docker-exporter
+                              </div>
                             </div>
                             <div
                               class="Select__input-container css-19bb58m"
@@ -2007,8 +2005,7 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
               <div
                 class="LogList flex grow shrink-0 basis-0 items-center justify-center"
               >
-                There are no logs available for container 
-                docker-exporter
+                There are no logs available for container docker-exporter
               </div>
               <div
                 class="controls"

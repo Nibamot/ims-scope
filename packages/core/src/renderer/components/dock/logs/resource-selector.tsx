@@ -11,9 +11,9 @@ import { Badge } from "../../badge";
 import { Select } from "../../select";
 import { findOptimalDefaultContainerOfPod } from "./default-container-helper";
 
-import type { Container, Pod } from "@nibamot/kube-object";
+import type { Pod } from "@nibamot/kube-object";
 
-import type { SingleValue } from "react-select";
+import type { MultiValue, SingleValue } from "react-select";
 
 import type { SelectOption } from "../../select";
 import type { LogTabViewModel } from "./logs-view-model";
@@ -25,6 +25,7 @@ export interface LogResourceSelectorProps {
 function getMergedPodsBadge(model: LogTabViewModel) {
   const sourcePods = model.logSourcePods.get();
   const workloadPods = model.workloadPods.get();
+  const containerCount = model.containers.get().length;
   const names = sourcePods.map((pod) => pod.getName()).join(", ");
   const count = `${sourcePods.length} ${sourcePods.length === 1 ? "pod" : "pods"}`;
 
@@ -32,9 +33,14 @@ function getMergedPodsBadge(model: LogTabViewModel) {
     return { label: count, tooltip: names };
   }
 
+  const why =
+    containerCount > 1
+      ? `, as every pod is read for each of the ${containerCount} containers and a tab reads at most ${model.maxCombinedLogsPods.get()} logs`
+      : "";
+
   return {
     label: `${sourcePods.length} of ${workloadPods.length} pods`,
-    tooltip: `Only the first ${sourcePods.length} pods by name are read: ${names}. Set how many in Preferences > Kubernetes > Logs.`,
+    tooltip: `Only the first ${sourcePods.length} pods by name are read${why}: ${names}. Set how many in Preferences > Kubernetes > Logs.`,
   };
 }
 
@@ -45,7 +51,7 @@ export const LogResourceSelector = observer(({ model }: LogResourceSelectorProps
     return null;
   }
 
-  const { selectedContainer, owner, namespace } = tabData;
+  const { owner, namespace } = tabData;
   const isMerged = model.isMerged.get();
   const pod = model.pod.get();
 
@@ -65,15 +71,18 @@ export const LogResourceSelector = observer(({ model }: LogResourceSelectorProps
         value: pod,
         label: pod.getName(),
       }));
-  const allContainers = pod?.getAllContainers() ?? [];
-  const container = allContainers.find((container) => container.name === selectedContainer) ?? null;
-  const onContainerChange = (option: SingleValue<SelectOption<Container>>) => {
-    if (!option) {
+  const selectedContainers = model.containers.get();
+  const onContainersChange = (options: MultiValue<SelectOption<string>>) => {
+    // The tab shows at least one container: removing the last one is ignored.
+    if (options.length === 0) {
       return;
     }
 
+    const names = options.map((option) => option.value);
+
     model.updateLogTabData({
-      selectedContainer: option.value.name,
+      selectedContainer: names[0],
+      selectedContainers: names.length > 1 ? names : undefined,
     });
     model.reloadLogs();
   };
@@ -83,9 +92,14 @@ export const LogResourceSelector = observer(({ model }: LogResourceSelectorProps
       return;
     }
 
+    // The containers the other pod has too stay selected.
+    const names = new Set(option.value.getAllContainers().map((container) => container.name));
+    const kept = selectedContainers.filter((name) => names.has(name));
+
     model.updateLogTabData({
       selectedPodId: option.value.getId(),
-      selectedContainer: findOptimalDefaultContainerOfPod(option.value)?.name,
+      selectedContainer: kept[0] ?? findOptimalDefaultContainerOfPod(option.value)?.name,
+      selectedContainers: kept.length > 1 ? kept : undefined,
     });
     model.renameTab(`Pod ${option.value.getName()}`);
     model.reloadLogs();
@@ -94,8 +108,10 @@ export const LogResourceSelector = observer(({ model }: LogResourceSelectorProps
   const defaultContainer = pod ? findOptimalDefaultContainerOfPod(pod) : undefined;
 
   // The label stays a plain string, so that the select can still filter the options by it.
-  const formatContainerOptionLabel = (option: SelectOption<Container>) =>
-    option.value.name === defaultContainer?.name ? (
+  // The chips of the selected containers keep their plain names, which also
+  // name their remove buttons for screen readers.
+  const formatContainerOptionLabel = (option: SelectOption<string>, { context }: { context: "menu" | "value" }) =>
+    context === "menu" && option.value === defaultContainer?.name ? (
       <>
         {option.label}
         <span className="text-secondary">{" (default)"}</span>
@@ -108,14 +124,14 @@ export const LogResourceSelector = observer(({ model }: LogResourceSelectorProps
     {
       label: "Containers",
       options: (pod?.getContainers() ?? []).map((container) => ({
-        value: container,
+        value: container.name,
         label: container.name,
       })),
     },
     {
       label: "Init Containers",
       options: (pod?.getInitContainers() ?? []).map((container) => ({
-        value: container,
+        value: container.name,
         label: container.name,
       })),
     },
@@ -149,15 +165,20 @@ export const LogResourceSelector = observer(({ model }: LogResourceSelectorProps
       )}
       {pod && (
         <>
-          <span>Container</span>
-          <Select<Container, SelectOption<Container>, false>
+          <span>{selectedContainers.length > 1 ? "Containers" : "Container"}</span>
+          <Select<string, SelectOption<string>, true>
             id="container-selector-input"
             options={containerSelectOptions}
-            value={container}
-            onChange={onContainerChange}
+            value={selectedContainers}
+            onChange={onContainersChange}
             formatOptionLabel={formatContainerOptionLabel}
             className="container-selector"
             menuClass="container-selector-menu"
+            isMulti
+            isClearable={false}
+            closeMenuOnSelect={false}
+            // The last container cannot be removed.
+            components={selectedContainers.length > 1 ? undefined : { MultiValueRemove: () => null }}
             controlShouldRenderValue
           />
         </>

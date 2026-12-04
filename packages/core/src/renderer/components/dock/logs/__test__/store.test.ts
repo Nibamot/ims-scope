@@ -821,3 +821,91 @@ describe("LogStore combined logs", () => {
     expect(getLogs()).toEqual([]);
   });
 });
+
+describe("LogStore with several containers", () => {
+  const tabId = "logs";
+  const podA = createPod("pod-a");
+  const podB = createPod("pod-b");
+  const pods = observable.box<Pod[]>([], { deep: false });
+  const computedPods = computed(() => pods.get());
+  const containersTabData = observable.box<LogTabData>({
+    ...tabData,
+    selectedContainer: "app",
+    selectedContainers: ["app", "proxy"],
+  });
+  const computedTabData = computed(() => containersTabData.get());
+  const logs: Record<string, string> = {
+    "pod-a/app": "2026-01-01T00:00:01Z a-app",
+    "pod-a/proxy": "2026-01-01T00:00:02Z a-proxy",
+    "pod-b/app": "2026-01-01T00:00:03Z b-app",
+    "pod-b/proxy": "2026-01-01T00:00:04Z b-proxy",
+  };
+  let callForLogs: ReturnType<typeof vi.fn<CallForLogs>>;
+  let store: LogStore;
+
+  const getLogs = () => store.getLogs(tabId).map(stripAnsiColors);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    callForLogs = vi.fn<CallForLogs>(async ({ name }, query) => logs[`${name}/${query?.container}`] ?? "");
+    store = new LogStore({ callForLogs });
+  });
+
+  afterEach(() => {
+    store.stopLoadingLogs(tabId);
+    vi.useRealTimers();
+  });
+
+  it("reads every container of every pod, and tags the lines with both", async () => {
+    pods.set([podA, podB]);
+    await store.load(tabId, computedPods, computedTabData);
+
+    expect(callForLogs.mock.calls.map(([{ name }, query]) => `${name}/${query?.container}`)).toEqual([
+      "pod-a/app",
+      "pod-a/proxy",
+      "pod-b/app",
+      "pod-b/proxy",
+    ]);
+    expect(getLogs()).toEqual([
+      "2026-01-01T00:00:01Z [pod-a/app] a-app",
+      "2026-01-01T00:00:02Z [pod-a/proxy] a-proxy",
+      "2026-01-01T00:00:03Z [pod-b/app] b-app",
+      "2026-01-01T00:00:04Z [pod-b/proxy] b-proxy",
+    ]);
+  });
+
+  it("tags the lines of a single pod with their container only", async () => {
+    pods.set([podA]);
+    await store.load(tabId, computedPods, computedTabData);
+
+    expect(getLogs()).toEqual(["2026-01-01T00:00:01Z [app] a-app", "2026-01-01T00:00:02Z [proxy] a-proxy"]);
+  });
+
+  it("follows every container from its own last line when refreshing", async () => {
+    pods.set([podA]);
+    await store.load(tabId, computedPods, computedTabData);
+    callForLogs.mockClear();
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(callForLogs.mock.calls.map(([, query]) => [query?.container, query?.sinceTime])).toEqual([
+      ["app", "2026-01-01T00:00:01Z"],
+      ["proxy", "2026-01-01T00:00:02Z"],
+    ]);
+  });
+
+  it("keeps the logs of the other container when one fails", async () => {
+    pods.set([podA]);
+    callForLogs.mockImplementation(async (_, query) => {
+      if (query?.container === "proxy") {
+        throw new Error("container proxy is waiting to start");
+      }
+
+      return logs["pod-a/app"];
+    });
+
+    await store.load(tabId, computedPods, computedTabData);
+
+    expect(getLogs()).toEqual(["2026-01-01T00:00:01Z [app] a-app"]);
+  });
+});

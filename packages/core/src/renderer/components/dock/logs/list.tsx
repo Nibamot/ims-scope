@@ -509,7 +509,9 @@ class NonForwardedLogList extends React.Component<
     if (!this.logs.length) {
       return (
         <div className="LogList flex grow shrink-0 basis-0 items-center justify-center">
-          There are no logs available for container {this.props.model.logTabData.get()?.selectedContainer}
+          {this.props.model.containers.get().length > 1
+            ? `There are no logs available for containers ${this.props.model.containers.get().join(", ")}`
+            : `There are no logs available for container ${this.props.model.containers.get()[0] ?? ""}`}
         </div>
       );
     }

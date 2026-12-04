@@ -162,6 +162,37 @@ describe("LogTabViewModel", () => {
       ]);
     });
 
+    it("reads fewer pods with several containers, so that the logs read stay within the preference", () => {
+      userPreferencesState.logViewerPreferences = { ...defaultLogViewerPreferences, maxCombinedLogsPods: 7 };
+
+      const manyPods = Array.from({ length: 25 }, () => deploymentPod1);
+      const model = createMockLogTabViewModel("tab-id", userPreferencesState, {
+        getLogTabData: () => ({ ...getCombinedLogTabData(), selectedContainers: ["docker-exporter", "proxy"] }),
+        getWorkloadPods: () => manyPods,
+      });
+
+      expect(model.containers.get()).toEqual(["docker-exporter", "proxy"]);
+      expect(model.logSourcePods.get()).toHaveLength(3);
+    });
+
+    it("downloads all the logs of every container of the pods, tagged with both", () => {
+      const downloadAllLogsForPods = vi.fn();
+      const model = createMockLogTabViewModel("tab-id", userPreferencesState, {
+        getLogTabData: () => ({ ...getCombinedLogTabData(), selectedContainers: ["docker-exporter", "proxy"] }),
+        getWorkloadPods: () => [deploymentPod1, deploymentPod2],
+        downloadAllLogsForPods,
+      });
+
+      model.downloadAllLogs();
+
+      expect(downloadAllLogsForPods.mock.calls[0][1].map(({ label }: { label: string }) => label)).toEqual([
+        "deploymentPod1/docker-exporter",
+        "deploymentPod1/proxy",
+        "deploymentPod2/docker-exporter",
+        "deploymentPod2/proxy",
+      ]);
+    });
+
     it("downloads all the logs of the pods it reads, under the name of the workload", () => {
       const downloadAllLogsForPods = vi.fn();
       const model = createMockLogTabViewModel("tab-id", userPreferencesState, {
@@ -175,8 +206,8 @@ describe("LogTabViewModel", () => {
       expect(downloadAllLogsForPods).toHaveBeenCalledWith(
         "super-deployment",
         [
-          { name: "deploymentPod1", namespace: "default" },
-          { name: "deploymentPod2", namespace: "default" },
+          { name: "deploymentPod1", namespace: "default", container: "docker-exporter", label: "deploymentPod1" },
+          { name: "deploymentPod2", namespace: "default", container: "docker-exporter", label: "deploymentPod2" },
         ],
         { timestamps: true, previous: false, container: "docker-exporter" },
       );

@@ -95,6 +95,32 @@ describe("download all logs of the pods of a combined tab", () => {
     expect(showInfoNotification).not.toHaveBeenCalled();
   });
 
+  it("reads every container of the pods, and tags the lines with their pod and container", async () => {
+    callForLogs.mockImplementation(async ({ name }, podQuery) =>
+      name === "pod-a"
+        ? `2026-01-01T00:00:0${podQuery?.container === "app" ? 1 : 2}.000000000Z ${podQuery?.container}\n`
+        : "",
+    );
+
+    await downloadAllLogsForPods(
+      filename,
+      [
+        { name: "pod-a", namespace: "default", container: "app", label: "pod-a/app" },
+        { name: "pod-a", namespace: "default", container: "proxy", label: "pod-a/proxy" },
+      ],
+      { ...query, timestamps: true },
+    );
+
+    expect(callForLogs.mock.calls.map(([pod, podQuery]) => [pod, podQuery?.container])).toEqual([
+      [{ name: "pod-a", namespace: "default" }, "app"],
+      [{ name: "pod-a", namespace: "default" }, "proxy"],
+    ]);
+    expect(savedLines()).toEqual([
+      "2026-01-01T00:00:01.000000000Z [pod-a/app] app",
+      "2026-01-01T00:00:02.000000000Z [pod-a/proxy] proxy",
+    ]);
+  });
+
   it("keeps the chronological order when the timestamps are not wanted in the file", async () => {
     await downloadAllLogsForPods("super-deployment", pods, { ...query, timestamps: false });
 

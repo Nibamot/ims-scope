@@ -21,6 +21,7 @@ export const logTabDataValidator = Joi.object<LogTabData>({
   podSelector: Joi.array().items(Joi.string()).optional(),
   namespace: Joi.string().required(),
   selectedContainer: Joi.string().optional(),
+  selectedContainers: Joi.array().items(Joi.string()).optional(),
   showTimestamps: Joi.boolean().required(),
   showPrevious: Joi.boolean().required(),
   showWordWrap: Joi.boolean().required(),
