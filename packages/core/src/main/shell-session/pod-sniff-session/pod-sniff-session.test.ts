@@ -7,6 +7,7 @@ import {
   buildSniffContainer,
   buildTcpdumpArgs,
   classifySniffContainer,
+  sniffContainerScript,
   wiresharkCandidates,
 } from "./pod-sniff-session";
 
@@ -26,8 +27,9 @@ const spec: PodSniffSpec = {
 describe("capture container", () => {
   const container = buildSniffContainer("ims-sniff-abc12345", spec);
 
-  it("lives exactly as long as the capture may", () => {
-    expect(container.command).toEqual(["sleep", String(15 * 60)]);
+  it("lives exactly as long as the capture may, in a shell that Stop can end", () => {
+    expect(container.command).toEqual(["sh", "-c", sniffContainerScript, "ims-sniff", String(15 * 60)]);
+    expect(sniffContainerScript).toContain('trap "exit 0" HUP');
   });
 
   it("runs as root without adding any capability", () => {
