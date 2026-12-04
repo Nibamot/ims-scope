@@ -52,13 +52,21 @@ const pidFile = "/tmp/ims-scope-sniff.pid";
  */
 const tcpdumpLauncher = `echo $$ > ${pidFile}; exec tcpdump "$@"`;
 
+/**
+ * The main process of the capture container: a shell that waits out the
+ * capture's duration, given as its first argument. A bare `sleep` would be
+ * PID 1 of the container, which ignores every signal it has no handler for,
+ * even from Stop; the trap gives the shell one, so Stop can end it at once.
+ */
+export const sniffContainerScript = 'trap "exit 0" HUP TERM; sleep "$1" & wait';
+
 export function buildSniffContainer(name: string, spec: PodSniffSpec): V1EphemeralContainer {
   return {
     name,
     image: spec.image,
     // The container lives exactly as long as the capture may: tcpdump runs in
     // it through exec, and goes when the container does.
-    command: ["sleep", String(spec.durationMinutes * 60)],
+    command: ["sh", "-c", sniffContainerScript, "ims-sniff", String(spec.durationMinutes * 60)],
     // tcpdump needs root (and the runtime's default NET_RAW capability) even
     // when the pod's own containers run as another user. No capability is
     // added, so the Pod Security "baseline" level still admits it.
@@ -79,6 +87,19 @@ export function buildTcpdumpArgs(spec: PodSniffSpec): string[] {
     ...(spec.packetLimit !== undefined ? ["-c", String(spec.packetLimit)] : []),
     ...(spec.filter ? [spec.filter] : []),
   ];
+}
+
+/**
+ * Wireshark's arguments: read the capture from stdin and start at once, with
+ * the pod in the window title so that several captures can be told apart. The
+ * title is a preference set for this run only, and leaves the saved ones alone.
+ */
+export function buildWiresharkArgs(spec: PodSniffSpec): string[] {
+  const iface = spec.interface === "any" ? "" : ` (${spec.interface})`;
+  // "%" starts a placeholder in Wireshark's custom titles.
+  const title = `${spec.namespace}/${spec.pod}${iface}`.replaceAll("%", "");
+
+  return ["-k", "-i", "-", "-o", `gui.window_title:${title}`];
 }
 
 /**
@@ -298,7 +319,7 @@ export class PodSniffSession extends ShellSession {
     this.print("The packets open in Wireshark. Close this tab or press Ctrl+C to stop.");
     this.print("");
 
-    const viewer: ChildProcess = spawn(wiresharkPath, ["-k", "-i", "-"], {
+    const viewer: ChildProcess = spawn(wiresharkPath, buildWiresharkArgs(this.spec), {
       stdio: ["pipe", "ignore", "ignore"],
     });
     const capture: ChildProcess = spawn(

@@ -60,6 +60,8 @@ const NonInjectedKubeObjectDetails = observer((props: Dependencies) => {
       title={currentKubeObject?.object ? `${currentKubeObject.object.kind}: ${currentKubeObject.object.getName()}` : ""}
       toolbar={currentKubeObject?.object && <KubeObjectMenu object={currentKubeObject.object} toolbar={true} />}
       onClose={hideDetails}
+      maximizable
+      sectionTabs
     >
       {isLoading && <Spinner center />}
       {currentKubeObject?.error && (

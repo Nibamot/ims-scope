@@ -6,7 +6,9 @@
 import {
   buildSniffContainer,
   buildTcpdumpArgs,
+  buildWiresharkArgs,
   classifySniffContainer,
+  sniffContainerScript,
   wiresharkCandidates,
 } from "./pod-sniff-session";
 
@@ -23,11 +25,30 @@ const spec: PodSniffSpec = {
   expiresAt: 1_900_000_000_000,
 };
 
+describe("Wireshark", () => {
+  it("reads the capture from stdin with the pod in the window title", () => {
+    expect(buildWiresharkArgs({ ...spec, interface: "any" })).toEqual([
+      "-k",
+      "-i",
+      "-",
+      "-o",
+      `gui.window_title:${spec.namespace}/${spec.pod}`,
+    ]);
+  });
+
+  it("names an interface other than any in the title", () => {
+    expect(buildWiresharkArgs({ ...spec, interface: "eth0" }).at(-1)).toBe(
+      `gui.window_title:${spec.namespace}/${spec.pod} (eth0)`,
+    );
+  });
+});
+
 describe("capture container", () => {
   const container = buildSniffContainer("ims-sniff-abc12345", spec);
 
-  it("lives exactly as long as the capture may", () => {
-    expect(container.command).toEqual(["sleep", String(15 * 60)]);
+  it("lives exactly as long as the capture may, in a shell that Stop can end", () => {
+    expect(container.command).toEqual(["sh", "-c", sniffContainerScript, "ims-sniff", String(15 * 60)]);
+    expect(sniffContainerScript).toContain('trap "exit 0" HUP');
   });
 
   it("runs as root without adding any capability", () => {

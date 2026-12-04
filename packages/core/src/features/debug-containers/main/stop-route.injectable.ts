@@ -3,15 +3,18 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { CoreV1Api } from "@kubernetes/client-node";
 import Joi from "joi";
 import execFileInjectable from "../../../common/fs/exec-file.injectable";
 import { apiPrefix } from "../../../common/vars";
+import loadProxyKubeconfigInjectable from "../../../main/cluster/load-proxy-kubeconfig.injectable";
 import kubeconfigManagerInjectable from "../../../main/kubeconfig-manager/kubeconfig-manager.injectable";
 import createKubectlInjectable from "../../../main/kubectl/create-kubectl.injectable";
 import withLensProxyCredentialEnvInjectable from "../../../main/lens-proxy/with-lens-proxy-credential-env.injectable";
 import { payloadValidatedClusterRoute } from "../../../main/router/route";
 import { getRouteInjectable } from "../../../main/router/router.injectable";
 import { debugContainerReferenceError, debugContainerStopScript } from "../common/debug-container";
+import { stillRunningMessage, waitForContainerToStop } from "./wait-for-stop";
 
 import type { DebugContainerReference } from "../common/debug-container";
 
@@ -63,6 +66,17 @@ const stopDebugContainerRouteInjectable = getRouteInjectable({
 
       if (!result.callWasSuccessful) {
         return { statusCode: 400, error: { message: result.error.stderr.trim() || result.error.message } };
+      }
+
+      // The script only signals the main process, which may ignore it.
+      const coreApi = (await di.inject(loadProxyKubeconfigInjectable, cluster)()).makeApiClient(CoreV1Api);
+      const stopped = await waitForContainerToStop({
+        readPod: () => coreApi.readNamespacedPod({ name: payload.pod, namespace: payload.namespace }),
+        container: payload.container,
+      });
+
+      if (!stopped) {
+        return { statusCode: 409, error: { message: stillRunningMessage(payload.container) } };
       }
 
       return { response: {} };

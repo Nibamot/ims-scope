@@ -43,6 +43,23 @@ exports[`disable kube object detail items when cluster is not relevant > given e
           />
           <i
             class="Icon material interactive focusable"
+            data-testid="drawer-maximize"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="open_in_full"
+            >
+              open_in_full
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-drawer-maximize"
+          >
+            Fit to window
+          </div>
+          <i
+            class="Icon material interactive focusable"
             tabindex="0"
           >
             <span
@@ -856,6 +873,23 @@ exports[`disable kube object detail items when cluster is not relevant > given e
           />
           <i
             class="Icon material interactive focusable"
+            data-testid="drawer-maximize"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="open_in_full"
+            >
+              open_in_full
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-drawer-maximize"
+          >
+            Fit to window
+          </div>
+          <i
+            class="Icon material interactive focusable"
             tabindex="0"
           >
             <span
@@ -1662,6 +1696,23 @@ exports[`disable kube object detail items when cluster is not relevant > given n
             data-testid="menu-actions-for-kube-object-menu-for-some-uid"
             id="menu-actions-for-kube-object-menu-for-some-uid"
           />
+          <i
+            class="Icon material interactive focusable"
+            data-testid="drawer-maximize"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="open_in_full"
+            >
+              open_in_full
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-drawer-maximize"
+          >
+            Fit to window
+          </div>
           <i
             class="Icon material interactive focusable"
             tabindex="0"

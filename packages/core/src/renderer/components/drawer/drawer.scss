@@ -39,6 +39,11 @@
     max-width: 95vw; /* Prevent drawer to be bigger than viewport */
   }
 
+  &.maximized.left,
+  &.maximized.right {
+    max-width: none; /* --size is 100% of the area the drawer covers */
+  }
+
   &.top,
   &.bottom {
     left: 0;
@@ -84,6 +89,17 @@
 
     .Menu {
       box-shadow: none;
+    }
+  }
+
+  .drawer-section-tabs {
+    flex-shrink: 0;
+    padding: 0 $padding;
+    background: var(--drawerSubtitleBackground);
+    border-bottom: 1px solid var(--borderFaintColor);
+
+    .Tab {
+      padding: $padding * 0.75 $padding * 1.5;
     }
   }
 
