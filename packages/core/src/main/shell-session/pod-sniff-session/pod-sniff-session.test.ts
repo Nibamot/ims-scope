@@ -6,6 +6,7 @@
 import {
   buildSniffContainer,
   buildTcpdumpArgs,
+  buildWiresharkArgs,
   classifySniffContainer,
   sniffContainerScript,
   wiresharkCandidates,
@@ -23,6 +24,24 @@ const spec: PodSniffSpec = {
   durationMinutes: 15,
   expiresAt: 1_900_000_000_000,
 };
+
+describe("Wireshark", () => {
+  it("reads the capture from stdin with the pod in the window title", () => {
+    expect(buildWiresharkArgs({ ...spec, interface: "any" })).toEqual([
+      "-k",
+      "-i",
+      "-",
+      "-o",
+      `gui.window_title:${spec.namespace}/${spec.pod}`,
+    ]);
+  });
+
+  it("names an interface other than any in the title", () => {
+    expect(buildWiresharkArgs({ ...spec, interface: "eth0" }).at(-1)).toBe(
+      `gui.window_title:${spec.namespace}/${spec.pod} (eth0)`,
+    );
+  });
+});
 
 describe("capture container", () => {
   const container = buildSniffContainer("ims-sniff-abc12345", spec);

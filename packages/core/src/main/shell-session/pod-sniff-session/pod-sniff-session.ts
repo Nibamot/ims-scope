@@ -90,6 +90,19 @@ export function buildTcpdumpArgs(spec: PodSniffSpec): string[] {
 }
 
 /**
+ * Wireshark's arguments: read the capture from stdin and start at once, with
+ * the pod in the window title so that several captures can be told apart. The
+ * title is a preference set for this run only, and leaves the saved ones alone.
+ */
+export function buildWiresharkArgs(spec: PodSniffSpec): string[] {
+  const iface = spec.interface === "any" ? "" : ` (${spec.interface})`;
+  // "%" starts a placeholder in Wireshark's custom titles.
+  const title = `${spec.namespace}/${spec.pod}${iface}`.replaceAll("%", "");
+
+  return ["-k", "-i", "-", "-o", `gui.window_title:${title}`];
+}
+
+/**
  * The likely places of Wireshark's executable, most likely first.
  */
 export function wiresharkCandidates(platform: NodeJS.Platform, searchPath: string | undefined): string[] {
@@ -306,7 +319,7 @@ export class PodSniffSession extends ShellSession {
     this.print("The packets open in Wireshark. Close this tab or press Ctrl+C to stop.");
     this.print("");
 
-    const viewer: ChildProcess = spawn(wiresharkPath, ["-k", "-i", "-"], {
+    const viewer: ChildProcess = spawn(wiresharkPath, buildWiresharkArgs(this.spec), {
       stdio: ["pipe", "ignore", "ignore"],
     });
     const capture: ChildProcess = spawn(
