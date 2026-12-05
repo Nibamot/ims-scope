@@ -13,6 +13,7 @@ import { SetImageDialog } from "./dialog";
 import setImageDialogStateInjectable from "./dialog-state.injectable";
 
 import type { KubeObject } from "@nibamot/kube-object";
+
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 import type { KubeObjectMenuProps } from "../../../renderer/components/kube-object-menu/kube-object-menu";

@@ -15,8 +15,9 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { controllerOf } from "../common/set-image";
 import { SetImageDialogState } from "./dialog-state";
 
-import type { V1Pod, V1PodSpec } from "@kubernetes/client-node";
 import type { KubeObject } from "@nibamot/kube-object";
+
+import type { V1Pod, V1PodSpec } from "@kubernetes/client-node";
 
 import type { SetImageKind } from "../common/set-image";
 import type { PodOwner, SetImageTarget } from "./dialog-state";
