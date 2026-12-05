@@ -267,6 +267,11 @@ spec:
     ["forest", "#14251c", "#eef2f0"],
     ["ember", "#2a1e16", "#f4f0ee"],
     ["orchid", "#271c2c", "#f3f0f5"],
+    ["slate", "#1d2126", "#f0f1f3"],
+    ["tide", "#06252f", "#ecf2f5"],
+    ["rose", "#2c1b21", "#f5f0f1"],
+    ["sand", "#281f0e", "#efe8db"],
+    ["onyx", "#000000", "#f0f1f4"],
     ["high-contrast", "#000000", "#ffffff"],
   ])("with the built-in theme %s selected", (name, darkMainBackground, lightMainBackground) => {
     const systemType = observable.box<"dark" | "light">("light");

@@ -134,6 +134,11 @@ IMS-Scope comes with these themes, each with a dark and a light variant:
 | `forest`        | Forest        | Forest             | Forest              |
 | `ember`         | Ember         | Ember              | Ember               |
 | `orchid`        | Orchid        | Orchid             | Orchid              |
+| `slate`         | Slate         | Slate              | Slate               |
+| `tide`          | Tide          | Tide               | Tide                |
+| `rose`          | Rose          | Rose               | Rose                |
+| `sand`          | Sand          | Sand               | Sand                |
+| `onyx`          | Onyx          | Onyx               | Onyx                |
 | `high-contrast` | High Contrast | High Contrast Dark | High Contrast Light |
 
 `ims-scope` is the default theme, and the theme every other one, built-in or
@@ -145,11 +150,33 @@ imported ones. A built-in theme cannot be removed, but can be exported as
 a starting point for a theme of your own.
 
 The files are in `packages/core/src/features/theme/files/common/`. Harbor,
-Forest, Ember and Orchid are derived from the default theme: its grays take a
-tint of the theme's hue (blue, green, warm brown and plum), and its teal accent
-is replaced by the theme's own (cobalt, moss, copper and orchid), dark enough
-that white text on it reaches the WCAG AA contrast, 4.5:1. The status colors
-and the ANSI colors stay those of the default theme.
+Forest, Ember, Orchid, Slate, Tide, Rose, Sand and Onyx are derived from the
+default theme: its grays keep their lightness and take a tint of the theme's
+hue, and its teal accent is replaced by the theme's own, dark enough that white
+text on it reaches the WCAG AA contrast, 4.5:1. The status colors and the ANSI
+colors stay those of the default theme.
+
+| Theme  | Surfaces                        | Accent |
+| ------ | ------------------------------- | ------ |
+| Harbor | deep blue                       | cobalt |
+| Forest | green                           | moss   |
+| Ember  | warm charcoal                   | copper |
+| Orchid | plum                            | orchid |
+| Slate  | neutral graphite, barely tinted | indigo |
+| Tide   | sea blue                        | cyan   |
+| Rose   | mauve                           | rose   |
+| Sand   | warm paper                      | olive  |
+| Onyx   | black                           | violet |
+
+Two of them change more than the tint:
+
+- Sand's light variant keeps more of its warm tint on the lightest surfaces
+  than the others do, and dims them slightly, so the light variant reads as
+  paper rather than white, with less glare.
+- Onyx's dark variant is for OLED screens: the darkest surfaces and the
+  editor background are black, and the surfaces above them stay dark while
+  keeping borders distinct from the content. Text keeps the lightness of the
+  default theme.
 
 The High Contrast theme is for users who need stronger contrast than the other
 themes give. Its surfaces are black in High Contrast Dark and white in High

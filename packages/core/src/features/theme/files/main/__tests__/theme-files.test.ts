@@ -171,18 +171,27 @@ describe("theme files in the main process", () => {
       expect(themeNames()).toEqual([]);
     });
 
-    it.each(["ims-scope", "harbor", "forest", "ember", "orchid", "high-contrast"])(
-      "refuses the name of the built-in theme %s",
-      async (name) => {
-        await writeFile(`/downloads/${name}.yaml`, theme(name));
+    it.each([
+      "ims-scope",
+      "harbor",
+      "forest",
+      "ember",
+      "orchid",
+      "slate",
+      "tide",
+      "rose",
+      "sand",
+      "onyx",
+      "high-contrast",
+    ])("refuses the name of the built-in theme %s", async (name) => {
+      await writeFile(`/downloads/${name}.yaml`, theme(name));
 
-        expect(await chooseAndImport(`/downloads/${name}.yaml`)).toMatchObject({
-          status: "invalid",
-          error: expect.stringContaining("a built-in theme"),
-        });
-        expect(themeNames()).toEqual([]);
-      },
-    );
+      expect(await chooseAndImport(`/downloads/${name}.yaml`)).toMatchObject({
+        status: "invalid",
+        error: expect.stringContaining("a built-in theme"),
+      });
+      expect(themeNames()).toEqual([]);
+    });
 
     describe("a request cannot name a file", () => {
       beforeEach(async () => {
@@ -722,15 +731,24 @@ describe("theme files in the main process", () => {
       expect(await pathExists("/user-data/themes/mine.yaml")).toBe(false);
     });
 
-    it.each(["ims-scope", "harbor", "forest", "ember", "orchid", "high-contrast"])(
-      "does not remove the built-in theme %s",
-      async (name) => {
-        resetSpies();
+    it.each([
+      "ims-scope",
+      "harbor",
+      "forest",
+      "ember",
+      "orchid",
+      "slate",
+      "tide",
+      "rose",
+      "sand",
+      "onyx",
+      "high-contrast",
+    ])("does not remove the built-in theme %s", async (name) => {
+      resetSpies();
 
-        expect(await di.inject(removeThemeListenerInjectable).handler(name)).toEqual({ status: "not-found" });
-        expect(fileSystem.rm).not.toHaveBeenCalled();
-      },
-    );
+      expect(await di.inject(removeThemeListenerInjectable).handler(name)).toEqual({ status: "not-found" });
+      expect(fileSystem.rm).not.toHaveBeenCalled();
+    });
 
     it.each(hostileNames)("refuses the name %j without touching the file system", async (name) => {
       resetSpies();
@@ -764,7 +782,7 @@ describe("theme files in the main process", () => {
       expect(await chooseAndImport("/exports/copy.yaml")).toMatchObject({ status: "imported", name: "ims-scope-copy" });
     });
 
-    it.each(["harbor", "forest", "ember", "orchid", "high-contrast"])(
+    it.each(["harbor", "forest", "ember", "orchid", "slate", "tide", "rose", "sand", "onyx", "high-contrast"])(
       "writes the built-in theme %s as a file that imports back",
       async (name) => {
         savePath = `/exports/${name}.yaml`;

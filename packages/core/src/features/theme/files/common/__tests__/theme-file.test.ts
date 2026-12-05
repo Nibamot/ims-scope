@@ -491,8 +491,20 @@ describe("theme files", () => {
     const otherThemes = builtInThemes.filter(({ theme }) => theme.metadata.name !== defaultThemeName);
     const sourceOf = (name: string) => builtInThemes.find(({ theme }) => theme.metadata.name === name)?.source ?? "";
 
-    it("are ims-scope, the default, then Harbor, Forest, Ember, Orchid and High Contrast", () => {
-      expect(builtInThemeNames).toEqual(["ims-scope", "harbor", "forest", "ember", "orchid", "high-contrast"]);
+    it("are ims-scope, the default, then Harbor, Forest, Ember, Orchid, Slate, Tide, Rose, Sand, Onyx and High Contrast", () => {
+      expect(builtInThemeNames).toEqual([
+        "ims-scope",
+        "harbor",
+        "forest",
+        "ember",
+        "orchid",
+        "slate",
+        "tide",
+        "rose",
+        "sand",
+        "onyx",
+        "high-contrast",
+      ]);
       expect(builtInThemes[0].theme).toBe(defaultTheme);
     });
 
