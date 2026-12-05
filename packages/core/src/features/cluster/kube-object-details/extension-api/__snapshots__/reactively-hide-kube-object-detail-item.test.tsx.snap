@@ -101,18 +101,36 @@ exports[`reactively hide kube object detail item > renders 1`] = `
             <span
               class="value"
             >
-              <a
-                href="/workloads?kube-details=%2Fapi%2Fv1%2Fnamespaces%2Fsome-namespace&kube-selected=%2Fapi%2Fsome-api-version%2Fnamespaces%2Fsome-namespace%2Fsome-kind%2Fsome-name"
+              <span
+                class="inline-flex items-center gap-2"
               >
-                <div
-                  class="badge flat"
+                <a
+                  href="/workloads?kube-details=%2Fapi%2Fv1%2Fnamespaces%2Fsome-namespace&kube-selected=%2Fapi%2Fsome-api-version%2Fnamespaces%2Fsome-namespace%2Fsome-kind%2Fsome-name"
                 >
-                  some-namespace
-                </div>
+                  <div
+                    class="badge flat"
+                  >
+                    some-namespace
+                  </div>
+                  <div>
+                    some-namespace
+                  </div>
+                </a>
+                <i
+                  class="Icon material interactive focusable small"
+                  tabindex="0"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="content_copy"
+                  >
+                    content_copy
+                  </span>
+                </i>
                 <div>
-                  some-namespace
+                  Copy namespace
                 </div>
-              </a>
+              </span>
             </span>
           </div>
           <div>
@@ -926,18 +944,36 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
             <span
               class="value"
             >
-              <a
-                href="/workloads?kube-details=%2Fapi%2Fv1%2Fnamespaces%2Fsome-namespace&kube-selected=%2Fapi%2Fsome-api-version%2Fnamespaces%2Fsome-namespace%2Fsome-kind%2Fsome-name"
+              <span
+                class="inline-flex items-center gap-2"
               >
-                <div
-                  class="badge flat"
+                <a
+                  href="/workloads?kube-details=%2Fapi%2Fv1%2Fnamespaces%2Fsome-namespace&kube-selected=%2Fapi%2Fsome-api-version%2Fnamespaces%2Fsome-namespace%2Fsome-kind%2Fsome-name"
                 >
-                  some-namespace
-                </div>
+                  <div
+                    class="badge flat"
+                  >
+                    some-namespace
+                  </div>
+                  <div>
+                    some-namespace
+                  </div>
+                </a>
+                <i
+                  class="Icon material interactive focusable small"
+                  tabindex="0"
+                >
+                  <span
+                    class="icon"
+                    data-icon-name="content_copy"
+                  >
+                    content_copy
+                  </span>
+                </i>
                 <div>
-                  some-namespace
+                  Copy namespace
                 </div>
-              </a>
+              </span>
             </span>
           </div>
           <div
