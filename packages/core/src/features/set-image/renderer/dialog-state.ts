@@ -15,8 +15,9 @@ import {
   listContainerImages,
 } from "../common/set-image";
 
-import type { V1Pod, V1PodSpec } from "@kubernetes/client-node";
 import type { KubeObject } from "@nibamot/kube-object";
+
+import type { V1Pod, V1PodSpec } from "@kubernetes/client-node";
 
 import type { ContainerBaseline, ContainerImage, SetImageKind } from "../common/set-image";
 
