@@ -58,17 +58,26 @@ describe("the themes directory", () => {
     expect(invalidFiles).toEqual([{ fileName: "b.yaml", error: 'The name "same" is already taken by a.yaml' }]);
   });
 
-  it.each(["ims-scope", "harbor", "forest", "ember", "orchid", "high-contrast"])(
-    "refuses the name of the built-in theme %s",
-    (name) => {
-      const { themes, invalidFiles } = readThemesDirectory([{ fileName: `${name}.yaml`, content: theme(name) }]);
+  it.each([
+    "ims-scope",
+    "harbor",
+    "forest",
+    "ember",
+    "orchid",
+    "slate",
+    "tide",
+    "rose",
+    "sand",
+    "onyx",
+    "high-contrast",
+  ])("refuses the name of the built-in theme %s", (name) => {
+    const { themes, invalidFiles } = readThemesDirectory([{ fileName: `${name}.yaml`, content: theme(name) }]);
 
-      expect(themes).toEqual([]);
-      expect(invalidFiles).toEqual([
-        { fileName: `${name}.yaml`, error: `The name "${name}" is the name of a built-in theme` },
-      ]);
-    },
-  );
+    expect(themes).toEqual([]);
+    expect(invalidFiles).toEqual([
+      { fileName: `${name}.yaml`, error: `The name "${name}" is the name of a built-in theme` },
+    ]);
+  });
 
   it("keeps the unknown tokens of a theme", () => {
     const { themes } = readThemesDirectory([

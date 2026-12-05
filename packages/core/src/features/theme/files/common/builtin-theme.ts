@@ -8,8 +8,13 @@ import forestSource from "./forest.theme.yaml?raw";
 import harborSource from "./harbor.theme.yaml?raw";
 import highContrastSource from "./high-contrast.theme.yaml?raw";
 import imsScopeSource from "./ims-scope.theme.yaml?raw";
+import onyxSource from "./onyx.theme.yaml?raw";
 import orchidSource from "./orchid.theme.yaml?raw";
 import { parseThemeFile } from "./parse";
+import roseSource from "./rose.theme.yaml?raw";
+import sandSource from "./sand.theme.yaml?raw";
+import slateSource from "./slate.theme.yaml?raw";
+import tideSource from "./tide.theme.yaml?raw";
 
 import type { ThemeFile } from "./schema";
 
@@ -41,6 +46,11 @@ export const builtInThemes: readonly BuiltInTheme[] = [
   forestSource,
   emberSource,
   orchidSource,
+  slateSource,
+  tideSource,
+  roseSource,
+  sandSource,
+  onyxSource,
   highContrastSource,
 ].map(parseBuiltInTheme);
 

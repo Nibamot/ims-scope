@@ -107,12 +107,17 @@ describe("themes preference", () => {
       "theme-card-forest",
       "theme-card-ember",
       "theme-card-orchid",
+      "theme-card-slate",
+      "theme-card-tide",
+      "theme-card-rose",
+      "theme-card-sand",
+      "theme-card-onyx",
       "theme-card-high-contrast",
       "theme-card-midnight",
     ]);
   });
 
-  it.each(["harbor", "forest", "ember", "orchid", "high-contrast"])(
+  it.each(["harbor", "forest", "ember", "orchid", "slate", "tide", "rose", "sand", "onyx", "high-contrast"])(
     "shows the built-in theme %s in both variants, without Remove or the marker",
     (name) => {
       expect(screen.getByTestId(`theme-preview-${name}-dark`)).toBeInTheDocument();
