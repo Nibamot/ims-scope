@@ -137,7 +137,10 @@ const NonInjectedKubeObjectMeta = observer((props: Dependencies & KubeObjectMeta
         {object.getName()}
       </DrawerItem>
       <DrawerItem name="Namespace" hidden={isHidden("namespace") || !namespace}>
-        <LinkToNamespace namespace={namespace} />
+        <span className="inline-flex items-center gap-2">
+          <LinkToNamespace namespace={namespace} />
+          {namespace && <CopyToClipboardIcon value={namespace} tooltip="Copy namespace" />}
+        </span>
       </DrawerItem>
       <DrawerItem name="UID" hidden={isHidden("uid")}>
         {object.getId()}

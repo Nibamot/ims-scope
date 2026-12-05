@@ -14,6 +14,7 @@ import { kebabCase } from "es-toolkit";
 import { observer } from "mobx-react";
 import React from "react";
 import { Badge } from "../badge";
+import { CopyToClipboardIcon } from "../copy-to-clipboard-icon";
 import { DrawerItem } from "../drawer";
 import { KubeObjectConditionsDrawer } from "../kube-object-conditions";
 import { LinkToNode, LinkToPriorityClass, LinkToRuntimeClass, LinkToServiceAccount } from "../kube-object-link";
@@ -78,13 +79,19 @@ class NonInjectedPodDetails extends React.Component<PodDetailsProps & Dependenci
           <LinkToNode name={nodeName} />
         </DrawerItem>
         <DrawerItem name="Host IPs" hidden={!hostIPs.length && !hostIP} labelsOnly>
-          {(hostIPs.length ? hostIPs : hostIP ? [hostIP] : []).map((label) => (
-            <Badge key={label} label={label} />
+          {(hostIPs.length ? hostIPs : hostIP ? [hostIP] : []).map((ip) => (
+            <div key={ip} className="flex items-center gap-1">
+              <Badge label={ip} />
+              <CopyToClipboardIcon value={ip} tooltip="Copy IP" />
+            </div>
           ))}
         </DrawerItem>
         <DrawerItem name="Pod IPs" hidden={!podIPs.length && !podIP} labelsOnly>
-          {(podIPs.length ? podIPs : podIP ? [podIP] : []).map((label) => (
-            <Badge key={label} label={label} />
+          {(podIPs.length ? podIPs : podIP ? [podIP] : []).map((ip) => (
+            <div key={ip} className="flex items-center gap-1">
+              <Badge label={ip} />
+              <CopyToClipboardIcon value={ip} tooltip="Copy IP" />
+            </div>
           ))}
         </DrawerItem>
         <DrawerItem name="Service Account">
