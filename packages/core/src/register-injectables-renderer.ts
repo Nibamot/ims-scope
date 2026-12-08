@@ -34,6 +34,7 @@ import { registerInjectables as registerFeaturesFeaturesPersistentStorageRendere
 import { registerInjectables as registerFeaturesFeaturesPopulationOfLogsToAFileRendererInjectables } from "./features/population-of-logs-to-a-file/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPreferencesInjectables } from "./features/preferences/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPreferencesRendererInjectables } from "./features/preferences/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesRolloutHistoryRendererInjectables } from "./features/rollout-history/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesSecretCertificatesRendererInjectables } from "./features/secret-certificates/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesSetImageRendererInjectables } from "./features/set-image/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesShellSyncRendererInjectables } from "./features/shell-sync/renderer/register-injectables";
@@ -82,6 +83,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesPopulationOfLogsToAFileRendererInjectables(di);
   registerFeaturesFeaturesPreferencesRendererInjectables(di);
   registerFeaturesFeaturesPreferencesInjectables(di);
+  registerFeaturesFeaturesRolloutHistoryRendererInjectables(di);
   registerFeaturesFeaturesSecretCertificatesRendererInjectables(di);
   registerFeaturesFeaturesSetImageRendererInjectables(di);
   registerFeaturesFeaturesShellSyncRendererInjectables(di);
