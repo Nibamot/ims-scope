@@ -8,9 +8,9 @@ import { getInjectable } from "@ogre-tools/injectable";
 import { extract } from "tar";
 import getDirnameOfPathInjectable from "../path/get-dirname.injectable";
 
-import type { TarOptionsWithAliasesAsyncNoFile } from "tar";
+import type { ExtractOptions } from "tar";
 
-export type ExtractTar = (filePath: string, opts?: TarOptionsWithAliasesAsyncNoFile) => Promise<void>;
+export type ExtractTar = (filePath: string, opts?: Pick<ExtractOptions, "cwd">) => Promise<void>;
 
 const extractTarInjectable = getInjectable({
   id: "extract-tar",

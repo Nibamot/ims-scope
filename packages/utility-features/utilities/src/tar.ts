@@ -6,7 +6,7 @@
 
 import path from "node:path";
 // Helper for working with tarball files (.tar, .tgz)
-// Docs: https://github.com/npm/node-tar
+// Docs: https://github.com/isaacs/node-tar
 import { list } from "tar";
 
 import type { JsonValue } from "type-fest";
@@ -25,38 +25,27 @@ export type ReadFileFromTarOpts<ParseJson extends boolean> = {
 export function readFileFromTar(opts: ReadFileFromTarOpts<false>): Promise<Buffer>;
 export function readFileFromTar(opts: ReadFileFromTarOpts<true>): Promise<JsonValue>;
 
-export function readFileFromTar<ParseJson extends boolean>({
+export async function readFileFromTar<ParseJson extends boolean>({
   tarPath,
   filePath,
   parseJson = false,
 }: ReadFileFromTarOpts<ParseJson>): Promise<JsonValue | Buffer> {
-  return new Promise((resolve, reject) => {
-    const fileChunks: Buffer[] = [];
+  let data: Buffer | undefined;
 
-    list({
-      file: tarPath,
-      filter: (entryPath) => path.normalize(entryPath) === filePath,
-      sync: true,
-      onentry(entry) {
-        entry.on("data", (chunk) => {
-          fileChunks.push(chunk);
-        });
-        entry.once("error", (err) => {
-          reject(new Error(`reading file has failed ${entry.path}: ${err}`));
-        });
-        entry.once("end", () => {
-          const data = Buffer.concat(fileChunks);
-          const result = parseJson ? JSON.parse(data.toString("utf8")) : data;
-
-          resolve(result);
-        });
-      },
-    });
-
-    if (!fileChunks.length) {
-      reject(new Error("Not found"));
-    }
+  await list({
+    file: tarPath,
+    filter: (entryPath) => path.normalize(entryPath) === filePath,
+    onEntry: async (entry) => {
+      // The first entry wins when the archive has several with the same path
+      data ??= Buffer.from(await entry.bytes());
+    },
   });
+
+  if (!data) {
+    throw new Error("Not found");
+  }
+
+  return parseJson ? JSON.parse(data.toString("utf8")) : data;
 }
 
 export async function listTarEntries(filePath: string): Promise<string[]> {
@@ -64,7 +53,7 @@ export async function listTarEntries(filePath: string): Promise<string[]> {
 
   await list({
     file: filePath,
-    onentry: (entry) => {
+    onEntry: (entry) => {
       entries.push(path.normalize(entry.path));
     },
   });
