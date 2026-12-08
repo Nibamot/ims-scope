@@ -13,6 +13,8 @@ import { stopPropagation } from "@nibamot/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { kebabCase } from "es-toolkit";
 import { observer } from "mobx-react";
+import { useState } from "react";
+import { ReleaseResourceMap } from "../../../../features/helm-release-map/renderer/release-resource-map";
 import { Badge } from "../../badge";
 import { Checkbox } from "../../checkbox";
 import { CopyToClipboardIcon } from "../../copy-to-clipboard-icon";
@@ -88,16 +90,54 @@ const NonInjectedReleaseDetailsContent = observer(({ model }: Dependencies & Rel
 
       {model.notes && <div className="notes">{model.notes}</div>}
 
-      <DrawerTitle>Resources</DrawerTitle>
+      <ReleaseResources model={model} />
+    </div>
+  );
+});
 
-      {model.groupedResources.length > 0 && (
+const ReleaseResources = observer(({ model }: { model: ReleaseDetailsModel }) => {
+  const [view, setView] = useState<"map" | "list">("map");
+
+  if (model.groupedResources.length === 0) {
+    return <DrawerTitle>Resources</DrawerTitle>;
+  }
+
+  return (
+    <>
+      <DrawerTitle className="flex items-center gap-2">
+        Resources
+        <span className="ml-auto flex gap-1">
+          <Button
+            plain={view !== "map"}
+            primary={view === "map"}
+            label="Map"
+            onClick={() => setView("map")}
+            data-testid="helm-release-resources-map-view"
+          />
+          <Button
+            plain={view !== "list"}
+            primary={view === "list"}
+            label="List"
+            onClick={() => setView("list")}
+            data-testid="helm-release-resources-list-view"
+          />
+        </span>
+      </DrawerTitle>
+
+      {view === "map" ? (
+        <ReleaseResourceMap
+          resources={model.resources}
+          namespace={model.release.getNs()}
+          release={model.release.getName()}
+        />
+      ) : (
         <div className="resources">
           {model.groupedResources.map((group) => (
             <ResourceGroup key={group.kind} group={group} />
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 });
 

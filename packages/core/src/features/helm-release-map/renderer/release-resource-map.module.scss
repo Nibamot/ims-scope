@@ -1,0 +1,219 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--margin);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--margin);
+  color: var(--textColorSecondary);
+}
+
+.incomplete {
+  color: var(--colorWarning);
+
+  summary {
+    cursor: pointer;
+  }
+
+  li {
+    margin-top: 4px;
+    color: var(--textColorPrimary);
+    word-break: break-word;
+  }
+}
+
+.failure {
+  color: var(--colorError);
+}
+
+.scroller {
+  overflow: auto;
+  max-height: 70vh;
+  padding: var(--padding);
+  border: 1px solid var(--borderFaintColor);
+  border-radius: 4px;
+  background: var(--mainBackground);
+}
+
+.scroller.expanded {
+  flex: 1;
+  max-height: none;
+}
+
+// The expanded map takes most of the window.
+.dialogContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--margin);
+  box-sizing: border-box;
+  width: 92vw;
+  height: 88vh;
+  padding: calc(var(--padding) * 2);
+  background: var(--contentColor);
+  border-radius: 4px;
+}
+
+.dialogTitle {
+  margin-right: auto;
+  color: var(--textColorAccent);
+}
+
+.canvas {
+  position: relative;
+  box-sizing: content-box;
+  padding-right: 40px;
+}
+
+.edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--textColorTertiary);
+  stroke-width: 1.25;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.edge.active {
+  stroke: var(--primary);
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.edge.faded {
+  opacity: 0.12;
+}
+
+.arrow {
+  fill: var(--textColorTertiary);
+}
+
+.node {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 1px solid var(--borderColor);
+  border-radius: 4px;
+  background: var(--contentColor);
+  color: var(--textColorPrimary);
+  text-decoration: none;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
+}
+
+.node:has(> a.name:hover) {
+  border-color: var(--primary);
+}
+
+.node.faded {
+  opacity: 0.35;
+}
+
+.unlinked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--margin);
+
+  .node {
+    // Not static: the link inside is stretched over its nearest positioned ancestor.
+    position: relative;
+    min-height: 40px;
+  }
+}
+
+.kind {
+  overflow: hidden;
+  color: var(--textColorSecondary);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.name,
+.state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.name {
+  color: var(--textColorPrimary);
+  text-decoration: none;
+
+  // The link covers the whole box, so a click anywhere on it opens the resource.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.pods {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
+
+// Above the link that covers the box, so each opens its own pod.
+.pod {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--colorVague);
+
+  &:hover {
+    outline: 2px solid var(--primary);
+  }
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--textColorSecondary);
+  font-size: 11px;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.ok {
+  background: var(--colorOk);
+}
+
+.warning {
+  background: var(--colorWarning);
+}
+
+.error {
+  background: var(--colorError);
+}
