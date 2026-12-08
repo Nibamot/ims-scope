@@ -41,6 +41,28 @@ exports[`disable kube object detail items when cluster is not relevant > given e
             data-testid="menu-actions-for-kube-object-menu-for-some-uid"
             id="menu-actions-for-kube-object-menu-for-some-uid"
           />
+          <span
+            class="flex"
+          >
+            <i
+              class="Icon material interactive focusable"
+              data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+              id="more-actions-for-kube-object-menu-for-some-uid"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="more_horiz"
+              >
+                more_horiz
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+            >
+              More actions
+            </div>
+          </span>
           <i
             class="Icon material interactive focusable"
             data-testid="drawer-maximize"
@@ -889,6 +911,28 @@ exports[`disable kube object detail items when cluster is not relevant > given e
             data-testid="menu-actions-for-kube-object-menu-for-some-uid"
             id="menu-actions-for-kube-object-menu-for-some-uid"
           />
+          <span
+            class="flex"
+          >
+            <i
+              class="Icon material interactive focusable"
+              data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+              id="more-actions-for-kube-object-menu-for-some-uid"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="more_horiz"
+              >
+                more_horiz
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+            >
+              More actions
+            </div>
+          </span>
           <i
             class="Icon material interactive focusable"
             data-testid="drawer-maximize"
@@ -1732,6 +1776,28 @@ exports[`disable kube object detail items when cluster is not relevant > given n
             data-testid="menu-actions-for-kube-object-menu-for-some-uid"
             id="menu-actions-for-kube-object-menu-for-some-uid"
           />
+          <span
+            class="flex"
+          >
+            <i
+              class="Icon material interactive focusable"
+              data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+              id="more-actions-for-kube-object-menu-for-some-uid"
+              tabindex="0"
+            >
+              <span
+                class="icon"
+                data-icon-name="more_horiz"
+              >
+                more_horiz
+              </span>
+            </i>
+            <div
+              data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+            >
+              More actions
+            </div>
+          </span>
           <i
             class="Icon material interactive focusable"
             data-testid="drawer-maximize"

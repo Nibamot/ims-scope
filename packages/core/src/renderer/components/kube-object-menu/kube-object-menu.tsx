@@ -13,12 +13,15 @@ import { observable, reaction, runInAction } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
 import apiManagerInjectable from "../../../common/k8s-api/api-manager/manager.injectable";
+import userPreferencesStateInjectable from "../../../features/user-preferences/common/state.injectable";
 import navigateInjectable from "../../navigation/navigate.injectable";
 import withConfirmationInjectable from "../confirm-dialog/with-confirm.injectable";
 import createEditResourceTabInjectable from "../dock/edit-resource/edit-resource-tab.injectable";
 import hideDetailsInjectable from "../kube-detail-params/hide-details.injectable";
 import { MenuActions, MenuItem } from "../menu";
+import { MenuItemFilterContext } from "../menu/menu-item-filter";
 import clusterNameInjectable from "./cluster-name.injectable";
+import { CustomizeToolbarDialog } from "./customize-toolbar-dialog";
 import kubeObjectDeleteServiceInjectable from "./kube-object-delete-service.injectable";
 import kubeObjectMenuItemsInjectable from "./kube-object-menu-items.injectable";
 import onKubeObjectContextMenuOpenInjectable from "./on-context-menu-open.injectable";
@@ -28,6 +31,7 @@ import type { KubeObject, Pod } from "@nibamot/kube-object";
 import type { IComputedValue } from "mobx";
 
 import type { ApiManager } from "../../../common/k8s-api/api-manager";
+import type { UserPreferencesState } from "../../../features/user-preferences/common/state.injectable";
 import type { KubeObjectContextMenuItem } from "../../kube-object/handler";
 import type { Navigate } from "../../navigation/navigate.injectable";
 import type { WithConfirmation } from "../confirm-dialog/with-confirm.injectable";
@@ -54,6 +58,7 @@ interface Dependencies {
   withConfirmation: WithConfirmation;
   navigate: Navigate;
   kubeObjectDeleteService: KubeObjectDeleteService;
+  userPreferencesState: UserPreferencesState;
 }
 
 @observer
@@ -62,6 +67,7 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
 > {
   private readonly disposers: (() => void)[] = [];
   private menuItems = observable.array<KubeObjectContextMenuItem>();
+  private readonly customizingToolbar = observable.box(false);
 
   componentDidUpdate(prevProps: Readonly<KubeObjectMenuProps<Kube> & Dependencies>): void {
     if (prevProps.object !== this.props.object && this.props.object) {
@@ -177,8 +183,8 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
     }
   }
 
-  private renderMenuItems() {
-    const { object, toolbar } = this.props;
+  private renderMenuItems(toolbar = this.props.toolbar) {
+    const { object } = this.props;
 
     return this.props.kubeObjectMenuItems
       .get()
@@ -289,7 +295,7 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
     });
   }
 
-  private renderContextMenuItems = (object: KubeObject) => {
+  private renderContextMenuItems = (object: KubeObject, toolbar = this.props.toolbar) => {
     const { apiManager } = this.props;
     const store = apiManager.getStore(object.selfLink);
     const latestObject = store?.getByPath(object.selfLink) || object;
@@ -306,7 +312,7 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
           onClick={() => item.onClick(latestObject)}
           data-testid={`menu-action-${item.title.toLowerCase().replace(/\s+/, "-")}-for-${latestObject.selfLink}`}
         >
-          <Icon {...item.icon} interactive={this.props.toolbar} tooltip={item.title} />
+          <Icon {...item.icon} interactive={toolbar} tooltip={item.title} />
           <span className="title">{item.title}</span>
         </MenuItem>
       ));
@@ -325,7 +331,7 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
       ...menuProps
     } = this.props;
 
-    return (
+    const menu = (
       <MenuActions
         id={`menu-actions-for-kube-object-menu-for-${this.props.id ?? object?.getId()}`}
         data-testid={`menu-actions-for-kube-object-menu-for-${this.props.id ?? object?.getId()}`}
@@ -337,6 +343,80 @@ class NonInjectedKubeObjectMenu<Kube extends KubeObject> extends React.Component
         {this.renderMenuItems()}
         {object && this.renderContextMenuItems(object)}
       </MenuActions>
+    );
+
+    return menuProps.toolbar && object ? this.renderToolbar(menu, object) : menu;
+  }
+
+  /**
+   * The toolbar of the details, with the actions the user chose for this kind. The others go to the
+   * "More actions" menu at its end, which also opens the choice.
+   */
+  private renderToolbar(menu: React.ReactElement, object: KubeObject) {
+    const { userPreferencesState } = this.props;
+    const kind = object.kind;
+    const key = (title: string) => `${kind}/${title}`;
+    // Read here, where the observer tracks it: the filters run while the menu items render.
+    const hidden = new Set(userPreferencesState.hiddenToolbarActions);
+    const id = `more-actions-for-kube-object-menu-for-${this.props.id ?? object.getId()}`;
+    const closeCustomize = () => this.customizingToolbar.set(false);
+
+    return (
+      <>
+        <MenuItemFilterContext.Provider value={(title, render) => (hidden.has(key(title)) ? null : render())}>
+          {menu}
+        </MenuItemFilterContext.Provider>
+        <MenuItemFilterContext.Provider value={(title, render) => (hidden.has(key(title)) ? render() : null)}>
+          {/* The menu renders in a portal outside the drawer, which closes on a click outside itself. Its
+              clicks still bubble here through React, so stopping them keeps the drawer and the dialog open. */}
+          <span className="flex" onClick={(event) => event.stopPropagation()}>
+            <MenuActions
+              id={id}
+              data-testid={id}
+              className="KubeObjectMenu"
+              triggerIcon={{ material: "more_horiz", tooltip: "More actions" }}
+              onOpen={() => this.emitOnContextMenuOpen(object)}
+            >
+              {this.renderMenuItems(false)}
+              {this.renderContextMenuItems(object, false)}
+              <MenuItemFilterContext.Provider value={undefined}>
+                <MenuItem
+                  onClick={() => {
+                    this.emitOnContextMenuOpen(object);
+                    this.customizingToolbar.set(true);
+                  }}
+                  data-testid={`customize-toolbar-for-${object.getId()}`}
+                >
+                  <Icon material="tune" />
+                  <span className="title">Customize toolbar...</span>
+                </MenuItem>
+              </MenuItemFilterContext.Provider>
+            </MenuActions>
+          </span>
+        </MenuItemFilterContext.Provider>
+        <CustomizeToolbarDialog
+          isOpen={this.customizingToolbar.get()}
+          close={closeCustomize}
+          kind={kind}
+          isShown={(title) => !hidden.has(key(title))}
+          setShown={(title, shown) =>
+            runInAction(() => {
+              if (shown) userPreferencesState.hiddenToolbarActions.delete(key(title));
+              else userPreferencesState.hiddenToolbarActions.add(key(title));
+            })
+          }
+          showAll={() =>
+            runInAction(() => {
+              for (const entry of [...userPreferencesState.hiddenToolbarActions]) {
+                if (entry.startsWith(`${kind}/`)) userPreferencesState.hiddenToolbarActions.delete(entry);
+              }
+            })
+          }
+        >
+          {this.renderMenuItems(false)}
+          {this.renderContextMenuItems(object, false)}
+        </CustomizeToolbarDialog>
+      </>
     );
   }
 }
@@ -355,6 +435,7 @@ export const KubeObjectMenu = withInjectables<Dependencies, KubeObjectMenuProps<
       navigate: di.inject(navigateInjectable),
       withConfirmation: di.inject(withConfirmationInjectable),
       kubeObjectDeleteService: di.inject(kubeObjectDeleteServiceInjectable),
+      userPreferencesState: di.inject(userPreferencesStateInjectable),
     }),
   },
 ) as <T extends KubeObject>(props: KubeObjectMenuProps<T>) => React.ReactElement;

@@ -40,6 +40,28 @@ exports[`kube-object-menu > given kube object > renders 1`] = `
           </span>
         </li>
       </ul>
+      <span
+        class="flex"
+      >
+        <i
+          class="Icon material interactive focusable"
+          data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+          id="more-actions-for-kube-object-menu-for-some-uid"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="more_horiz"
+          >
+            more_horiz
+          </span>
+        </i>
+        <div
+          data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+        >
+          More actions
+        </div>
+      </span>
     </div>
   </div>
 </body>
@@ -85,6 +107,28 @@ exports[`kube-object-menu > given kube object > when removing kube object > rend
           </span>
         </li>
       </ul>
+      <span
+        class="flex"
+      >
+        <i
+          class="Icon material interactive focusable"
+          data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+          id="more-actions-for-kube-object-menu-for-some-uid"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="more_horiz"
+          >
+            more_horiz
+          </span>
+        </i>
+        <div
+          data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+        >
+          More actions
+        </div>
+      </span>
     </div>
   </div>
   <div
@@ -180,6 +224,28 @@ exports[`kube-object-menu > given kube object > when rerendered with different k
           </span>
         </li>
       </ul>
+      <span
+        class="flex"
+      >
+        <i
+          class="Icon material interactive focusable"
+          data-testid="icon-for-more-actions-for-kube-object-menu-for-some-other-uid"
+          id="more-actions-for-kube-object-menu-for-some-other-uid"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="more_horiz"
+          >
+            more_horiz
+          </span>
+        </i>
+        <div
+          data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-other-uid"
+        >
+          More actions
+        </div>
+      </span>
     </div>
   </div>
 </body>
@@ -222,6 +288,28 @@ exports[`kube-object-menu > given kube object > when rerendered with different k
           </span>
         </li>
       </ul>
+      <span
+        class="flex"
+      >
+        <i
+          class="Icon material interactive focusable"
+          data-testid="icon-for-more-actions-for-kube-object-menu-for-some-other-uid"
+          id="more-actions-for-kube-object-menu-for-some-other-uid"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="more_horiz"
+          >
+            more_horiz
+          </span>
+        </i>
+        <div
+          data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-other-uid"
+        >
+          More actions
+        </div>
+      </span>
     </div>
   </div>
   <div
@@ -320,6 +408,28 @@ exports[`kube-object-menu > given kube object with namespace > when removing kub
           </span>
         </li>
       </ul>
+      <span
+        class="flex"
+      >
+        <i
+          class="Icon material interactive focusable"
+          data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+          id="more-actions-for-kube-object-menu-for-some-uid"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="more_horiz"
+          >
+            more_horiz
+          </span>
+        </i>
+        <div
+          data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+        >
+          More actions
+        </div>
+      </span>
     </div>
   </div>
   <div
@@ -418,6 +528,28 @@ exports[`kube-object-menu > given kube object without namespace > when removing 
           </span>
         </li>
       </ul>
+      <span
+        class="flex"
+      >
+        <i
+          class="Icon material interactive focusable"
+          data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+          id="more-actions-for-kube-object-menu-for-some-uid"
+          tabindex="0"
+        >
+          <span
+            class="icon"
+            data-icon-name="more_horiz"
+          >
+            more_horiz
+          </span>
+        </i>
+        <div
+          data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+        >
+          More actions
+        </div>
+      </span>
     </div>
   </div>
   <div

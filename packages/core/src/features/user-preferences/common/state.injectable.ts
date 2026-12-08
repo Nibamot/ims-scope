@@ -25,6 +25,7 @@ const userPreferencesStateInjectable = getInjectable({
       // cannot crash those views; fromStore() reassigns the fields on load.
       hiddenTableColumns: observable.map<string, Set<string>>(),
       excludedKubeconfigClusters: observable.set<string>(),
+      hiddenToolbarActions: observable.set<string>(),
     } as unknown as UserPreferencesState),
 });
 
