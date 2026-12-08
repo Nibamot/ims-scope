@@ -6334,49 +6334,95 @@ exports[`showing details for helm release > given application is started > when 
             some-notes
           </div>
           <div
-            class="DrawerTitle title"
+            class="DrawerTitle flex items-center gap-2 title"
           >
             Resources
+            <span
+              class="ml-auto flex gap-1"
+            >
+              <button
+                class="Button primary"
+                data-testid="helm-release-resources-map-view"
+                type="button"
+              >
+                Map
+              </button>
+              <button
+                class="Button plain"
+                data-testid="helm-release-resources-list-view"
+                type="button"
+              >
+                List
+              </button>
+            </span>
           </div>
           <div
-            class="resources"
+            class="map"
+            data-testid="helm-release-resource-map"
           >
+            <div
+              class="status"
+            >
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-refresh"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="refresh"
+                >
+                  refresh
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-refresh"
+              >
+                Refresh
+              </div>
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-expand"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="open_in_full"
+                >
+                  open_in_full
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-expand"
+              >
+                Expand
+              </div>
+            </div>
             <div
               class="SubTitle"
             >
-              some-kind
+              Not linked to other resources
                
             </div>
             <div
-              class="Table flex flex-col autoSize"
+              class="unlinked"
             >
               <div
-                class="TableHead"
+                class="node"
+                data-testid="helm-release-map-node-some-kind/some-namespace/some-resource"
+                style="width: 190px;"
               >
-                <div
-                  class="TableCell name"
+                <span
+                  class="kind"
                 >
-                  Name
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  Namespace
-                </div>
-              </div>
-              <div
-                class="TableRow"
-              >
-                <div
-                  class="TableCell name"
+                  some-kind
+                </span>
+                <span
+                  class="name"
+                  title="some-kind some-namespace/some-resource"
                 >
                   some-resource
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  some-namespace
-                </div>
+                </span>
               </div>
             </div>
           </div>
@@ -7904,49 +7950,95 @@ exports[`showing details for helm release > given application is started > when 
             some-notes
           </div>
           <div
-            class="DrawerTitle title"
+            class="DrawerTitle flex items-center gap-2 title"
           >
             Resources
+            <span
+              class="ml-auto flex gap-1"
+            >
+              <button
+                class="Button primary"
+                data-testid="helm-release-resources-map-view"
+                type="button"
+              >
+                Map
+              </button>
+              <button
+                class="Button plain"
+                data-testid="helm-release-resources-list-view"
+                type="button"
+              >
+                List
+              </button>
+            </span>
           </div>
           <div
-            class="resources"
+            class="map"
+            data-testid="helm-release-resource-map"
           >
+            <div
+              class="status"
+            >
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-refresh"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="refresh"
+                >
+                  refresh
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-refresh"
+              >
+                Refresh
+              </div>
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-expand"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="open_in_full"
+                >
+                  open_in_full
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-expand"
+              >
+                Expand
+              </div>
+            </div>
             <div
               class="SubTitle"
             >
-              some-kind
+              Not linked to other resources
                
             </div>
             <div
-              class="Table flex flex-col autoSize"
+              class="unlinked"
             >
               <div
-                class="TableHead"
+                class="node"
+                data-testid="helm-release-map-node-some-kind/some-namespace/some-resource"
+                style="width: 190px;"
               >
-                <div
-                  class="TableCell name"
+                <span
+                  class="kind"
                 >
-                  Name
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  Namespace
-                </div>
-              </div>
-              <div
-                class="TableRow"
-              >
-                <div
-                  class="TableCell name"
+                  some-kind
+                </span>
+                <span
+                  class="name"
+                  title="some-kind some-namespace/some-resource"
                 >
                   some-resource
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  some-namespace
-                </div>
+                </span>
               </div>
             </div>
           </div>
@@ -9474,49 +9566,95 @@ exports[`showing details for helm release > given application is started > when 
             some-notes
           </div>
           <div
-            class="DrawerTitle title"
+            class="DrawerTitle flex items-center gap-2 title"
           >
             Resources
+            <span
+              class="ml-auto flex gap-1"
+            >
+              <button
+                class="Button primary"
+                data-testid="helm-release-resources-map-view"
+                type="button"
+              >
+                Map
+              </button>
+              <button
+                class="Button plain"
+                data-testid="helm-release-resources-list-view"
+                type="button"
+              >
+                List
+              </button>
+            </span>
           </div>
           <div
-            class="resources"
+            class="map"
+            data-testid="helm-release-resource-map"
           >
+            <div
+              class="status"
+            >
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-refresh"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="refresh"
+                >
+                  refresh
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-refresh"
+              >
+                Refresh
+              </div>
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-expand"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="open_in_full"
+                >
+                  open_in_full
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-expand"
+              >
+                Expand
+              </div>
+            </div>
             <div
               class="SubTitle"
             >
-              some-kind
+              Not linked to other resources
                
             </div>
             <div
-              class="Table flex flex-col autoSize"
+              class="unlinked"
             >
               <div
-                class="TableHead"
+                class="node"
+                data-testid="helm-release-map-node-some-kind/some-namespace/some-resource"
+                style="width: 190px;"
               >
-                <div
-                  class="TableCell name"
+                <span
+                  class="kind"
                 >
-                  Name
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  Namespace
-                </div>
-              </div>
-              <div
-                class="TableRow"
-              >
-                <div
-                  class="TableCell name"
+                  some-kind
+                </span>
+                <span
+                  class="name"
+                  title="some-kind some-namespace/some-resource"
                 >
                   some-resource
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  some-namespace
-                </div>
+                </span>
               </div>
             </div>
           </div>
@@ -11044,49 +11182,95 @@ exports[`showing details for helm release > given application is started > when 
             some-notes
           </div>
           <div
-            class="DrawerTitle title"
+            class="DrawerTitle flex items-center gap-2 title"
           >
             Resources
+            <span
+              class="ml-auto flex gap-1"
+            >
+              <button
+                class="Button primary"
+                data-testid="helm-release-resources-map-view"
+                type="button"
+              >
+                Map
+              </button>
+              <button
+                class="Button plain"
+                data-testid="helm-release-resources-list-view"
+                type="button"
+              >
+                List
+              </button>
+            </span>
           </div>
           <div
-            class="resources"
+            class="map"
+            data-testid="helm-release-resource-map"
           >
+            <div
+              class="status"
+            >
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-refresh"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="refresh"
+                >
+                  refresh
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-refresh"
+              >
+                Refresh
+              </div>
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-expand"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="open_in_full"
+                >
+                  open_in_full
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-expand"
+              >
+                Expand
+              </div>
+            </div>
             <div
               class="SubTitle"
             >
-              some-kind
+              Not linked to other resources
                
             </div>
             <div
-              class="Table flex flex-col autoSize"
+              class="unlinked"
             >
               <div
-                class="TableHead"
+                class="node"
+                data-testid="helm-release-map-node-some-kind/some-namespace/some-resource"
+                style="width: 190px;"
               >
-                <div
-                  class="TableCell name"
+                <span
+                  class="kind"
                 >
-                  Name
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  Namespace
-                </div>
-              </div>
-              <div
-                class="TableRow"
-              >
-                <div
-                  class="TableCell name"
+                  some-kind
+                </span>
+                <span
+                  class="name"
+                  title="some-kind some-namespace/some-resource"
                 >
                   some-resource
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  some-namespace
-                </div>
+                </span>
               </div>
             </div>
           </div>
@@ -12616,49 +12800,95 @@ exports[`showing details for helm release > given application is started > when 
             some-notes
           </div>
           <div
-            class="DrawerTitle title"
+            class="DrawerTitle flex items-center gap-2 title"
           >
             Resources
+            <span
+              class="ml-auto flex gap-1"
+            >
+              <button
+                class="Button primary"
+                data-testid="helm-release-resources-map-view"
+                type="button"
+              >
+                Map
+              </button>
+              <button
+                class="Button plain"
+                data-testid="helm-release-resources-list-view"
+                type="button"
+              >
+                List
+              </button>
+            </span>
           </div>
           <div
-            class="resources"
+            class="map"
+            data-testid="helm-release-resource-map"
           >
+            <div
+              class="status"
+            >
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-refresh"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="refresh"
+                >
+                  refresh
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-refresh"
+              >
+                Refresh
+              </div>
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-expand"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="open_in_full"
+                >
+                  open_in_full
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-expand"
+              >
+                Expand
+              </div>
+            </div>
             <div
               class="SubTitle"
             >
-              some-kind
+              Not linked to other resources
                
             </div>
             <div
-              class="Table flex flex-col autoSize"
+              class="unlinked"
             >
               <div
-                class="TableHead"
+                class="node"
+                data-testid="helm-release-map-node-some-kind/some-namespace/some-resource"
+                style="width: 190px;"
               >
-                <div
-                  class="TableCell name"
+                <span
+                  class="kind"
                 >
-                  Name
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  Namespace
-                </div>
-              </div>
-              <div
-                class="TableRow"
-              >
-                <div
-                  class="TableCell name"
+                  some-kind
+                </span>
+                <span
+                  class="name"
+                  title="some-kind some-namespace/some-resource"
                 >
                   some-resource
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  some-namespace
-                </div>
+                </span>
               </div>
             </div>
           </div>
@@ -14186,49 +14416,95 @@ exports[`showing details for helm release > given application is started > when 
             some-notes
           </div>
           <div
-            class="DrawerTitle title"
+            class="DrawerTitle flex items-center gap-2 title"
           >
             Resources
+            <span
+              class="ml-auto flex gap-1"
+            >
+              <button
+                class="Button primary"
+                data-testid="helm-release-resources-map-view"
+                type="button"
+              >
+                Map
+              </button>
+              <button
+                class="Button plain"
+                data-testid="helm-release-resources-list-view"
+                type="button"
+              >
+                List
+              </button>
+            </span>
           </div>
           <div
-            class="resources"
+            class="map"
+            data-testid="helm-release-resource-map"
           >
+            <div
+              class="status"
+            >
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-refresh"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="refresh"
+                >
+                  refresh
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-refresh"
+              >
+                Refresh
+              </div>
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-expand"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="open_in_full"
+                >
+                  open_in_full
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-expand"
+              >
+                Expand
+              </div>
+            </div>
             <div
               class="SubTitle"
             >
-              some-kind
+              Not linked to other resources
                
             </div>
             <div
-              class="Table flex flex-col autoSize"
+              class="unlinked"
             >
               <div
-                class="TableHead"
+                class="node"
+                data-testid="helm-release-map-node-some-kind/some-namespace/some-resource"
+                style="width: 190px;"
               >
-                <div
-                  class="TableCell name"
+                <span
+                  class="kind"
                 >
-                  Name
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  Namespace
-                </div>
-              </div>
-              <div
-                class="TableRow"
-              >
-                <div
-                  class="TableCell name"
+                  some-kind
+                </span>
+                <span
+                  class="name"
+                  title="some-kind some-namespace/some-resource"
                 >
                   some-resource
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  some-namespace
-                </div>
+                </span>
               </div>
             </div>
           </div>
@@ -23521,49 +23797,95 @@ exports[`showing details for helm release > given application is started > when 
             some-notes
           </div>
           <div
-            class="DrawerTitle title"
+            class="DrawerTitle flex items-center gap-2 title"
           >
             Resources
+            <span
+              class="ml-auto flex gap-1"
+            >
+              <button
+                class="Button primary"
+                data-testid="helm-release-resources-map-view"
+                type="button"
+              >
+                Map
+              </button>
+              <button
+                class="Button plain"
+                data-testid="helm-release-resources-list-view"
+                type="button"
+              >
+                List
+              </button>
+            </span>
           </div>
           <div
-            class="resources"
+            class="map"
+            data-testid="helm-release-resource-map"
           >
+            <div
+              class="status"
+            >
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-refresh"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="refresh"
+                >
+                  refresh
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-refresh"
+              >
+                Refresh
+              </div>
+              <i
+                class="Icon material interactive focusable small"
+                data-testid="helm-release-resource-map-expand"
+                tabindex="0"
+              >
+                <span
+                  class="icon"
+                  data-icon-name="open_in_full"
+                >
+                  open_in_full
+                </span>
+              </i>
+              <div
+                data-testid="tooltip-content-for-helm-release-resource-map-expand"
+              >
+                Expand
+              </div>
+            </div>
             <div
               class="SubTitle"
             >
-              some-kind
+              Not linked to other resources
                
             </div>
             <div
-              class="Table flex flex-col autoSize"
+              class="unlinked"
             >
               <div
-                class="TableHead"
+                class="node"
+                data-testid="helm-release-map-node-some-kind/some-namespace/some-resource"
+                style="width: 190px;"
               >
-                <div
-                  class="TableCell name"
+                <span
+                  class="kind"
                 >
-                  Name
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  Namespace
-                </div>
-              </div>
-              <div
-                class="TableRow"
-              >
-                <div
-                  class="TableCell name"
+                  some-kind
+                </span>
+                <span
+                  class="name"
+                  title="some-kind some-namespace/some-resource"
                 >
                   some-resource
-                </div>
-                <div
-                  class="TableCell namespace"
-                >
-                  some-namespace
-                </div>
+                </span>
               </div>
             </div>
           </div>

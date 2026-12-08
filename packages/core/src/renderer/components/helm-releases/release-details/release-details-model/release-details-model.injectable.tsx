@@ -238,6 +238,11 @@ export class ReleaseDetailsModel {
     return this.details?.info.notes ?? "";
   }
 
+  /** The objects of the release, as the cluster returned them. */
+  @computed get resources(): KubeJsonApiData[] {
+    return this.details.resources ?? [];
+  }
+
   @computed get groupedResources(): MinimalResourceGroup[] {
     return Object.entries(groupBy(this.details.resources ?? [], (resource) => resource.kind)).map(
       ([kind, resources]) => ({

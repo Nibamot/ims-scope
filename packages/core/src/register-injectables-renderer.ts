@@ -21,6 +21,7 @@ import { registerInjectables as registerFeaturesFeaturesFavoritesInjectables } f
 import { registerInjectables as registerFeaturesFeaturesFavoritesRendererInjectables } from "./features/favorites/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesFileSystemProvisionerRendererInjectables } from "./features/file-system-provisioner/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHelmChartsChildFeaturesPreferencesRendererInjectables } from "./features/helm-charts/child-features/preferences/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesHelmReleaseMapRendererInjectables } from "./features/helm-release-map/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHelmReleasesRendererInjectables } from "./features/helm-releases/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHotbarInjectables } from "./features/hotbar/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesHotbarStorageRendererInjectables } from "./features/hotbar/storage/renderer/register-injectables";
@@ -70,6 +71,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesFavoritesInjectables(di);
   registerFeaturesFeaturesFileSystemProvisionerRendererInjectables(di);
   registerFeaturesFeaturesHelmChartsChildFeaturesPreferencesRendererInjectables(di);
+  registerFeaturesFeaturesHelmReleaseMapRendererInjectables(di);
   registerFeaturesFeaturesHelmReleasesRendererInjectables(di);
   registerFeaturesFeaturesHotbarInjectables(di);
   registerFeaturesFeaturesHotbarStorageRendererInjectables(di);
