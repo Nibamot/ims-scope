@@ -60,6 +60,7 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
         state.helmBinariesPath = descriptors.helmBinariesPath.fromStore(preferences.helmBinariesPath);
         state.helmServerSide = descriptors.helmServerSide.fromStore(preferences.helmServerSide);
         state.hiddenTableColumns = descriptors.hiddenTableColumns.fromStore(preferences.hiddenTableColumns);
+        state.hiddenToolbarActions = descriptors.hiddenToolbarActions.fromStore(preferences.hiddenToolbarActions);
         state.httpsProxy = descriptors.httpsProxy.fromStore(preferences.httpsProxy);
         state.kubectlBinariesPath = descriptors.kubectlBinariesPath.fromStore(preferences.kubectlBinariesPath);
         state.localeTimezone = descriptors.localeTimezone.fromStore(preferences.localeTimezone);
@@ -99,6 +100,7 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
             helmBinariesPath: descriptors.helmBinariesPath.toStore(state.helmBinariesPath),
             helmServerSide: descriptors.helmServerSide.toStore(state.helmServerSide),
             hiddenTableColumns: descriptors.hiddenTableColumns.toStore(state.hiddenTableColumns),
+            hiddenToolbarActions: descriptors.hiddenToolbarActions.toStore(state.hiddenToolbarActions),
             httpsProxy: descriptors.httpsProxy.toStore(state.httpsProxy),
             kubectlBinariesPath: descriptors.kubectlBinariesPath.toStore(state.kubectlBinariesPath),
             localeTimezone: descriptors.localeTimezone.toStore(state.localeTimezone),

@@ -14,6 +14,7 @@ import autoBindReact from "auto-bind/react";
 import { isEqual } from "es-toolkit";
 import React, { Fragment } from "react";
 import { createPortal } from "react-dom";
+import { MenuItemFilterContext, menuItemTitle } from "./menu-item-filter";
 
 import type { RequestAnimationFrame } from "@nibamot/animate";
 import type { IconProps } from "@nibamot/icon";
@@ -533,6 +534,24 @@ export class MenuItem extends React.Component<MenuItemProps> {
   }
 
   render() {
+    return (
+      <MenuItemFilterContext.Consumer>
+        {(filter) => {
+          const title = filter && menuItemTitle(this.props.children);
+
+          if (!filter || !title) return this.renderItem();
+
+          return (
+            <MenuItemFilterContext.Provider value={undefined}>
+              {filter(title, this.renderItem)}
+            </MenuItemFilterContext.Provider>
+          );
+        }}
+      </MenuItemFilterContext.Consumer>
+    );
+  }
+
+  renderItem() {
     const { className, disabled, active, spacer, icon, children, ...props } = this.props;
     const iconProps: Partial<IconProps> = {};
 

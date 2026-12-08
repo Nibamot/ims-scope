@@ -181,6 +181,11 @@ const userPreferenceDescriptorsInjectable = getInjectable({
           return res.length ? res : undefined;
         },
       }),
+      // The actions moved out of the details toolbar into its "More actions" menu, as `Kind/Title`.
+      hiddenToolbarActions: getPreferenceDescriptor<string[], Set<string>>({
+        fromStore: (val = []) => new Set(val),
+        toStore: (val) => (val.size ? Array.from(val).sort() : undefined),
+      }),
       excludedKubeconfigClusters: getPreferenceDescriptor<string[], Set<string>>({
         fromStore: (val = []) => new Set(val),
         toStore: (val) => (val.size ? Array.from(val) : undefined),

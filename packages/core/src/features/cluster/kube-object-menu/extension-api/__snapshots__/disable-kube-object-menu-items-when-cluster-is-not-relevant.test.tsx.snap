@@ -445,6 +445,28 @@ exports[`disable kube object menu items when cluster is not relevant > given ext
             Some menu item
           </div>
         </ul>
+        <span
+          class="flex"
+        >
+          <i
+            class="Icon material interactive focusable"
+            data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+            id="more-actions-for-kube-object-menu-for-some-uid"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="more_horiz"
+            >
+              more_horiz
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+          >
+            More actions
+          </div>
+        </span>
       </div>
       <div
         class="footer"
@@ -1018,6 +1040,28 @@ exports[`disable kube object menu items when cluster is not relevant > given ext
           data-testid="menu-actions-for-kube-object-menu-for-some-uid"
           id="menu-actions-for-kube-object-menu-for-some-uid"
         />
+        <span
+          class="flex"
+        >
+          <i
+            class="Icon material interactive focusable"
+            data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+            id="more-actions-for-kube-object-menu-for-some-uid"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="more_horiz"
+            >
+              more_horiz
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+          >
+            More actions
+          </div>
+        </span>
       </div>
       <div
         class="footer"
@@ -1591,6 +1635,28 @@ exports[`disable kube object menu items when cluster is not relevant > given not
           data-testid="menu-actions-for-kube-object-menu-for-some-uid"
           id="menu-actions-for-kube-object-menu-for-some-uid"
         />
+        <span
+          class="flex"
+        >
+          <i
+            class="Icon material interactive focusable"
+            data-testid="icon-for-more-actions-for-kube-object-menu-for-some-uid"
+            id="more-actions-for-kube-object-menu-for-some-uid"
+            tabindex="0"
+          >
+            <span
+              class="icon"
+              data-icon-name="more_horiz"
+            >
+              more_horiz
+            </span>
+          </i>
+          <div
+            data-testid="tooltip-content-for-icon-for-more-actions-for-kube-object-menu-for-some-uid"
+          >
+            More actions
+          </div>
+        </span>
       </div>
       <div
         class="footer"
