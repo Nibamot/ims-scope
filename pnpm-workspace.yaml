@@ -101,7 +101,7 @@ catalog:
   command-line-args: 6.0.2
   conf: 15.1.0
   cronstrue: 3.24.0
-  dompurify: 3.4.18
+  dompurify: 3.5.1
   electron-window-state: 5.0.3
   es-toolkit: 1.49.0
   fast-xml-parser: 5.10.1
@@ -129,7 +129,7 @@ catalog:
   sharp: 0.35.3
   sigstore: 5.0.0
   spdx-license-list: 6.11.0
-  tar: 7.5.21
+  tar: 8.1.5
   tar-stream: 3.2.0
   tcp-port-used: 1.0.3
   tempy: 3.2.0
@@ -139,7 +139,7 @@ catalog:
   uuid: 14.0.1
   winston: 3.19.0
   winston-transport: 4.9.0
-  ws: 8.21.0
+  ws: 8.23.1
   yauzl-promise: 4.0.0
   zod: 4.6.7
 
@@ -190,7 +190,7 @@ overrides:
   tmp@^0.2.0: ^0.2.7
   # Security fixes for transitive runtime dependencies flagged by the Grype
   # scan, held until their parents pick up the patched releases.
-  monaco-editor>dompurify: 3.4.18
+  monaco-editor>dompurify: 3.5.1
   fast-uri@^3: ^3.1.9
   follow-redirects@^1: ^1.16.0
   js-yaml@^4: ^4.3.2
