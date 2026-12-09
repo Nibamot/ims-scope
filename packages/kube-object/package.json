@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/kube-object",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "description": "Injection tokens for list layout",
   "homepage": "https://github.com/Nibamot/ims-scope",
