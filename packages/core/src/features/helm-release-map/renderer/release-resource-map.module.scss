@@ -71,6 +71,8 @@
   position: relative;
   box-sizing: content-box;
   padding-right: 40px;
+  // Room for the lines that skip a column, which run in the gap below their row, the last row's too.
+  padding-bottom: 12px;
 }
 
 .edges {
@@ -128,6 +130,16 @@
 
 .node.faded {
   opacity: 0.35;
+}
+
+.legend {
+  color: var(--textColorSecondary);
+  font-size: var(--font-size-small);
+}
+
+// Not in the chart: created in the cluster by an object of the release, such as an operator's custom resource.
+.node.created {
+  border-style: dashed;
 }
 
 .unlinked {

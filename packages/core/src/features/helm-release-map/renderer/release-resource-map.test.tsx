@@ -101,6 +101,39 @@ describe("<ReleaseResourceMap />", () => {
     expect(screen.queryByText("Reading the resources from the cluster...")).not.toBeInTheDocument();
   });
 
+  it("draws what the release created in the cluster dashed, and says why", async () => {
+    renderMap();
+
+    expect(screen.queryByTestId("helm-release-resource-map-created-legend")).not.toBeInTheDocument();
+
+    resolveLive({
+      failures: [],
+      resources: [
+        ...manifests.map((manifest) => ({ ...manifest, metadata: { ...manifest.metadata, namespace: "shop" } })),
+        {
+          kind: "ConfigMap",
+          apiVersion: "v1",
+          metadata: {
+            name: "web-generated",
+            namespace: "shop",
+            ownerReferences: [{ kind: "Deployment", name: "web" }],
+          },
+          createdBy: "Deployment web",
+        },
+      ],
+      podsByWorkload: new Map(),
+    });
+
+    const created = await screen.findByTestId("helm-release-map-node-ConfigMap/shop/web-generated");
+
+    expect(created.className).toContain("created");
+    expect(within(created).getByRole("link")).toHaveAttribute(
+      "title",
+      "ConfigMap shop/web-generated\nCreated by Deployment web, not part of the chart",
+    );
+    expect(screen.getByTestId("helm-release-resource-map-created-legend")).toBeInTheDocument();
+  });
+
   it("opens the map full-size, and closes it when a resource is opened from it", async () => {
     const user = userEvent.setup();
 
