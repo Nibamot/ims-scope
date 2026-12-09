@@ -8,6 +8,8 @@ name: Release Scan
 # This never builds anything: the release assets are the manifest of what users
 # actually downloaded, so they are the only input. The working tree is checked
 # out for mise.toml and mise.lock and nothing else.
+#
+# The report is written to the summary page of each run.
 
 on:
   schedule:
@@ -41,7 +43,6 @@ jobs:
 
     permissions:
       contents: read
-      discussions: write
 
     env:
       # Renovate keeps this version up to date via the inline datasource hint
@@ -50,7 +51,6 @@ jobs:
       # bump; grype's installer needs the exact tag, so the "v" is re-added
       # where this is consumed rather than kept here (it would not survive).
       GRYPE_VERSION: 0.116.1 # datasource=github-releases depName=anchore/grype
-      DISCUSSION_NUMBER: 2339
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
@@ -99,7 +99,7 @@ jobs:
           # scans just as well.
 
       # Releases made before these assets were published have nothing to scan.
-      # Say so in the discussion instead of failing every night - the next
+      # Say so in the report instead of failing every night - the next
       # release fixes it on its own.
       - name: Report a release without the assets to scan
         if: steps.release.outputs.sboms == '0' || steps.release.outputs.lists == '0'
@@ -258,23 +258,7 @@ jobs:
           } > body.md
           echo "runtime vulnerabilities: $count"
 
-      - name: Update discussion
-        run: |-
-          set -eo pipefail
-          discussion_id=$(gh api graphql -f query='
-            query($owner:String!,$repo:String!,$num:Int!){
-              repository(owner:$owner,name:$repo){
-                discussion(number:$num){ id }
-              }
-            }' -f owner="${{ github.repository_owner }}" -f repo="${{ github.event.repository.name }}" -F num="$DISCUSSION_NUMBER" \
-            --jq '.data.repository.discussion.id')
-          if [[ -z "$discussion_id" || "$discussion_id" == "null" ]]; then
-            echo "Discussion #$DISCUSSION_NUMBER not found" >&2
-            exit 1
-          fi
-          gh api graphql -f query='
-            mutation($id:ID!,$body:String!){
-              updateDiscussion(input:{discussionId:$id, body:$body}){
-                discussion{ id }
-              }
-            }' -f id="$discussion_id" -F body=@body.md
+      # A tracking discussion used to hold this report, but the repository has
+      # no discussions: updating one failed every run and the report was lost.
+      - name: Write the report to the run summary
+        run: cat body.md >> "$GITHUB_STEP_SUMMARY"
