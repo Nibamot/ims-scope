@@ -85,10 +85,9 @@ const NonInjectedReleaseMapPage = observer(
         <div className={styles.page} data-testid="page-for-release-map">
           <div className={styles.header}>
             <h5 className={styles.title}>Release Map</h5>
-            <div className={styles.release}>
+            <div className={styles.filters}>
               <Select<string, SelectOption<string>, false>
                 id="release-map-release-select"
-                themeName="lens"
                 placeholder={releases.pending.get() ? "Loading the Helm releases..." : "Choose a Helm release"}
                 options={options}
                 value={value ?? null}
@@ -100,8 +99,8 @@ const NonInjectedReleaseMapPage = observer(
                   }
                 }}
               />
+              <NamespaceSelectFilter id="release-map-namespace-select-filter-input" />
             </div>
-            <NamespaceSelectFilter id="release-map-namespace-select-filter-input" />
           </div>
 
           {!namespace || !name ? (

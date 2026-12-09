@@ -20,9 +20,12 @@
   flex: 1 0 auto;
 }
 
-.release {
-  min-width: 320px;
-  flex: 0 1 480px;
+/* The release and the namespaces side by side, as wide as each other. */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 300px));
+  align-items: center;
+  gap: calc(var(--margin) * 2);
 }
 
 .hint {
