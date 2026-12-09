@@ -7,12 +7,30 @@
  */
 
 import loadLiveReleaseInjectable from "./load-live-release.injectable";
+import releaseMapRouteComponentInjectable from "./release-map-route-component.injectable";
+import releaseMapRouteParametersInjectable from "./release-map-route-parameters.injectable";
+import releaseMapSidebarItemInjectable from "./release-map-sidebar-item.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     di.register(loadLiveReleaseInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(releaseMapRouteComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(releaseMapRouteParametersInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(releaseMapSidebarItemInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

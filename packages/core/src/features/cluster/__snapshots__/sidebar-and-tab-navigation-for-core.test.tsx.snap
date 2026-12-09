@@ -491,6 +491,19 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               Overview
             </div>
           </div>
+          <div
+            class="Tab flex gap-2 items-center"
+            data-is-active-test="false"
+            data-testid="tab-link-for-sidebar-item-release-map"
+            role="tab"
+            tabindex="0"
+          >
+            <div
+              class="label"
+            >
+              Release Map
+            </div>
+          </div>
         </div>
         <main
           class="scrollable"
@@ -1221,6 +1234,19 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               class="label"
             >
               Overview
+            </div>
+          </div>
+          <div
+            class="Tab flex gap-2 items-center"
+            data-is-active-test="false"
+            data-testid="tab-link-for-sidebar-item-release-map"
+            role="tab"
+            tabindex="0"
+          >
+            <div
+              class="label"
+            >
+              Release Map
             </div>
           </div>
         </div>
@@ -1999,6 +2025,19 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               class="label"
             >
               Overview
+            </div>
+          </div>
+          <div
+            class="Tab flex gap-2 items-center"
+            data-is-active-test="false"
+            data-testid="tab-link-for-sidebar-item-release-map"
+            role="tab"
+            tabindex="0"
+          >
+            <div
+              class="label"
+            >
+              Release Map
             </div>
           </div>
         </div>
@@ -4040,6 +4079,19 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               Overview
             </div>
           </div>
+          <div
+            class="Tab flex gap-2 items-center"
+            data-is-active-test="false"
+            data-testid="tab-link-for-sidebar-item-release-map"
+            role="tab"
+            tabindex="0"
+          >
+            <div
+              class="label"
+            >
+              Release Map
+            </div>
+          </div>
         </div>
         <main
           class="scrollable"
@@ -4770,6 +4822,19 @@ exports[`cluster - sidebar and tab navigation for core > given core registration
               class="label"
             >
               Overview
+            </div>
+          </div>
+          <div
+            class="Tab flex gap-2 items-center"
+            data-is-active-test="false"
+            data-testid="tab-link-for-sidebar-item-release-map"
+            role="tab"
+            tabindex="0"
+          >
+            <div
+              class="label"
+            >
+              Release Map
             </div>
           </div>
         </div>

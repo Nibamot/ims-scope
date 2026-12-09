@@ -454,6 +454,19 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs a
                 Overview
               </div>
             </div>
+            <div
+              class="Tab flex gap-2 items-center"
+              data-is-active-test="false"
+              data-testid="tab-link-for-sidebar-item-release-map"
+              role="tab"
+              tabindex="0"
+            >
+              <div
+                class="label"
+              >
+                Release Map
+              </div>
+            </div>
           </div>
           <main
             class="scrollable"
@@ -1515,6 +1528,19 @@ exports[`download logs options in logs dock tab > opening pod logs > when logs n
                 class="label"
               >
                 Overview
+              </div>
+            </div>
+            <div
+              class="Tab flex gap-2 items-center"
+              data-is-active-test="false"
+              data-testid="tab-link-for-sidebar-item-release-map"
+              role="tab"
+              tabindex="0"
+            >
+              <div
+                class="label"
+              >
+                Release Map
               </div>
             </div>
           </div>

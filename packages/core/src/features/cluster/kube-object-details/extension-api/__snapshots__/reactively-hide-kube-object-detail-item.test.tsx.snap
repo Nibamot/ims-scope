@@ -623,6 +623,19 @@ exports[`reactively hide kube object detail item > renders 1`] = `
                 Overview
               </div>
             </div>
+            <div
+              class="Tab flex gap-2 items-center"
+              data-is-active-test="false"
+              data-testid="tab-link-for-sidebar-item-release-map"
+              role="tab"
+              tabindex="0"
+            >
+              <div
+                class="label"
+              >
+                Release Map
+              </div>
+            </div>
           </div>
           <main
             class="scrollable"
@@ -1491,6 +1504,19 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
                 class="label"
               >
                 Overview
+              </div>
+            </div>
+            <div
+              class="Tab flex gap-2 items-center"
+              data-is-active-test="false"
+              data-testid="tab-link-for-sidebar-item-release-map"
+              role="tab"
+              tabindex="0"
+            >
+              <div
+                class="label"
+              >
+                Release Map
               </div>
             </div>
           </div>

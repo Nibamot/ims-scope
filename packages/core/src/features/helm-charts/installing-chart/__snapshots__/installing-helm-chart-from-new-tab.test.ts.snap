@@ -454,6 +454,19 @@ exports[`installing helm chart from new tab > given tab for installing chart was
                 Overview
               </div>
             </div>
+            <div
+              class="Tab flex gap-2 items-center"
+              data-is-active-test="false"
+              data-testid="tab-link-for-sidebar-item-release-map"
+              role="tab"
+              tabindex="0"
+            >
+              <div
+                class="label"
+              >
+                Release Map
+              </div>
+            </div>
           </div>
           <main
             class="scrollable"
