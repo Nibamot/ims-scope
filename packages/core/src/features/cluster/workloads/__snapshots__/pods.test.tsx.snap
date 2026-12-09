@@ -467,6 +467,19 @@ exports[`workloads / pods > when navigating to workloads / pods view > given a n
                 Pods
               </div>
             </div>
+            <div
+              class="Tab flex gap-2 items-center"
+              data-is-active-test="false"
+              data-testid="tab-link-for-sidebar-item-release-map"
+              role="tab"
+              tabindex="0"
+            >
+              <div
+                class="label"
+              >
+                Release Map
+              </div>
+            </div>
           </div>
           <main
             class=""
@@ -1699,6 +1712,19 @@ exports[`workloads / pods > when navigating to workloads / pods view > given no 
                 Pods
               </div>
             </div>
+            <div
+              class="Tab flex gap-2 items-center"
+              data-is-active-test="false"
+              data-testid="tab-link-for-sidebar-item-release-map"
+              role="tab"
+              tabindex="0"
+            >
+              <div
+                class="label"
+              >
+                Release Map
+              </div>
+            </div>
           </div>
           <main
             class=""
@@ -2778,6 +2804,19 @@ exports[`workloads / pods > when navigating to workloads / pods view > given pod
                 class="label"
               >
                 Pods
+              </div>
+            </div>
+            <div
+              class="Tab flex gap-2 items-center"
+              data-is-active-test="false"
+              data-testid="tab-link-for-sidebar-item-release-map"
+              role="tab"
+              tabindex="0"
+            >
+              <div
+                class="label"
+              >
+                Release Map
               </div>
             </div>
           </div>
