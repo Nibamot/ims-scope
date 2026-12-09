@@ -207,6 +207,31 @@ describe("layoutGraph", () => {
     expect(new Set(positions).size).toBe(positions.length);
   });
 
+  it("puts a custom resource first, before the objects its operator created for it", () => {
+    const database = resource("Database", "orders", {
+      apiVersion: "example.com/v1",
+      status: { currentState: "Running" },
+    });
+    const owner = [{ kind: "Database", name: "orders", uid: "database" }];
+    const created = { createdBy: "Database orders" };
+    const graph = buildResourceGraph([
+      database,
+      resource("StatefulSet", "orders", { ...created, metadata: { name: "orders", ownerReferences: owner } }),
+      resource("Service", "orders", { ...created, metadata: { name: "orders", ownerReferences: owner } }),
+    ]);
+    const layout = layoutGraph(graph);
+    const node = (kind: string) => layout.nodes.find((candidate) => candidate.kind === kind);
+
+    expect(graph.edges).toEqual([
+      { from: id("Database", "orders"), to: id("StatefulSet", "orders") },
+      { from: id("Database", "orders"), to: id("Service", "orders") },
+    ]);
+    expect(node("Database")).toMatchObject({ x: 0, state: "Running" });
+    expect(node("Database")?.createdBy).toBeUndefined();
+    expect(node("StatefulSet")?.createdBy).toBe("Database orders");
+    expect(node("Service")?.x).toBeGreaterThan(0);
+  });
+
   it("is empty without links", () => {
     expect(layoutGraph(buildResourceGraph([resource("ConfigMap", "alone")]))).toMatchObject({
       nodes: [],

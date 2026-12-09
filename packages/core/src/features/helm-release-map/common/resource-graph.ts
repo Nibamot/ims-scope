@@ -17,6 +17,12 @@ export interface MapResource {
   };
   spec?: any;
   status?: any;
+  /**
+   * Set on an object that is not in the release's manifest but owned, directly or not, by one that is,
+   * such as a StatefulSet an operator created for a custom resource of the release: its owner, as
+   * "Kind name".
+   */
+  createdBy?: string;
 }
 
 export type NodeHealth = "ok" | "warning" | "error";
@@ -32,6 +38,8 @@ export interface MapNode {
   health?: NodeHealth;
   /** For a workload, its live pods. */
   pods?: PodSummary[];
+  /** The owner of an object that the release does not contain itself, as "Kind name". */
+  createdBy?: string;
 }
 
 export interface PodSummary {
@@ -163,8 +171,14 @@ function workloadState(resource: MapResource): Pick<MapNode, "state" | "health">
       return { state: "Running", health: "warning" };
     case "CronJob":
       return { state: spec?.suspend ? "Suspended" : spec?.schedule };
-    default:
-      return {};
+    default: {
+      // A custom resource or another kind with a state of its own, such as a PVC's "Bound".
+      const state = [status?.currentState, status?.phase, status?.state].find(
+        (candidate) => typeof candidate === "string" && candidate,
+      );
+
+      return state ? { state } : {};
+    }
   }
 }
 
@@ -229,6 +243,7 @@ export function buildResourceGraph(
       apiVersion: resource.apiVersion,
       name,
       namespace,
+      ...(resource.createdBy ? { createdBy: resource.createdBy } : {}),
       ...(resource.kind === "Pod" && resource.status ? podState(resource) : workloadState(resource)),
     });
   }
@@ -302,7 +317,8 @@ export function buildResourceGraph(
       for (const { kind, name } of podSpecReferences(template.spec)) refer(resource, kind, name);
     }
 
-    // Objects of the release that own one another, such as a Job created by a CronJob of the release.
+    // Objects that own one another, such as the StatefulSets and Services an operator created for a custom
+    // resource of the release, or a Job created by a CronJob of the release.
     for (const owner of resource.metadata.ownerReferences ?? []) {
       if (owner.kind && owner.name)
         addEdge(nodeId(owner.kind, resource.metadata.namespace, owner.name), idOf(resource));
@@ -386,7 +402,8 @@ export function layoutGraph(graph: ResourceGraph, options: LayoutOptions = defau
 
   if (nodes.length === 0) return { nodes: [], edges: [], unlinked, width: 0, height: 0 };
 
-  const rank = (node: MapNode) => columnOfKind[node.kind] ?? 2;
+  // A kind the map knows nothing of is most likely a custom resource, whose operator owns the rest: first.
+  const rank = (node: MapNode) => columnOfKind[node.kind] ?? -1;
   const ranks = [...new Set(nodes.map(rank))].sort((a, b) => a - b);
   const columns: MapNode[][] = ranks.map((r) => nodes.filter((node) => rank(node) === r).sort(byKindThenName));
 

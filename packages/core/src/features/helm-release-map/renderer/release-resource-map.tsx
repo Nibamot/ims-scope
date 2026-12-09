@@ -200,6 +200,13 @@ const MapView = ({ layout, detailsUrl, expanded, onOpen }: MapViewProps) => {
         </div>
       )}
 
+      {[...layout.nodes, ...layout.unlinked].some((node) => node.createdBy) && (
+        <p className={styles.legend} data-testid="helm-release-resource-map-created-legend">
+          A dashed box is not part of the chart: an object of the release created it in the cluster, as an operator does
+          for its custom resources.
+        </p>
+      )}
+
       {layout.unlinked.length > 0 && (
         <>
           <SubTitle title="Not linked to other resources" />
@@ -238,11 +245,13 @@ interface MapNodeBoxProps {
 const MapNodeBox = ({ node, detailsUrl, faded, style, onHover, onOpen }: MapNodeBoxProps) => {
   const url = detailsUrl(node);
   const pods = node.pods ?? [];
-  const label = `${node.kind} ${node.namespace ? `${node.namespace}/` : ""}${node.name}`;
+  const label =
+    `${node.kind} ${node.namespace ? `${node.namespace}/` : ""}${node.name}` +
+    (node.createdBy ? `\nCreated by ${node.createdBy}, not part of the chart` : "");
 
   return (
     <div
-      className={cssNames(styles.node, { [styles.faded]: faded })}
+      className={cssNames(styles.node, { [styles.faded]: faded, [styles.created]: !!node.createdBy })}
       style={style}
       onMouseEnter={() => onHover?.(true)}
       onMouseLeave={() => onHover?.(false)}
@@ -292,6 +301,18 @@ function edgePath(source: PositionedNode, target: PositionedNode) {
   const startY = source.y + nodeHeight / 2;
   const endY = target.y + nodeHeight / 2;
   const bend = Math.max(24, Math.abs(endX - startX) / 2) * (forward ? 1 : -1);
+
+  if (forward && endX - startX > defaultLayoutOptions.columnGap * 1.5) {
+    // It skips a column: down into the gap below the lower of the two rows right after the source, along it,
+    // and up right before the target, rather than through the boxes of the columns it passes.
+    const lane = Math.max(startY, endY) + nodeHeight / 2 + defaultLayoutOptions.rowGap / 2;
+    const turn = defaultLayoutOptions.columnGap / 2;
+
+    return (
+      `M ${startX} ${startY} C ${startX + turn} ${startY}, ${startX} ${lane}, ${startX + turn} ${lane} ` +
+      `L ${endX - turn} ${lane} C ${endX} ${lane}, ${endX - turn} ${endY}, ${endX} ${endY}`
+    );
+  }
 
   if (source.x === target.x) {
     // Neighbours in one column: loop out to the right.
