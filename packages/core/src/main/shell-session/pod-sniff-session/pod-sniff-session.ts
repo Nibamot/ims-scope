@@ -9,21 +9,21 @@ import { CoreV1Api, Watch } from "@kubernetes/client-node";
 import { once } from "es-toolkit";
 import { get } from "es-toolkit/compat";
 import { v4 as uuid } from "uuid";
-import { TerminalChannels } from "../../../common/terminal/channels";
 import { isPodSniffExpired } from "../../../common/terminal/pod-sniff";
 import { ShellOpenError, ShellSession } from "../shell-session";
 import { describeError, fatalWaitingReasons } from "../temp-shell-session/temp-shell-session";
+import { PodSniffCapture } from "./pod-sniff-capture";
 import type { ChildProcess } from "node:child_process";
 
 import type { KubeConfig, V1EphemeralContainer, V1Pod } from "@kubernetes/client-node";
 
 import type { Cluster } from "../../../common/cluster/cluster";
-import type { TerminalMessage } from "../../../common/terminal/channels";
 import type { PodSniffSpec } from "../../../common/terminal/pod-sniff";
 import type { Spawn } from "../../child-process/spawn.injectable";
 import type { LoadProxyKubeconfig } from "../../cluster/load-proxy-kubeconfig.injectable";
 import type { Kubectl } from "../../kubectl/kubectl";
 import type { ShellSessionArgs, ShellSessionDependencies } from "../shell-session";
+import type { RunningPodSniffs } from "./running-pod-sniffs.injectable";
 
 export interface PodSniffSessionArgs extends ShellSessionArgs {
   cluster: Cluster;
@@ -35,6 +35,7 @@ export interface PodSniffSessionDependencies extends ShellSessionDependencies {
   loadProxyKubeconfig: LoadProxyKubeconfig;
   spawn: Spawn;
   platform: NodeJS.Platform;
+  runningPodSniffs: RunningPodSniffs;
 }
 
 const containerStartTimeoutMs = 5 * 60 * 1000;
@@ -60,13 +61,19 @@ const tcpdumpLauncher = `echo $$ > ${pidFile}; exec tcpdump "$@"`;
  */
 export const sniffContainerScript = 'trap "exit 0" HUP TERM; sleep "$1" & wait';
 
-export function buildSniffContainer(name: string, spec: PodSniffSpec): V1EphemeralContainer {
+/**
+ * @param now the time the container is added: it lives until the capture's end
+ * time, not for its whole duration from then on
+ */
+export function buildSniffContainer(name: string, spec: PodSniffSpec, now = Date.now()): V1EphemeralContainer {
+  const lifetimeSeconds = Math.max(1, Math.ceil((spec.expiresAt - now) / 1000));
+
   return {
     name,
     image: spec.image,
     // The container lives exactly as long as the capture may: tcpdump runs in
     // it through exec, and goes when the container does.
-    command: ["sh", "-c", sniffContainerScript, "ims-sniff", String(spec.durationMinutes * 60)],
+    command: ["sh", "-c", sniffContainerScript, "ims-sniff", String(lifetimeSeconds)],
     // tcpdump needs root (and the runtime's default NET_RAW capability) even
     // when the pod's own containers run as another user. No capability is
     // added, so the Pod Security "baseline" level still admits it.
@@ -168,14 +175,6 @@ export class PodSniffSession extends ShellSession {
   }
 
   /**
-   * Writes a line into the tab. The first one also marks the tab as ready,
-   * which clears the startup status lines.
-   */
-  protected print(line: string) {
-    this.send({ type: TerminalChannels.STDOUT, data: `${line.replace(/\r?\n/g, "\r\n")}\r\n` });
-  }
-
-  /**
    * @param searchPath the user's shell PATH: an app started from the Dock or
    * the Start menu has a much shorter one of its own
    */
@@ -208,11 +207,39 @@ export class PodSniffSession extends ShellSession {
 
     assert(kubectl, "A capture session always has a kubectl");
 
+    const { runningPodSniffs, logger } = this.dependencies;
+    const existing = runningPodSniffs.get(this.terminalId);
+
+    // The tab's connection dropped (say, the computer slept) and the renderer
+    // reconnected: show the capture it already has rather than start another.
+    if (existing) {
+      logger.info(`[POD-SNIFF]: reattaching the tab ${this.terminalId} to the capture of ${namespace}/${pod}`);
+      existing.attach(this.websocket);
+      existing.greet();
+
+      return;
+    }
+
     if (isPodSniffExpired(this.spec)) {
       throw new ShellOpenError("capture ended", {
         cause: new Error("This capture has ended. Start a new one from the pod's menu."),
       });
     }
+
+    const capture: PodSniffCapture = new PodSniffCapture({
+      logger,
+      target: `${namespace}/${pod}`,
+      expiresAt: this.spec.expiresAt,
+      forget: () => {
+        if (runningPodSniffs.get(this.terminalId) === capture) {
+          runningPodSniffs.delete(this.terminalId);
+        }
+      },
+      clusterDisconnected: () => this.cluster?.disconnected.get() ?? false,
+    });
+
+    runningPodSniffs.set(this.terminalId, capture);
+    capture.attach(this.websocket);
 
     let wireshark: string;
     let env: Partial<Record<string, string>>;
@@ -231,10 +258,13 @@ export class PodSniffSession extends ShellSession {
       this.status.info(`Waiting for the capture container (image ${this.spec.image}) ...`);
       await this.waitForRunningContainer(proxyKubeconfig);
     } catch (error) {
-      throw new ShellOpenError("failed to start the capture", { cause: new Error(describeError(error)) });
+      const cause = new Error(describeError(error));
+
+      capture.failedToStart(cause.message, this.websocket);
+      throw new ShellOpenError("failed to start the capture", { cause });
     }
 
-    this.startCapture(await kubectl.getPath(), wireshark, env);
+    this.startCapture(capture, await kubectl.getPath(), wireshark, env);
   }
 
   protected async addSniffContainer(coreApi: CoreV1Api) {
@@ -306,29 +336,17 @@ export class PodSniffSession extends ShellSession {
     });
   }
 
-  protected startCapture(kubectlPath: string, wiresharkPath: string, env: Partial<Record<string, string>>) {
+  protected startCapture(
+    capture: PodSniffCapture,
+    kubectlPath: string,
+    wiresharkPath: string,
+    env: Partial<Record<string, string>>,
+  ) {
     const { spawn, logger } = this.dependencies;
     const { namespace, pod } = this.spec;
     const execArgs = ["exec", "-n", namespace, pod, "-c", this.containerName, "--"];
-
-    this.print(
-      `Capturing the traffic of pod ${namespace}/${pod}` +
-        `${this.spec.filter ? ` matching "${this.spec.filter}"` : ""} on interface ${this.spec.interface}` +
-        ` for up to ${this.spec.durationMinutes} minutes.`,
-    );
-    this.print("The packets open in Wireshark. Close this tab or press Ctrl+C to stop.");
-    this.print("");
-
-    const viewer: ChildProcess = spawn(wiresharkPath, buildWiresharkArgs(this.spec), {
-      stdio: ["pipe", "ignore", "ignore"],
-    });
-    const capture: ChildProcess = spawn(
-      kubectlPath,
-      [...execArgs, "sh", "-c", tcpdumpLauncher, "ims-scope-sniff", ...buildTcpdumpArgs(this.spec)],
-      { env, stdio: ["ignore", "pipe", "pipe"] },
-    );
-
     let stopping = false;
+    let tcpdump: ChildProcess | undefined;
 
     // Ends tcpdump inside the pod now, rather than when it next writes a
     // packet into the closed stream. Best effort: the container's own time
@@ -344,73 +362,80 @@ export class PodSniffSession extends ShellSession {
       stopping = true;
       logger.info(`[POD-SNIFF]: stopping the capture of ${namespace}/${pod}: ${reason}`);
 
-      if (capture.exitCode === null) {
-        capture.kill();
+      if (tcpdump?.exitCode === null) {
+        tcpdump.kill();
         stopRemote();
       }
     });
 
+    // The tab was closed while the container started.
+    if (!capture.start(stop)) {
+      return;
+    }
+
+    const print = (line: string) => capture.print(line);
+
+    print(
+      `Capturing the traffic of pod ${namespace}/${pod}` +
+        `${this.spec.filter ? ` matching "${this.spec.filter}"` : ""} on interface ${this.spec.interface}` +
+        ` for up to ${this.spec.durationMinutes} minutes.`,
+    );
+    print("The packets open in Wireshark. Close this tab or press Ctrl+C to stop.");
+    print("");
+
+    const viewer: ChildProcess = spawn(wiresharkPath, buildWiresharkArgs(this.spec), {
+      stdio: ["pipe", "ignore", "ignore"],
+    });
+    const child: ChildProcess = spawn(
+      kubectlPath,
+      [...execArgs, "sh", "-c", tcpdumpLauncher, "ims-scope-sniff", ...buildTcpdumpArgs(this.spec)],
+      { env, stdio: ["ignore", "pipe", "pipe"] },
+    );
+
+    tcpdump = child;
+
     // Wireshark keeps the packets it got: only its input ends.
     viewer.stdin?.on("error", () => {});
-    capture.stdout?.pipe(viewer.stdin!);
+    child.stdout?.pipe(viewer.stdin!);
 
-    capture.stderr?.on("data", (chunk: Buffer) => {
+    child.stderr?.on("data", (chunk: Buffer) => {
       for (const line of chunk.toString().split(/\r?\n/)) {
         if (line.trim()) {
-          this.print(line);
+          print(line);
         }
       }
     });
 
-    capture.on("error", (error) => {
-      this.print(`Failed to run kubectl: ${error.message}`);
+    child.on("error", (error) => {
+      print(`Failed to run kubectl: ${error.message}`);
       viewer.stdin?.end();
+      capture.finish(`Failed to run kubectl: ${error.message}`);
     });
 
     viewer.on("error", (error) => {
-      this.print(`Failed to start Wireshark: ${error.message}`);
+      print(`Failed to start Wireshark: ${error.message}`);
       stop("Wireshark failed to start");
     });
 
-    capture.on("exit", (code, signal) => {
+    child.on("exit", (code, signal) => {
       viewer.stdin?.end();
 
-      if (!this.websocketClosed) {
-        this.print("");
-        this.print(
-          stopping
-            ? "Capture stopped. Wireshark keeps the packets captured so far."
-            : `Capture ended (${signal ?? `exit code ${code}`}). Wireshark keeps the packets captured.`,
-        );
-      }
+      const line = stopping
+        ? "Capture stopped. Wireshark keeps the packets captured so far."
+        : `Capture ended (${signal ?? `exit code ${code}`}). Wireshark keeps the packets captured.`;
+
+      print("");
+      print(line);
+      capture.finish(line);
     });
 
     viewer.on("exit", () => {
-      if (capture.exitCode === null && !stopping) {
-        this.print("Wireshark was closed.");
+      if (child.exitCode === null && !stopping) {
+        print("Wireshark was closed.");
         stop("Wireshark was closed");
       }
     });
 
-    this.websocket.on("message", (raw: unknown) => {
-      try {
-        const message: TerminalMessage = JSON.parse(String(raw));
-
-        if (message.type === TerminalChannels.STDIN && message.data.includes("\x03")) {
-          stop("Ctrl+C in the tab");
-        }
-      } catch {
-        // not a terminal message: ignore
-      }
-    });
-
-    this.websocket.once("close", () => {
-      this.websocketClosed = true;
-      stop("the tab was closed");
-    });
-
     this.dependencies.emitAppEvent({ name: this.ShellType, action: "open" });
   }
-
-  protected websocketClosed = false;
 }

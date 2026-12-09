@@ -7,12 +7,18 @@
  */
 
 import openPodSniffSessionInjectable from "./open.injectable";
+import runningPodSniffsInjectable from "./running-pod-sniffs.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     di.register(openPodSniffSessionInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(runningPodSniffsInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

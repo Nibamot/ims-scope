@@ -24,6 +24,7 @@ import { kubectlStatusOptionsFor, terminalStatusReporterFor } from "../send-term
 import shellSessionEnvsInjectable from "../shell-envs.injectable";
 import spawnPtyInjectable from "../spawn-pty.injectable";
 import { PodSniffSession } from "./pod-sniff-session";
+import runningPodSniffsInjectable from "./running-pod-sniffs.injectable";
 
 import type WebSocket from "ws";
 
@@ -64,6 +65,7 @@ const openPodSniffSessionInjectable = getInjectable({
       stat: di.inject(statInjectable),
       spawn: di.inject(spawnInjectable),
       platform: process.platform,
+      runningPodSniffs: di.inject(runningPodSniffsInjectable),
     };
 
     return async (args) => {
