@@ -44,11 +44,16 @@ describe("Wireshark", () => {
 });
 
 describe("capture container", () => {
-  const container = buildSniffContainer("ims-sniff-abc12345", spec);
+  const container = buildSniffContainer("ims-sniff-abc12345", spec, spec.expiresAt - 15 * 60 * 1000);
 
   it("lives exactly as long as the capture may, in a shell that Stop can end", () => {
     expect(container.command).toEqual(["sh", "-c", sniffContainerScript, "ims-sniff", String(15 * 60)]);
     expect(sniffContainerScript).toContain('trap "exit 0" HUP');
+  });
+
+  it("lives until the capture's end time when added later, not for its whole duration again", () => {
+    expect(buildSniffContainer("x", spec, spec.expiresAt - 90_500).command?.at(-1)).toBe("91");
+    expect(buildSniffContainer("x", spec, spec.expiresAt + 5_000).command?.at(-1)).toBe("1");
   });
 
   it("runs as root without adding any capability", () => {
