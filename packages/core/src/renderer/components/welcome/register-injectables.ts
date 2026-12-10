@@ -7,7 +7,6 @@
  */
 
 import defaultWelcomeRouteComponentInjectable from "./default-welcome-route-component.injectable";
-import newVersionNotificationInjectable from "./new-version-notification.injectable";
 import { registerInjectables as registerWelcomeMenuItemsInjectables } from "./welcome-menu-items/register-injectables";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -15,11 +14,6 @@ import type { DiContainerForInjection } from "@ogre-tools/injectable";
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     di.register(defaultWelcomeRouteComponentInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    di.register(newVersionNotificationInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

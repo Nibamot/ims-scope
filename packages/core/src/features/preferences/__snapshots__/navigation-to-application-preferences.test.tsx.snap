@@ -451,6 +451,34 @@ exports[`preferences - navigation to application preferences > given in preferen
                 class="HorizontalLine size-xl"
               />
               <div
+                data-preference-item-test="updates"
+              >
+                <section
+                  id="updates"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Updates
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Check for updates automatically
+                    <input
+                      checked=""
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
                 data-preference-item-test="sidebar-menu"
               >
                 <section
@@ -1241,6 +1269,34 @@ exports[`preferences - navigation to application preferences > given in preferen
                     data-testid="switch"
                   >
                     Show tray icon in the menu bar
+                    <input
+                      checked=""
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
+                data-preference-item-test="updates"
+              >
+                <section
+                  id="updates"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Updates
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Check for updates automatically
                     <input
                       checked=""
                       role="switch"
@@ -2667,6 +2723,34 @@ exports[`preferences - navigation to application preferences > given in some chi
                 class="HorizontalLine size-xl"
               />
               <div
+                data-preference-item-test="updates"
+              >
+                <section
+                  id="updates"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Updates
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Check for updates automatically
+                    <input
+                      checked=""
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
                 data-preference-item-test="sidebar-menu"
               >
                 <section
@@ -3500,6 +3584,34 @@ exports[`preferences - navigation to application preferences > given in some chi
                       data-testid="switch"
                     >
                       Show tray icon in the menu bar
+                      <input
+                        checked=""
+                        role="switch"
+                        type="checkbox"
+                      />
+                    </label>
+                  </section>
+                </div>
+                <div
+                  class="HorizontalLine size-xl"
+                />
+                <div
+                  data-preference-item-test="updates"
+                >
+                  <section
+                    id="updates"
+                  >
+                    <div
+                      class="SubTitle"
+                    >
+                      Updates
+                       
+                    </div>
+                    <label
+                      class="Switch"
+                      data-testid="switch"
+                    >
+                      Check for updates automatically
                       <input
                         checked=""
                         role="switch"

@@ -463,6 +463,34 @@ exports[`preferences - closing-preferences > given accessing preferences directl
                 class="HorizontalLine size-xl"
               />
               <div
+                data-preference-item-test="updates"
+              >
+                <section
+                  id="updates"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Updates
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Check for updates automatically
+                    <input
+                      checked=""
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
                 data-preference-item-test="sidebar-menu"
               >
                 <section
@@ -2610,6 +2638,34 @@ exports[`preferences - closing-preferences > given already in a page and then na
                     data-testid="switch"
                   >
                     Show tray icon in the menu bar
+                    <input
+                      checked=""
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                </section>
+              </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
+                data-preference-item-test="updates"
+              >
+                <section
+                  id="updates"
+                >
+                  <div
+                    class="SubTitle"
+                  >
+                    Updates
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Check for updates automatically
                     <input
                       checked=""
                       role="switch"

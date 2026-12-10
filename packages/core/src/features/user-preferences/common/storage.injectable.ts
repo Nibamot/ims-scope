@@ -65,6 +65,8 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
         state.kubectlBinariesPath = descriptors.kubectlBinariesPath.fromStore(preferences.kubectlBinariesPath);
         state.localeTimezone = descriptors.localeTimezone.fromStore(preferences.localeTimezone);
         state.openAtLogin = descriptors.openAtLogin.fromStore(preferences.openAtLogin);
+        state.checkForUpdates = descriptors.checkForUpdates.fromStore(preferences.checkForUpdates);
+        state.skippedUpdateVersion = descriptors.skippedUpdateVersion.fromStore(preferences.skippedUpdateVersion);
         state.showTrayIcon = descriptors.showTrayIcon.fromStore(preferences.showTrayIcon);
         state.hotbarAutoHide = descriptors.hotbarAutoHide.fromStore(preferences.hotbarAutoHide);
         state.hotbarCycleGroups = descriptors.hotbarCycleGroups.fromStore(preferences.hotbarCycleGroups);
@@ -105,6 +107,8 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
             kubectlBinariesPath: descriptors.kubectlBinariesPath.toStore(state.kubectlBinariesPath),
             localeTimezone: descriptors.localeTimezone.toStore(state.localeTimezone),
             openAtLogin: descriptors.openAtLogin.toStore(state.openAtLogin),
+            checkForUpdates: descriptors.checkForUpdates.toStore(state.checkForUpdates),
+            skippedUpdateVersion: descriptors.skippedUpdateVersion.toStore(state.skippedUpdateVersion),
             showTrayIcon: descriptors.showTrayIcon.toStore(state.showTrayIcon),
             hotbarAutoHide: descriptors.hotbarAutoHide.toStore(state.hotbarAutoHide),
             hotbarCycleGroups: descriptors.hotbarCycleGroups.toStore(state.hotbarCycleGroups),
