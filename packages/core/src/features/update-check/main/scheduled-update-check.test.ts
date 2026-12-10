@@ -7,12 +7,13 @@ import { checkForUpdate } from "../common/check-for-update";
 import { releasePageUrl } from "../common/release";
 import { runScheduledUpdateCheck } from "./scheduled-update-check";
 
+import type { UpdateAvailable } from "../common/channels";
 import type { LatestRelease } from "../common/release";
 
 describe("runScheduledUpdateCheck", () => {
   let requestLatestRelease: ReturnType<typeof vi.fn<() => Promise<LatestRelease>>>;
-  let notifyUpdateAvailable: ReturnType<typeof vi.fn>;
-  let warn: ReturnType<typeof vi.fn>;
+  let notifyUpdateAvailable: ReturnType<typeof vi.fn<(update: UpdateAvailable) => void>>;
+  let warn: ReturnType<typeof vi.fn<(message: string) => void>>;
   let enabled: boolean;
   let skippedVersion: string | undefined;
 
