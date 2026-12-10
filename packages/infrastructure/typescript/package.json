@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/typescript",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "description": "Typescript configuration for IMS-Scope packages.",
   "homepage": "https://github.com/Nibamot/ims-scope",
