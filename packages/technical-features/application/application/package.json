@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/application",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "description": "Package for creating IMS-Scope applications",
   "homepage": "https://github.com/Nibamot/ims-scope",
