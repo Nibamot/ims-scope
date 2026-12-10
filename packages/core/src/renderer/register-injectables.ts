@@ -15,7 +15,6 @@ import { registerInjectables as registerCertificateInjectables } from "./certifi
 import { registerInjectables as registerClusterInjectables } from "./cluster/register-injectables";
 import { registerInjectables as registerClusterEnumerationInjectables } from "./cluster-enumeration/register-injectables";
 import { registerInjectables as registerClusterFrameContextInjectables } from "./cluster-frame-context/register-injectables";
-import { registerInjectables as registerCommonInjectables } from "./common/register-injectables";
 import { registerInjectables as registerComponentsInjectables } from "./components/register-injectables";
 import { registerInjectables as registerExtensionLoaderInjectables } from "./extension-loader/register-injectables";
 import { registerInjectables as registerFetchInjectables } from "./fetch/register-injectables";
@@ -90,11 +89,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerClusterFrameContextInjectables(di);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    registerCommonInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

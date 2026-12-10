@@ -125,6 +125,14 @@ const userPreferenceDescriptorsInjectable = getInjectable({
         fromStore: (val) => val ?? false,
         toStore: (val) => (!val ? undefined : val),
       }),
+      checkForUpdates: getPreferenceDescriptor<boolean>({
+        fromStore: (val) => val ?? true,
+        toStore: (val) => (val ? undefined : val),
+      }),
+      skippedUpdateVersion: getPreferenceDescriptor<string | undefined>({
+        fromStore: (val) => val,
+        toStore: (val) => val || undefined,
+      }),
       showTrayIcon: getPreferenceDescriptor<boolean>({
         fromStore: (val) => val ?? true,
         toStore: (val) => (val ? undefined : val),

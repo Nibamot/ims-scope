@@ -43,7 +43,6 @@ import { registerInjectables as registerThemeInjectables } from "./theme/registe
 import { registerInjectables as registerTrayInjectables } from "./tray/register-injectables";
 import { registerInjectables as registerUtilsInjectables } from "./utils/register-injectables";
 import { registerInjectables as registerVarsInjectables } from "./vars/register-injectables";
-import { registerInjectables as registerVersionsInjectables } from "./versions/register-injectables";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -230,11 +229,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerVarsInjectables(di);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    registerVersionsInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

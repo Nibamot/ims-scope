@@ -45,6 +45,7 @@ import { registerInjectables as registerFeaturesFeaturesTerminalRendererInjectab
 import { registerInjectables as registerFeaturesFeaturesThemeFilesRendererInjectables } from "./features/theme/files/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesThemeSystemTypeRendererInjectables } from "./features/theme/system-type/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesTopBarExtensionApiRendererInjectables } from "./features/top-bar/extension-api/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesUpdateCheckRendererInjectables } from "./features/update-check/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesUserPreferencesInjectables } from "./features/user-preferences/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesUserPreferencesRendererInjectables } from "./features/user-preferences/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesVarsBuildVersionRendererInjectables } from "./features/vars/build-version/renderer/register-injectables";
@@ -96,6 +97,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesThemeFilesRendererInjectables(di);
   registerFeaturesFeaturesThemeSystemTypeRendererInjectables(di);
   registerFeaturesFeaturesTopBarExtensionApiRendererInjectables(di);
+  registerFeaturesFeaturesUpdateCheckRendererInjectables(di);
   registerFeaturesFeaturesUserPreferencesRendererInjectables(di);
   registerFeaturesFeaturesUserPreferencesInjectables(di);
   registerFeaturesFeaturesVarsInjectables(di);

@@ -6,13 +6,19 @@
  * This replaces the webpack-based auto-registration system.
  */
 
-import getLatestVersionViaChannelInjectable from "./get-latest-version-via-channel.injectable";
+import updateAvailableListenerInjectable from "./update-available-listener.injectable";
+import updatesPreferenceBlockInjectable from "./updates-preference-block.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
-    di.register(getLatestVersionViaChannelInjectable);
+    di.register(updateAvailableListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(updatesPreferenceBlockInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

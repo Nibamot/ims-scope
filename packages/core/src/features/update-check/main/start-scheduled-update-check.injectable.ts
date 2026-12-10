@@ -1,0 +1,56 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+import { loggerInjectionToken } from "@nibamot/logger";
+import { sendMessageToChannelInjectionToken } from "@nibamot/messaging";
+import { getInjectable } from "@ogre-tools/injectable";
+import { afterRootFrameIsReadyInjectionToken } from "../../../main/start-main-application/runnable-tokens/phases";
+import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
+import { updateAvailableChannel } from "../common/channels";
+import checkForUpdateInjectable from "./check-for-update.injectable";
+import repeatUpdateCheckInjectable from "./repeat-update-check.injectable";
+import { runScheduledUpdateCheck, updateCheckIntervalMs } from "./scheduled-update-check";
+
+/**
+ * Checks once the main window has rendered, then every 24 hours. Nothing here is
+ * awaited, so the check never holds up start-up.
+ */
+const startScheduledUpdateCheckInjectable = getInjectable({
+  id: "start-scheduled-update-check",
+  instantiate: (di) => {
+    let started = false;
+
+    return {
+      run: () => {
+        // The root frame reports that it is ready again after a reload.
+        if (started) {
+          return;
+        }
+
+        started = true;
+
+        const userPreferencesState = di.inject(userPreferencesStateInjectable);
+        const checkForUpdate = di.inject(checkForUpdateInjectable);
+        const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
+        const logger = di.inject(loggerInjectionToken);
+        const repeatUpdateCheck = di.inject(repeatUpdateCheckInjectable);
+
+        const check = () =>
+          runScheduledUpdateCheck({
+            isEnabled: () => userPreferencesState.checkForUpdates,
+            checkForUpdate,
+            notifyUpdateAvailable: (update) => sendMessageToChannel(updateAvailableChannel, update),
+            warn: (message) => logger.warn(message),
+          }).catch((error) => logger.warn(`[UPDATE-CHECK]: the check failed unexpectedly: ${String(error)}`));
+
+        void check();
+        repeatUpdateCheck(() => void check(), updateCheckIntervalMs);
+      },
+    };
+  },
+  injectionToken: afterRootFrameIsReadyInjectionToken,
+});
+
+export default startScheduledUpdateCheckInjectable;
