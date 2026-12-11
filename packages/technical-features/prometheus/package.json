@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/prometheus",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "private": true,
   "description": "Prometheus support for IMS-Scope",
   "homepage": "https://github.com/Nibamot/ims-scope",
