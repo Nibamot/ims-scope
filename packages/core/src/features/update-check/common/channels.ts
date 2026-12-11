@@ -5,10 +5,14 @@
 
 import type { MessageChannel } from "@nibamot/messaging";
 
+import type { PackageManagerUpgrade } from "./package-manager-upgrade";
+
 export interface UpdateAvailable {
   version: string;
   currentVersion: string;
   url: string;
+  /** Set when a package manager owns the install and should do the update. */
+  upgrade?: PackageManagerUpgrade;
 }
 
 export const updateAvailableChannel: MessageChannel<UpdateAvailable> = {

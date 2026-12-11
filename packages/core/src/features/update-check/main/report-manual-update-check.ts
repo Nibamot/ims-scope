@@ -4,6 +4,7 @@
  */
 
 import type { UpdateCheckResult } from "../common/check-for-update";
+import type { PackageManagerUpgrade } from "../common/package-manager-upgrade";
 
 export interface UpdateMessageBox {
   type: "info" | "error";
@@ -20,9 +21,13 @@ export interface ReportManualUpdateCheckDependencies {
   showMessageBox: (box: UpdateMessageBox) => Promise<{ response: number }>;
   openLinkInBrowser: (url: string) => Promise<void>;
   skipVersion: (version: string) => void;
+  /** Set when a package manager owns the install and should do the update. */
+  upgrade: PackageManagerUpgrade | undefined;
+  writeToClipboard: (text: string) => void;
 }
 
-const updateButtons = ["Download", "Release notes", "Skip this version", "Close"] as const;
+const downloadButtons = ["Download", "Release notes", "Skip this version", "Close"] as const;
+const packageManagerButtons = ["Copy command", "Release notes", "Skip this version", "Close"] as const;
 
 /**
  * Shows the outcome of a check the user asked for. Unlike the automatic check it
@@ -31,7 +36,14 @@ const updateButtons = ["Download", "Release notes", "Skip this version", "Close"
  */
 export const reportManualUpdateCheck = async (
   result: UpdateCheckResult,
-  { productName, showMessageBox, openLinkInBrowser, skipVersion }: ReportManualUpdateCheckDependencies,
+  {
+    productName,
+    showMessageBox,
+    openLinkInBrowser,
+    skipVersion,
+    upgrade,
+    writeToClipboard,
+  }: ReportManualUpdateCheckDependencies,
 ): Promise<void> => {
   const title = "Check for Updates";
 
@@ -64,20 +76,27 @@ export const reportManualUpdateCheck = async (
   }
 
   const { release, currentVersion } = result;
+  const buttons: readonly string[] = upgrade ? packageManagerButtons : downloadButtons;
+  const skippedNote = "You chose to skip this version, so it is not offered automatically.";
+  const howToUpdate = upgrade
+    ? `You installed ${productName} with ${upgrade.packageManager}. Update it by running this in a terminal:\n\n${upgrade.command}`
+    : "Download it from the release page and install it as you did this version.";
   const { response } = await showMessageBox({
     type: "info",
     title,
     message: `${productName} ${release.version} is available (you have ${currentVersion})`,
-    detail:
-      result.status === "skipped"
-        ? "You chose to skip this version, so it is not offered automatically."
-        : "Download it from the release page and install it as you did this version.",
-    buttons: [...updateButtons],
+    detail: result.status === "skipped" ? `${skippedNote}\n\n${howToUpdate}` : howToUpdate,
+    buttons: [...buttons],
     defaultId: 0,
-    cancelId: updateButtons.indexOf("Close"),
+    cancelId: buttons.indexOf("Close"),
   });
 
-  switch (updateButtons[response]) {
+  switch (buttons[response]) {
+    case "Copy command":
+      if (upgrade) {
+        writeToClipboard(upgrade.command);
+      }
+      break;
     case "Download":
     case "Release notes":
       await openLinkInBrowser(release.url);

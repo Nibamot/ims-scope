@@ -13,7 +13,9 @@ import electronDialogInjectable from "../../../main/electron-app/features/electr
 import applicationMenuItemInjectionToken from "../../application-menu/main/menu-items/application-menu-item-injection-token";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import checkForUpdateInjectable from "./check-for-update.injectable";
+import packageManagerUpgradeInjectable from "./package-manager-upgrade.injectable";
 import { reportManualUpdateCheck } from "./report-manual-update-check";
+import writeToClipboardInjectable from "./write-to-clipboard.injectable";
 
 const checkForUpdatesMenuItemInjectable = getInjectable({
   id: "check-for-updates-menu-item",
@@ -35,9 +37,10 @@ const checkForUpdatesMenuItemInjectable = getInjectable({
         const checkForUpdate = di.inject(checkForUpdateInjectable);
         const dialog = di.inject(electronDialogInjectable);
         const userPreferencesState = di.inject(userPreferencesStateInjectable);
+        const getPackageManagerUpgrade = di.inject(packageManagerUpgradeInjectable);
 
-        void checkForUpdate()
-          .then((result) =>
+        void Promise.all([checkForUpdate(), getPackageManagerUpgrade()])
+          .then(([result, upgrade]) =>
             reportManualUpdateCheck(result, {
               productName: di.inject(productNameInjectable),
               showMessageBox: (box) => dialog.showMessageBox(box),
@@ -46,6 +49,8 @@ const checkForUpdatesMenuItemInjectable = getInjectable({
                 runInAction(() => {
                   userPreferencesState.skippedUpdateVersion = version;
                 }),
+              upgrade,
+              writeToClipboard: di.inject(writeToClipboardInjectable),
             }),
           )
           .catch((error) => logger.error(`[UPDATE-CHECK]: the manual check failed: ${String(error)}`));

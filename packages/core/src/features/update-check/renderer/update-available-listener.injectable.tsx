@@ -15,7 +15,7 @@ import { updateAvailableChannel } from "../common/channels";
 import { UpdateAvailableNotification } from "./update-available-notification";
 
 const updateAvailableListenerInjectable = getMessageChannelListenerInjectable({
-  id: "show-notification",
+  id: "show-update-available-notification",
   channel: updateAvailableChannel,
   getHandler: (di) => {
     const currentlyInClusterFrame = di.inject(currentlyInClusterFrameInjectable);
@@ -44,6 +44,11 @@ const updateAvailableListenerInjectable = getMessageChannelListenerInjectable({
             remove();
             void openReleasePage();
           }}
+          onCopyCommand={(command) =>
+            navigator.clipboard
+              .writeText(command)
+              .catch((error) => logger.warn(`[UPDATE-CHECK]: could not copy the update command: ${String(error)}`))
+          }
           onReleaseNotes={() => void openReleasePage()}
           onSkip={() => {
             runInAction(() => {

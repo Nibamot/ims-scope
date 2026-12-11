@@ -3,6 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import { aptUpgrade } from "../common/package-manager-upgrade";
 import { releasePageUrl } from "../common/release";
 import { reportManualUpdateCheck } from "./report-manual-update-check";
 
@@ -15,6 +16,7 @@ describe("reportManualUpdateCheck", () => {
   let showMessageBox: ReturnType<typeof vi.fn<(box: UpdateMessageBox) => Promise<{ response: number }>>>;
   let openLinkInBrowser: ReturnType<typeof vi.fn<(url: string) => Promise<void>>>;
   let skipVersion: ReturnType<typeof vi.fn<(version: string) => void>>;
+  let writeToClipboard: ReturnType<typeof vi.fn<(text: string) => void>>;
   let dependencies: ReportManualUpdateCheckDependencies;
 
   const clickButton = (label: string) =>
@@ -24,7 +26,15 @@ describe("reportManualUpdateCheck", () => {
     showMessageBox = vi.fn(async () => ({ response: 0 }));
     openLinkInBrowser = vi.fn(async () => {});
     skipVersion = vi.fn();
-    dependencies = { productName: "IMS-Scope", showMessageBox, openLinkInBrowser, skipVersion };
+    writeToClipboard = vi.fn();
+    dependencies = {
+      productName: "IMS-Scope",
+      showMessageBox,
+      openLinkInBrowser,
+      skipVersion,
+      upgrade: undefined,
+      writeToClipboard,
+    };
   });
 
   it("reports that the app is up to date", async () => {
@@ -90,6 +100,53 @@ describe("reportManualUpdateCheck", () => {
 
       expect(skipVersion).not.toHaveBeenCalled();
       expect(openLinkInBrowser).not.toHaveBeenCalled();
+    });
+  });
+  describe("given a package manager owns the install", () => {
+    beforeEach(() => {
+      dependencies.upgrade = aptUpgrade;
+    });
+
+    it("offers to copy the command instead of a download", async () => {
+      await reportManualUpdateCheck({ status: "update-available", currentVersion: "2.5.0", release }, dependencies);
+
+      expect(showMessageBox).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail:
+            "You installed IMS-Scope with APT. Update it by running this in a terminal:\n\n" +
+            "sudo apt update && sudo apt install --only-upgrade ims-scope",
+          buttons: ["Copy command", "Release notes", "Skip this version", "Close"],
+          cancelId: 3,
+        }),
+      );
+    });
+
+    it("still says that the version was skipped", async () => {
+      await reportManualUpdateCheck({ status: "skipped", currentVersion: "2.5.0", release }, dependencies);
+
+      expect(showMessageBox).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: expect.stringMatching(/^You chose to skip this version.*\n\nYou installed IMS-Scope with APT/s),
+        }),
+      );
+    });
+
+    it("Copy command puts the command in the clipboard", async () => {
+      clickButton("Copy command");
+
+      await reportManualUpdateCheck({ status: "update-available", currentVersion: "2.5.0", release }, dependencies);
+
+      expect(writeToClipboard).toHaveBeenCalledWith("sudo apt update && sudo apt install --only-upgrade ims-scope");
+      expect(openLinkInBrowser).not.toHaveBeenCalled();
+    });
+
+    it("Release notes opens the release page", async () => {
+      clickButton("Release notes");
+
+      await reportManualUpdateCheck({ status: "update-available", currentVersion: "2.5.0", release }, dependencies);
+
+      expect(openLinkInBrowser).toHaveBeenCalledWith("https://github.com/Nibamot/ims-scope/releases/tag/v2.6.0");
+      expect(writeToClipboard).not.toHaveBeenCalled();
     });
   });
 });

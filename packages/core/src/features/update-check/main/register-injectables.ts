@@ -8,9 +8,11 @@
 
 import checkForUpdateInjectable from "./check-for-update.injectable";
 import checkForUpdatesMenuItemInjectable from "./check-for-updates-menu-item.injectable";
+import packageManagerUpgradeInjectable from "./package-manager-upgrade.injectable";
 import repeatUpdateCheckInjectable from "./repeat-update-check.injectable";
 import startScheduledUpdateCheckInjectable from "./start-scheduled-update-check.injectable";
 import updateCheckFetchInjectable from "./update-check-fetch.injectable";
+import writeToClipboardInjectable from "./write-to-clipboard.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -26,6 +28,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(packageManagerUpgradeInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(repeatUpdateCheckInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
@@ -37,6 +44,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(updateCheckFetchInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(writeToClipboardInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
