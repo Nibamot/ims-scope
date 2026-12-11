@@ -4,16 +4,19 @@
  */
 
 import { checkForUpdate } from "../common/check-for-update";
+import { homebrewUpgrade } from "../common/package-manager-upgrade";
 import { releasePageUrl } from "../common/release";
-import { runScheduledUpdateCheck } from "./scheduled-update-check";
+import { runScheduledUpdateCheck, shouldCheckAfterPreferenceChange } from "./scheduled-update-check";
 
 import type { UpdateAvailable } from "../common/channels";
+import type { PackageManagerUpgrade } from "../common/package-manager-upgrade";
 import type { LatestRelease } from "../common/release";
 
 describe("runScheduledUpdateCheck", () => {
   let requestLatestRelease: ReturnType<typeof vi.fn<() => Promise<LatestRelease>>>;
   let notifyUpdateAvailable: ReturnType<typeof vi.fn<(update: UpdateAvailable) => void>>;
   let warn: ReturnType<typeof vi.fn<(message: string) => void>>;
+  let getPackageManagerUpgrade: ReturnType<typeof vi.fn<() => Promise<PackageManagerUpgrade | undefined>>>;
   let enabled: boolean;
   let skippedVersion: string | undefined;
 
@@ -21,6 +24,7 @@ describe("runScheduledUpdateCheck", () => {
     runScheduledUpdateCheck({
       isEnabled: () => enabled,
       checkForUpdate: () => checkForUpdate({ currentVersion: "2.5.0", requestLatestRelease, skippedVersion }),
+      getPackageManagerUpgrade,
       notifyUpdateAvailable,
       warn,
     });
@@ -29,6 +33,7 @@ describe("runScheduledUpdateCheck", () => {
     requestLatestRelease = vi.fn(async () => ({ version: "2.6.0", url: releasePageUrl("2.6.0") }));
     notifyUpdateAvailable = vi.fn();
     warn = vi.fn();
+    getPackageManagerUpgrade = vi.fn(async () => undefined);
     enabled = true;
     skippedVersion = undefined;
   });
@@ -43,6 +48,25 @@ describe("runScheduledUpdateCheck", () => {
       url: "https://github.com/Nibamot/ims-scope/releases/tag/v2.6.0",
     });
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("tells how to update with the package manager that owns the install", async () => {
+    getPackageManagerUpgrade.mockResolvedValue(homebrewUpgrade);
+
+    await run();
+
+    expect(notifyUpdateAvailable).toHaveBeenCalledWith({
+      version: "2.6.0",
+      currentVersion: "2.5.0",
+      url: "https://github.com/Nibamot/ims-scope/releases/tag/v2.6.0",
+      upgrade: { packageManager: "Homebrew", command: "brew upgrade --cask nibamot/ims-scope/ims-scope" },
+    });
+  });
+
+  it("leaves the package manager out of the message when there is none", async () => {
+    await run();
+
+    expect(notifyUpdateAvailable.mock.calls[0][0]).not.toHaveProperty("upgrade");
   });
 
   it("says nothing when up to date", async () => {
@@ -82,5 +106,24 @@ describe("runScheduledUpdateCheck", () => {
 
     expect(notifyUpdateAvailable).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(`[UPDATE-CHECK]: could not check for a newer release: ${error}`);
+  });
+});
+
+describe("shouldCheckAfterPreferenceChange", () => {
+  it.each([
+    { previous: { enabled: false, skippedVersion: undefined }, current: { enabled: true, skippedVersion: undefined } },
+    { previous: { enabled: false, skippedVersion: "2.6.0" }, current: { enabled: true, skippedVersion: "2.6.0" } },
+    { previous: { enabled: true, skippedVersion: "2.6.0" }, current: { enabled: true, skippedVersion: undefined } },
+  ])("checks when going from $previous to $current", ({ previous, current }) => {
+    expect(shouldCheckAfterPreferenceChange(current, previous)).toBe(true);
+  });
+
+  it.each([
+    { previous: { enabled: true, skippedVersion: undefined }, current: { enabled: false, skippedVersion: undefined } },
+    { previous: { enabled: true, skippedVersion: "2.6.0" }, current: { enabled: false, skippedVersion: undefined } },
+    { previous: { enabled: true, skippedVersion: undefined }, current: { enabled: true, skippedVersion: "2.6.0" } },
+    { previous: { enabled: true, skippedVersion: "2.6.0" }, current: { enabled: true, skippedVersion: "2.6.1" } },
+  ])("does not check when going from $previous to $current", ({ previous, current }) => {
+    expect(shouldCheckAfterPreferenceChange(current, previous)).toBe(false);
   });
 });
