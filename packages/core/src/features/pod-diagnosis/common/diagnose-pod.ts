@@ -38,8 +38,11 @@ export interface Finding {
   summary: string;
   details: string[];
   events: DiagnosisEvent[];
-  /** The container's previous instance terminated, so its logs can be read with `previous: true`. */
-  hasPreviousLogs?: boolean;
+  /**
+   * Which instance of the container wrote the logs of the failure: the previous one, or the
+   * current one while it sits terminated between restarts.
+   */
+  crashLogs?: "previous" | "current";
 }
 
 /** The fields of a KubeEvent the rules read, so tests can pass plain objects. */
@@ -163,16 +166,22 @@ function diagnoseContainer(
   const livenessFailing = probeEvents.some(({ message }) => /^(liveness|startup) probe/i.test(message));
 
   if (imagePullReasons.has(waitingReason)) {
-    const pullEvents = summariseEvents(events.filter((event) => imagePullEventReasons.has(event.reason ?? "")));
-    const message = pullEvents.find(({ message }) => /pull/i.test(message))?.message || state?.waiting?.message || "";
-    const hint = imagePullHint(message);
+    // "Error: ImagePullBackOff" and the like only repeat the waiting reason
+    const pullEvents = summariseEvents(
+      events.filter(
+        (event) => imagePullEventReasons.has(event.reason ?? "") && !/^Error: \w+$/.test(event.message?.trim() ?? ""),
+      ),
+    );
+    const pullError = pullEvents.find(({ message }) => /^Failed to pull image/i.test(message))?.message;
+    const hint = imagePullHint(pullError ?? state?.waiting?.message ?? "");
 
     findings.push({
       ...base,
       kind: "image-pull",
       severity: "error",
       summary: `${label} cannot pull its image "${imageOf(pod, name, init) ?? containerStatus.image}" (${waitingReason}).`,
-      details: [...(hint ? [hint] : []), ...(message ? [message] : [])],
+      // The pull error is already in the events when there is one
+      details: [...(hint ? [hint] : []), ...(!pullError && state?.waiting?.message ? [state.waiting.message] : [])],
       events: pullEvents,
     });
 
@@ -208,27 +217,36 @@ function diagnoseContainer(
         ...restartDetails(restartCount, lastTerminated?.finishedAt ?? currentTerminated?.finishedAt),
       ],
       events: [],
-      hasPreviousLogs: Boolean(lastTerminated) || undefined,
+      crashLogs: currentTerminated?.reason === "OOMKilled" ? "current" : lastTerminated ? "previous" : undefined,
     });
 
     return findings;
   }
 
-  if (waitingReason === "CrashLoopBackOff" && lastTerminated) {
+  const probeHint = (exitCode: number) =>
+    livenessFailing && isKillExit(exitCode) ? ["The failing liveness or startup probe may be what restarts it."] : [];
+  const willRestart = pod.spec?.restartPolicy !== "Never";
+  // Between restarts the container sits in "terminated" rather than "waiting: CrashLoopBackOff"
+  const crash =
+    waitingReason === "CrashLoopBackOff" && lastTerminated
+      ? lastTerminated
+      : currentTerminated && currentTerminated.exitCode !== 0 && willRestart && restartCount > 0
+        ? currentTerminated
+        : undefined;
+
+  if (crash) {
     findings.push({
       ...base,
       kind: "crash-loop",
       severity: "error",
-      summary: `${label} keeps crashing: ${describeExit(lastTerminated.exitCode, lastTerminated.reason, lastTerminated.signal)}.`,
+      summary: `${label} keeps crashing: ${describeExit(crash.exitCode, crash.reason, crash.signal)}.`,
       details: [
-        ...restartDetails(restartCount, lastTerminated.finishedAt),
-        ...(lastTerminated.message ? [lastTerminated.message] : []),
-        ...(livenessFailing && isKillExit(lastTerminated.exitCode)
-          ? ["The failing liveness or startup probe below may be what restarts it."]
-          : []),
+        ...restartDetails(restartCount, crash.finishedAt),
+        ...(crash.message ? [crash.message] : []),
+        ...probeHint(crash.exitCode),
       ],
       events: summariseEvents(events.filter((event) => event.reason === "BackOff")),
-      hasPreviousLogs: true,
+      crashLogs: crash === currentTerminated ? "current" : "previous",
     });
   } else if (currentTerminated && currentTerminated.exitCode !== 0) {
     findings.push({
@@ -250,9 +268,9 @@ function diagnoseContainer(
       kind: "recent-restarts",
       severity: "warning",
       summary: `${label} restarted recently; its last run ended with ${describeExit(lastTerminated.exitCode, lastTerminated.reason, lastTerminated.signal)}.`,
-      details: restartDetails(restartCount, lastTerminated.finishedAt),
+      details: [...restartDetails(restartCount, lastTerminated.finishedAt), ...probeHint(lastTerminated.exitCode)],
       events: [],
-      hasPreviousLogs: true,
+      crashLogs: "previous",
     });
   }
 
@@ -261,7 +279,8 @@ function diagnoseContainer(
       ...base,
       kind: "probe-failure",
       severity: livenessFailing ? "error" : "warning",
-      summary: `${label} is failing its health checks: ${probeEvents[0].message}`,
+      // An exec probe with no output leaves "Liveness probe failed:" with nothing after it
+      summary: `${label} is failing its health checks: ${probeEvents[0].message.replace(/:\s*$/, "")}.`,
       details: [],
       events: probeEvents,
     });
@@ -399,8 +418,12 @@ function imagePullHint(message: string): string | undefined {
     return "The registry refused access: check the image name and the pod's imagePullSecrets.";
   }
 
-  if (/not found|manifest unknown|no such host/i.test(message)) {
-    return "The image, tag or registry does not exist.";
+  if (/no such host|failed to do request|dial tcp|i\/o timeout|bad gateway|connection refused/i.test(message)) {
+    return "The registry could not be reached: check the registry name and the node's network access to it.";
+  }
+
+  if (/not found|manifest unknown/i.test(message)) {
+    return "The image or tag does not exist.";
   }
 
   if (/toomanyrequests|rate limit/i.test(message)) {

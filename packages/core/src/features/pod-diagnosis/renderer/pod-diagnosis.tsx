@@ -15,6 +15,7 @@ import eventStoreInjectable from "../../../renderer/components/events/store.inje
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
 import { diagnosePod } from "../common/diagnose-pod";
 import styles from "./pod-diagnosis.module.scss";
+import { PreviousLogs } from "./previous-logs";
 
 import type { KubeEvent, KubeObject } from "@nibamot/kube-object";
 
@@ -48,14 +49,14 @@ const NonInjectedPodDiagnosis = observer(
       <section className={styles.diagnosis} data-testid="pod-diagnosis">
         <DrawerTitle>Diagnosis</DrawerTitle>
         {findings.map((finding) => (
-          <FindingView key={`${finding.kind}:${finding.container ?? ""}`} finding={finding} />
+          <FindingView key={`${finding.kind}:${finding.container ?? ""}`} finding={finding} pod={object} />
         ))}
       </section>
     );
   },
 );
 
-const FindingView = ({ finding }: { finding: Finding }) => (
+const FindingView = ({ finding, pod }: { finding: Finding; pod: Pod }) => (
   <div className={cssNames(styles.finding, styles[finding.severity])} data-testid={`pod-diagnosis-${finding.kind}`}>
     <div className={styles.summary}>
       <Icon small material={finding.severity === "error" ? "error" : "warning"} className={styles.icon} />
@@ -87,6 +88,9 @@ const FindingView = ({ finding }: { finding: Finding }) => (
           </li>
         ))}
       </ul>
+    )}
+    {finding.crashLogs && finding.container && (
+      <PreviousLogs pod={pod} container={finding.container} instance={finding.crashLogs} />
     )}
   </div>
 );

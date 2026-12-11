@@ -4,7 +4,7 @@
  */
 
 import { ConfigMap, KubeEvent, Pod } from "@nibamot/kube-object";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { computed } from "mobx";
 import { expect, it, vi } from "vitest";
 import directoryForUserDataInjectable from "../../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
@@ -13,6 +13,7 @@ import eventStoreInjectable from "../../../renderer/components/events/store.inje
 import { renderFor } from "../../../renderer/components/test-utils/renderFor";
 import { getDiForUnitTesting } from "../../../renderer/getDiForUnitTesting";
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
+import loadPreviousLogsInjectable from "./load-previous-logs.injectable";
 import { PodDiagnosis } from "./pod-diagnosis";
 
 import type { KubeObject } from "@nibamot/kube-object";
@@ -96,20 +97,22 @@ const renderDiagnosis = (object: KubeObject, events: KubeEvent[] = []) => {
   const unsubscribe = vi.fn();
   const subscribeStores = vi.fn(() => unsubscribe);
   const getEventsByObject = vi.fn(() => events);
+  const loadPreviousLogs = vi.fn(async () => "panic: missing env DATABASE_URL");
   const di = getDiForUnitTesting();
 
   di.override(directoryForUserDataInjectable, () => "/test-user-data");
   di.override(rendererExtensionsInjectable, () => computed(() => []));
   di.override(subscribeStoresInjectable, () => subscribeStores);
   di.override(eventStoreInjectable, () => ({ getEventsByObject }) as unknown as EventStore);
+  di.override(loadPreviousLogsInjectable, () => loadPreviousLogs);
 
   const result = renderFor(di)(<PodDiagnosis object={object} />);
 
-  return { ...result, subscribeStores, unsubscribe, getEventsByObject };
+  return { ...result, subscribeStores, unsubscribe, getEventsByObject, loadPreviousLogs };
 };
 
-it("explains a crashing pod with its exit code, restarts and related warnings", () => {
-  const { subscribeStores, getEventsByObject } = renderDiagnosis(crashingPod, [backOff]);
+it("explains a crashing pod with its exit code, restarts, related warnings and last logs", async () => {
+  const { subscribeStores, getEventsByObject, loadPreviousLogs } = renderDiagnosis(crashingPod, [backOff]);
 
   expect(screen.getByText("Diagnosis")).toBeInTheDocument();
   expect(screen.getByTestId("pod-diagnosis-crash-loop")).toHaveTextContent(
@@ -125,6 +128,13 @@ it("explains a crashing pod with its exit code, restarts and related warnings", 
   expect(warnings).toHaveTextContent("ago");
   expect(getEventsByObject).toHaveBeenCalledWith(crashingPod);
   expect(subscribeStores).toHaveBeenCalledTimes(1);
+
+  const crashLoop = screen.getByTestId("pod-diagnosis-crash-loop");
+
+  expect(await within(crashLoop).findByTestId("pod-diagnosis-previous-logs")).toHaveTextContent(
+    "panic: missing env DATABASE_URL",
+  );
+  expect(loadPreviousLogs).toHaveBeenCalledWith(crashingPod, "api", "previous", expect.any(AbortSignal));
 });
 
 it("shows nothing for a healthy pod", () => {

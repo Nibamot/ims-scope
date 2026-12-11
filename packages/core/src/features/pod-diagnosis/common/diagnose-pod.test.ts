@@ -23,6 +23,7 @@ interface PodShape {
   initContainers?: { name: string; image?: string }[];
   deletionTimestamp?: string;
   finalizers?: string[];
+  restartPolicy?: string;
 }
 
 const containerStatus = (overrides: Partial<PodContainerStatus>): PodContainerStatus => ({
@@ -51,6 +52,7 @@ const makePod = (shape: PodShape = {}) =>
     spec: {
       containers: shape.containers ?? [{ name: "api", image: "registry.example.com/api:1.0" }],
       initContainers: shape.initContainers ?? [],
+      restartPolicy: shape.restartPolicy,
     },
     status: {
       phase: shape.phase ?? "Running",
@@ -128,7 +130,7 @@ describe("diagnosePod", () => {
       kind: "crash-loop",
       severity: "error",
       container: "api",
-      hasPreviousLogs: true,
+      crashLogs: "previous",
       summary: 'Container "api" keeps crashing: exit code 1 (Error).',
       details: ["Restarted 14 times, last exit at 2026-12-11T11:55:00Z."],
       events: [{ reason: "BackOff", count: 41 }],
@@ -156,7 +158,7 @@ describe("diagnosePod", () => {
 
     expect(findings.map(({ kind }) => kind)).toEqual(["crash-loop", "probe-failure"]);
     expect(findings[0].summary).toContain("killed with SIGKILL");
-    expect(findings[0].details).toContain("The failing liveness or startup probe below may be what restarts it.");
+    expect(findings[0].details).toContain("The failing liveness or startup probe may be what restarts it.");
     expect(findings[1]).toMatchObject({ severity: "error", summary: expect.stringContaining("Liveness probe failed") });
   });
 
@@ -177,7 +179,7 @@ describe("diagnosePod", () => {
     expect(diagnosePod(pod, [], { now })).toMatchObject([
       {
         kind: "oom-killed",
-        hasPreviousLogs: true,
+        crashLogs: "previous",
         details: ["Its memory limit is 256Mi.", "Restarted 5 times, last exit at 2026-12-11T11:59:00Z."],
       },
     ]);
@@ -330,7 +332,7 @@ describe("diagnosePod", () => {
     });
 
     expect(diagnosePod(pod, [], { now })).toMatchObject([
-      { kind: "recent-restarts", severity: "warning", hasPreviousLogs: true },
+      { kind: "recent-restarts", severity: "warning", crashLogs: "previous" },
     ]);
   });
 
@@ -419,6 +421,91 @@ describe("diagnosePod", () => {
     const events = [warning("Unhealthy", "Liveness probe failed: timeout", onContainer("sidecar"))];
 
     expect(diagnosePod(pod, events, { now })).toMatchObject([{ kind: "probe-failure", container: "sidecar" }]);
+  });
+
+  // The shapes below were taken from pods broken on purpose in a real cluster
+
+  it("treats a container between restarts as crash looping, not as exited", () => {
+    const pod = makePod({
+      containerStatuses: [
+        {
+          ready: false,
+          restartCount: 2,
+          state: { terminated: { exitCode: 1, reason: "Error", startedAt: "", finishedAt: "2026-12-11T11:59:50Z" } },
+          lastState: {
+            terminated: { exitCode: 1, reason: "Error", startedAt: "", finishedAt: "2026-12-11T11:59:30Z" },
+          },
+        },
+      ],
+    });
+
+    expect(diagnosePod(pod, [], { now })).toMatchObject([
+      {
+        kind: "crash-loop",
+        crashLogs: "current",
+        details: ["Restarted 2 times, last exit at 2026-12-11T11:59:50Z."],
+      },
+    ]);
+  });
+
+  it("reports a container that will not be restarted as exited", () => {
+    const pod = makePod({
+      phase: "Failed",
+      restartPolicy: "Never",
+      containerStatuses: [
+        {
+          ready: false,
+          restartCount: 1,
+          state: { terminated: { exitCode: 3, reason: "Error", startedAt: "", finishedAt: "2026-12-11T11:00:00Z" } },
+        },
+      ],
+    });
+
+    expect(diagnosePod(pod, [], { now })).toMatchObject([{ kind: "exited" }]);
+  });
+
+  it("shows the real pull error rather than the events that repeat the waiting reason", () => {
+    const pod = makePod({
+      phase: "Pending",
+      containerStatuses: [
+        { ready: false, state: { waiting: { reason: "ErrImagePull", message: "Error: ImagePullBackOff" } } },
+      ],
+    });
+    const pullError =
+      'Failed to pull image "registry.invalid.example/nope:9.9": failed to resolve reference: failed to do request: Head "https://registry.invalid.example/v2/nope/manifests/9.9": Bad Gateway';
+    const events = [
+      warning("Failed", "Error: ImagePullBackOff", onContainer("api")),
+      warning("Failed", pullError, onContainer("api")),
+      warning("Failed", "Error: ErrImagePull", onContainer("api")),
+    ];
+
+    expect(diagnosePod(pod, events, { now })).toMatchObject([
+      {
+        kind: "image-pull",
+        details: ["The registry could not be reached: check the registry name and the node's network access to it."],
+        events: [{ message: pullError }],
+      },
+    ]);
+  });
+
+  it("does not leave a dangling colon when a probe failed without output", () => {
+    const pod = makePod({
+      containerStatuses: [
+        {
+          restartCount: 1,
+          lastState: {
+            terminated: { exitCode: 137, reason: "Error", startedAt: "", finishedAt: "2026-12-11T11:59:00Z" },
+          },
+        },
+      ],
+    });
+    const events = [warning("Unhealthy", "Liveness probe failed: ", { count: 2, ...onContainer("api") })];
+
+    const findings = diagnosePod(pod, events, { now });
+
+    expect(findings.map(({ kind }) => kind)).toEqual(["probe-failure", "recent-restarts"]);
+    expect(findings[0].summary).toBe('Container "api" is failing its health checks: Liveness probe failed.');
+    expect(findings[1].details).toContain("The failing liveness or startup probe may be what restarts it.");
   });
 });
 
