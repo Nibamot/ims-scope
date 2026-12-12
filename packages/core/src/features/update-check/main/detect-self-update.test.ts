@@ -18,6 +18,7 @@ const detect = (overrides: Partial<DetectSelfUpdateDependencies>) =>
     isPackaged: true,
     pathExists: async () => false,
     canWrite: async () => true,
+    hasAppleSignature: async () => true,
     ...overrides,
   });
 
@@ -33,6 +34,13 @@ describe("detectSelfUpdate", () => {
       expect(await detect({ canWrite })).toBe(true);
       expect(canWrite).toHaveBeenCalledWith("/Applications/IMS-Scope.app");
       expect(canWrite).toHaveBeenCalledWith("/Applications");
+    });
+
+    it("leaves an app without a Developer ID signature, whose update Squirrel would refuse", async () => {
+      const hasAppleSignature = vi.fn(async () => false);
+
+      expect(await detect({ hasAppleSignature })).toBe(false);
+      expect(hasAppleSignature).toHaveBeenCalledWith("/Applications/IMS-Scope.app");
     });
 
     it("leaves an app installed by the PKG, which root owns", async () => {
