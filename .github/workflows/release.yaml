@@ -269,7 +269,7 @@ jobs:
             test -n "${!var}" || unset $var
           done
           pnpm --color=always build:app \
-            dmg pkg \
+            dmg pkg zip \
             --${{ matrix.arch }}
         env:
           APPLEID: ${{ secrets.APPLEID }}
@@ -293,7 +293,7 @@ jobs:
             test -n "${!var}" || unset $var
           done
           pnpm --color=always build:app \
-            dmg pkg \
+            dmg pkg zip \
             --${{ matrix.arch }}
         env:
           APPLEID: ${{ secrets.APPLEID }}
@@ -413,6 +413,30 @@ jobs:
             --${{ matrix.arch }}
         env:
           DEBUG: electron-builder,electron-builder:*
+
+      # electron-updater reads resources/app-update.yml to find the releases.
+      # electron-builder writes it only when it packs for an NSIS target, and
+      # the installers below are made from this prepackaged directory, which
+      # was packed as "dir". So write what it would have written; the values
+      # match the publish block of electron-builder.yml and appInfo's
+      # updaterCacheDirName ("<package name>-updater").
+      - name: Add update config (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -eo pipefail
+          case "${{ matrix.arch }}" in
+            arm64) unpacked="win-arm64-unpacked" ;;
+            *) unpacked="win-unpacked" ;;
+          esac
+          printf '%s\n' \
+            "owner: Nibamot" \
+            "repo: ims-scope" \
+            "provider: github" \
+            "releaseType: release" \
+            "updaterCacheDirName: ims-scope-updater" \
+            > "ims-scope/dist/$unpacked/resources/app-update.yml"
+          cat "ims-scope/dist/$unpacked/resources/app-update.yml"
 
       - name: Verify app.asar
         shell: bash
@@ -560,6 +584,8 @@ jobs:
           find . -name '*pty.node' -print0 | xargs -0 file
           rm -f ims-scope/dist/*.blockmap
 
+      # Renames also go into the update files (latest*.yml), which name the
+      # files electron-updater downloads.
       - name: Normalize filenames before upload
         shell: bash
         run: |
@@ -570,12 +596,13 @@ jobs:
           while (<IMS-Scope*>) {
             my $src = $_;
             s/[ _]/-/g;
-            if (/\.(dmg|exe|msi|pkg)$/ && !/-(amd64|arm64)\./) {
-              s/\.(dmg|exe|msi|pkg)$/-$arch.$1/;
+            s/-mac\.zip$/.zip/;
+            if (/\.(dmg|exe|msi|pkg|zip)$/ && !/-(amd64|arm64)\./) {
+              s/\.(dmg|exe|msi|pkg|zip)$/-$arch.$1/;
             }
             s/[.-](aarch64|arm64)/-arm64/;
             s/[.-](amd64|x86-64)/-amd64/;
-            s/-(amd64|arm64).(dmg|pkg)$/-macos-$1.$2/;
+            s/-(amd64|arm64).(dmg|pkg|zip)$/-macos-$1.$2/;
             s/-(amd64|arm64).(AppImage|deb|flatpak|rpm|snap)$/-linux-$1.$2/;
             s/-(amd64|arm64)\.msi$/-windows-$1.msi/;
             s/-(amd64|arm64)\.exe$/-windows-portable-$1.exe/ if !/-Setup-/;
@@ -585,11 +612,30 @@ jobs:
             if ($src ne $dst) {
               print "rename $src to $dst\n";
               rename $src, $dst or die $!;
+              system("node", "../build/update-info.cjs", "rename", ".", $src, $dst) == 0 or die "update-info rename failed";
             }
           }
           END
         env:
           ARCH: ${{ matrix.arch }}
+
+      # Signing changed the Windows installers after electron-builder hashed
+      # them, so the checksums in latest.yml are recomputed from the files the
+      # release publishes; electron-updater refuses a download that does not
+      # match. Fails if an update file names a file that is not there.
+      - name: Rehash update files
+        shell: bash
+        run: node ims-scope/build/update-info.cjs rehash ims-scope/dist
+
+      # Each architecture writes the same latest.yml / latest-mac.yml, so they
+      # are merged by publish-update-info rather than uploaded from here, where
+      # the second upload would replace the first.
+      - name: Upload update files
+        uses: actions/upload-artifact@v7
+        with:
+          name: "update-info-${{ matrix.os }}-${{ matrix.arch == 'x64' && 'amd64' || matrix.arch }}"
+          path: ims-scope/dist/latest*.yml
+          if-no-files-found: error
 
       - name: Make checksums for binaries (Linux, Windows)
         if: runner.os == 'Linux' || runner.os == 'Windows'
@@ -800,6 +846,90 @@ jobs:
           name: "${{ github.event.repository.name }}-prod-packages-checksums"
           path: IMS-Scope-*-prod-packages.json.sha256
 
+  publish-update-info:
+    name: publish update files
+
+    # electron-updater reads latest.yml (Windows), latest-mac.yml and
+    # latest-linux[-arm64].yml from the release. The build legs each wrote the
+    # one for their own architecture; this merges the x64 and arm64 halves of
+    # the shared ones and uploads them. Linux already has a file per
+    # architecture, so those pass through unchanged.
+    needs:
+      - make-draft-release
+      - build-app
+
+    runs-on: ubuntu-24.04-arm
+
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      # Only needed for mise.toml and mise.lock, as in
+      # publish-runtime-package-list.
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+        with:
+          version: 2026.8.0 # datasource=github-releases depName=jdx/mise
+          install_args: yq
+
+      - name: Download update files
+        uses: actions/download-artifact@v8
+        with:
+          pattern: update-info-*
+          path: update-info
+
+      - name: Merge update files
+        shell: bash
+        run: |
+          set -eo pipefail
+          shopt -s nullglob
+          mkdir merged
+          names=$(cd update-info && ls */latest*.yml | xargs -n1 basename | sort -u)
+          if [[ -z "$names" ]]; then
+            echo "No update files to merge - refusing to publish a release apps cannot update to" >&2
+            exit 1
+          fi
+          for name in $names; do
+            parts=(update-info/*/"$name")
+            if [[ $(yq ea '. as $i ireduce ([]; . + [$i.version]) | unique | length' "${parts[@]}") -ne 1 ]]; then
+              echo "$name: the architectures disagree on the version" >&2
+              exit 1
+            fi
+            # electron-updater takes the file whose name holds process.arch
+            # (x64 or arm64), else the first; x64 files are named amd64 here,
+            # so they go first.
+            yq ea '
+              . as $i ireduce ({}; .version = $i.version | .files += $i.files | .releaseDate = ([.releaseDate // "", $i.releaseDate] | sort | .[-1]))
+              | .files |= unique_by(.url)
+              | .files = ([.files[] | select(.url | test("arm64") | not)] + [.files[] | select(.url | test("arm64"))])
+              | .path = .files[0].url
+              | .sha512 = .files[0].sha512
+            ' "${parts[@]}" > "merged/$name"
+            echo "$name: $(yq -r '[.files[].url] | join(", ")' "merged/$name")"
+          done
+          cd merged
+          for f in latest*.yml; do
+            sha256sum "$f" | tee "$f.sha256"
+          done
+
+      - name: Upload files
+        shell: bash
+        run: |
+          gh release upload ${GITHUB_REF_NAME#sign/} merged/latest*.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Attested with the other release assets.
+      - name: Upload checksums
+        uses: actions/upload-artifact@v7
+        with:
+          name: "${{ github.event.repository.name }}-update-info-checksums"
+          path: merged/latest*.yml.sha256
+
   attest-artifacts:
     name: attest build provenance
 
@@ -817,6 +947,7 @@ jobs:
       - make-draft-release
       - build-app
       - publish-runtime-package-list
+      - publish-update-info
 
     runs-on: ubuntu-24.04-arm
 
@@ -875,6 +1006,7 @@ jobs:
       - make-draft-release
       - build-app
       - publish-runtime-package-list
+      - publish-update-info
       - attest-artifacts
 
     runs-on: ubuntu-24.04-arm

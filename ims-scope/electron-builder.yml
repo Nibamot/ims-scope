@@ -7,10 +7,19 @@ electronVersion: 44.11.6 # datasource=npm depName=electron
 ## every Electron version we ship. No native rebuild is needed at pack time.
 npmRebuild: false
 
-## There is no support in app for autoupdates yet
+## The app downloads and installs its own updates with electron-updater. This
+## writes the update files it reads (latest.yml, latest-mac.yml,
+## latest-linux*.yml) and the app-update.yml inside the app that points it at
+## the GitHub releases. The build itself never publishes (--publish never):
+## the release workflow renames, re-hashes, merges and uploads the update files
+## (see build/update-info.cjs).
 detectUpdateChannel: false
 generateUpdatesFilesForAllChannels: true
-publish: []
+publish:
+  provider: github
+  owner: Nibamot
+  repo: ims-scope
+  releaseType: release
 
 ## Files in app.asar
 files:
@@ -65,7 +74,6 @@ linux:
       to: ./${arch}/freelens-k8s-proxy
     - from: binaries/client/linux/${arch}/helm
       to: ./${arch}/helm
-  publish: null
 
 appImage:
   executableArgs:
@@ -151,7 +159,6 @@ mac:
       to: ./${arch}/freelens-k8s-proxy
     - from: binaries/client/darwin/${arch}/helm
       to: ./${arch}/helm
-  publish: null
 
 pkg:
   license: static/build/license.txt
@@ -169,7 +176,6 @@ win:
       to: ./${arch}/freelens-k8s-proxy.exe
     - from: binaries/client/windows/${arch}/helm.exe
       to: ./${arch}/helm.exe
-  publish: null
 
 msi:
   perMachine: false
