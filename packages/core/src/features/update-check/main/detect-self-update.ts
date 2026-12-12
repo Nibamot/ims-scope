@@ -16,11 +16,18 @@ export interface DetectSelfUpdateDependencies {
   pathExists: (path: string) => Promise<boolean>;
   /** Whether the user can write to the path, so the update can replace it. */
   canWrite: (path: string) => Promise<boolean>;
+  /**
+   * Whether the macOS app bundle is signed with an Apple-issued certificate (Developer ID). Squirrel
+   * installs an update only when it satisfies the running app's designated requirement, and an
+   * ad-hoc signed build's requirement is its own hash, which no other build matches.
+   */
+  hasAppleSignature: (bundle: string) => Promise<boolean>;
 }
 
 /**
  * Whether the running install can download and install its own updates: the macOS app the user
- * copied from the DMG, the Linux AppImage, and the Windows NSIS install. Everything else (a
+ * copied from the DMG (when it is signed with a Developer ID), the Linux AppImage, and the
+ * Windows NSIS install. Everything else (an ad-hoc signed macOS build, a
  * package manager's install, the macOS PKG that installs as root, the Windows MSI or portable
  * executable, a DEB or RPM, a development build) keeps sending the user to the release page.
  * Call it only after ruling out a package manager, which owns its install even when it is
@@ -34,6 +41,7 @@ export const detectSelfUpdate = async ({
   isPackaged,
   pathExists,
   canWrite,
+  hasAppleSignature,
 }: DetectSelfUpdateDependencies): Promise<boolean> => {
   if (!isPackaged) {
     return false;
@@ -53,10 +61,15 @@ export const detectSelfUpdate = async ({
       return false;
     }
 
-    // The update replaces the whole bundle, so both it and its folder have to be the user's
-    const [bundleWritable, folderWritable] = await Promise.all([canWrite(bundle), canWrite(path.dirname(bundle))]);
+    // The update replaces the whole bundle, so both it and its folder have to be the user's, and
+    // Squirrel refuses an update unless the running app has a signature the update can match
+    const [bundleWritable, folderWritable, signed] = await Promise.all([
+      canWrite(bundle),
+      canWrite(path.dirname(bundle)),
+      hasAppleSignature(bundle),
+    ]);
 
-    return bundleWritable && folderWritable;
+    return bundleWritable && folderWritable && signed;
   }
 
   if (platform === "linux") {

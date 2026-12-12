@@ -108,6 +108,12 @@ PKG, the Windows MSI or portable executable, a development build) is pointed at
 the release page or its package manager instead; `detect-self-update.ts` in
 `packages/core/src/features/update-check/main` decides which is which.
 
+On macOS the update is installed by Squirrel.Mac, which accepts it only when it
+satisfies the running app's designated code requirement. That requires a
+Developer ID signature: an ad-hoc signed build (a release built without the
+`CSC_LINK` and `APPLEID` secrets) is matched by its own hash, which no other
+build has, so such a build points the user at the release page as well.
+
 The updater reads `latest.yml` (Windows), `latest-mac.yml` and
 `latest-linux[-arm64].yml` from the GitHub release. electron-builder writes
 them, but the release workflow renames, signs and builds each architecture
