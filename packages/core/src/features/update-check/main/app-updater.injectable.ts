@@ -6,13 +6,19 @@
 import process from "node:process";
 import { loggerInjectionToken } from "@nibamot/logger";
 import { getInjectable } from "@ogre-tools/injectable";
+import { autoUpdater as squirrel } from "electron";
+import { waitForSquirrel } from "./wait-for-squirrel";
 
 import type { AppUpdater as ElectronAppUpdater } from "electron-updater";
+
+/** Squirrel only reads the downloaded file from a local server, so it answers within seconds. */
+const squirrelTimeoutMs = 5 * 60 * 1000;
 
 export interface AppUpdater {
   /**
    * Finds the latest release's update files and downloads the update for this platform and
-   * architecture. Resolves with the version downloaded, which installs when the app quits.
+   * architecture. Resolves with the version downloaded, which installs when the app quits, and
+   * rejects when the update cannot install (on macOS, when Squirrel refuses its code signature).
    */
   download: () => Promise<string>;
   /** Installs a downloaded update during the app's own quit, without starting it again. */
@@ -65,7 +71,18 @@ const appUpdaterInjectable = getInjectable({
           throw new Error("the latest release has no update for this version, platform and architecture");
         }
 
-        await autoUpdater.downloadUpdate();
+        if (process.platform === "darwin") {
+          const staging = waitForSquirrel(squirrel, squirrelTimeoutMs);
+
+          try {
+            await Promise.all([autoUpdater.downloadUpdate(), staging.staged]);
+          } finally {
+            staging.cancel();
+          }
+        } else {
+          await autoUpdater.downloadUpdate();
+        }
+
         downloaded = true;
 
         return result.updateInfo.version;
