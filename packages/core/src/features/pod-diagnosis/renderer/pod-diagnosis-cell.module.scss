@@ -1,0 +1,51 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+// The table cell of the column; its header carries the same class
+.column {
+  flex-grow: 1.5;
+  min-width: 0;
+}
+
+.cell {
+  display: inline-flex;
+  max-width: 100%;
+
+  // withTooltip wraps the children in a div of its own
+  > div {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+}
+
+.icon {
+  flex: none;
+  color: var(--colorWarning);
+
+  .error & {
+    color: var(--colorError);
+  }
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more {
+  flex: none;
+  color: var(--textColorSecondary);
+}
+
+.tooltip {
+  margin: 0;
+  padding-left: calc(var(--margin) * 2);
+  list-style: disc;
+  max-width: 480px;
+  white-space: normal;
+}

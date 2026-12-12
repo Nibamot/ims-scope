@@ -1612,6 +1612,43 @@ exports[`preferences - navigation to kubernetes preferences > given in preferenc
                   </div>
                 </section>
               </div>
+              <div
+                class="HorizontalLine size-xl"
+              />
+              <div
+                data-preference-item-test="pod-diagnosis"
+              >
+                <section
+                  id="pod-diagnosis"
+                >
+                  <h2>
+                    Pod diagnosis
+                  </h2>
+                  <div
+                    class="SubTitle"
+                  >
+                    Diagnosis in pod details
+                     
+                  </div>
+                  <label
+                    class="Switch"
+                    data-testid="switch"
+                  >
+                    Explain why a pod is failing at the top of its details
+                    <input
+                      checked=""
+                      data-testid="show-pod-diagnosis-switch"
+                      role="switch"
+                      type="checkbox"
+                    />
+                  </label>
+                  <div
+                    class="hint"
+                  >
+                    Shows the likely cause of a failing pod from its status and Warning events, with the last lines its crashed container wrote. Reading those lines asks the cluster for the container's logs.
+                  </div>
+                </section>
+              </div>
             </section>
           </div>
           <div

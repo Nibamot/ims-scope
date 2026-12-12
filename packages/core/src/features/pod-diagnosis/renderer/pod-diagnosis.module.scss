@@ -1,0 +1,99 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.diagnosis {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--margin) * 2);
+  margin-bottom: calc(var(--margin) * 2);
+}
+
+.finding {
+  padding: var(--margin) calc(var(--margin) * 1.5);
+  border-left: 3px solid var(--colorWarning);
+  border-radius: 2px;
+  background: var(--borderFaintColor);
+  word-break: break-word;
+
+  &.error {
+    border-left-color: var(--colorError);
+
+    .icon {
+      color: var(--colorError);
+    }
+  }
+}
+
+.icon {
+  flex: none;
+  color: var(--colorWarning);
+}
+
+.summary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--margin);
+  font-weight: bold;
+}
+
+.details,
+.events {
+  margin: var(--margin) 0 0;
+  padding-left: calc(var(--margin) * 3);
+  list-style: disc;
+}
+
+.events {
+  list-style: none;
+  padding-left: 0;
+  border-top: 1px solid var(--borderFaintColor);
+  padding-top: var(--margin);
+}
+
+.reason {
+  font-weight: bold;
+}
+
+.meta {
+  color: var(--textColorSecondary);
+  white-space: nowrap;
+}
+
+.previousLogs {
+  margin-top: var(--margin);
+}
+
+.previousLogsTitle {
+  margin-bottom: calc(var(--margin) / 2);
+  color: var(--textColorSecondary);
+}
+
+.logs {
+  max-height: 240px;
+  margin: 0;
+  padding: var(--margin);
+  overflow: auto;
+  background: var(--logsBackground, var(--mainBackground));
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-small);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.note {
+  color: var(--textColorSecondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--margin) calc(var(--margin) * 2);
+  margin-top: var(--margin);
+}
+
+.links {
+  color: var(--textColorSecondary);
+}

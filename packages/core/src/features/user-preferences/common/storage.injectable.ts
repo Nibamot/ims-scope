@@ -59,6 +59,7 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
         state.extensionRegistryUrl = descriptors.extensionRegistryUrl.fromStore(preferences.extensionRegistryUrl);
         state.helmBinariesPath = descriptors.helmBinariesPath.fromStore(preferences.helmBinariesPath);
         state.helmServerSide = descriptors.helmServerSide.fromStore(preferences.helmServerSide);
+        state.showPodDiagnosis = descriptors.showPodDiagnosis.fromStore(preferences.showPodDiagnosis);
         state.hiddenTableColumns = descriptors.hiddenTableColumns.fromStore(preferences.hiddenTableColumns);
         state.hiddenToolbarActions = descriptors.hiddenToolbarActions.fromStore(preferences.hiddenToolbarActions);
         state.httpsProxy = descriptors.httpsProxy.fromStore(preferences.httpsProxy);
@@ -101,6 +102,7 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
             extensionRegistryUrl: descriptors.extensionRegistryUrl.toStore(state.extensionRegistryUrl),
             helmBinariesPath: descriptors.helmBinariesPath.toStore(state.helmBinariesPath),
             helmServerSide: descriptors.helmServerSide.toStore(state.helmServerSide),
+            showPodDiagnosis: descriptors.showPodDiagnosis.toStore(state.showPodDiagnosis),
             hiddenTableColumns: descriptors.hiddenTableColumns.toStore(state.hiddenTableColumns),
             hiddenToolbarActions: descriptors.hiddenToolbarActions.toStore(state.hiddenToolbarActions),
             httpsProxy: descriptors.httpsProxy.toStore(state.httpsProxy),
