@@ -10,6 +10,7 @@ import { reaction } from "mobx";
 import { afterRootFrameIsReadyInjectionToken } from "../../../main/start-main-application/runnable-tokens/phases";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
 import { updateAvailableChannel } from "../common/channels";
+import canSelfUpdateInjectable from "./can-self-update.injectable";
 import checkForUpdateInjectable from "./check-for-update.injectable";
 import packageManagerUpgradeInjectable from "./package-manager-upgrade.injectable";
 import repeatUpdateCheckInjectable from "./repeat-update-check.injectable";
@@ -18,6 +19,7 @@ import {
   shouldCheckAfterPreferenceChange,
   updateCheckIntervalMs,
 } from "./scheduled-update-check";
+import selfUpdaterInjectable from "./self-updater.injectable";
 
 /**
  * Checks once the main window has rendered, then every 24 hours, and right away
@@ -41,6 +43,8 @@ const startScheduledUpdateCheckInjectable = getInjectable({
         const userPreferencesState = di.inject(userPreferencesStateInjectable);
         const checkForUpdate = di.inject(checkForUpdateInjectable);
         const getPackageManagerUpgrade = di.inject(packageManagerUpgradeInjectable);
+        const canSelfUpdate = di.inject(canSelfUpdateInjectable);
+        const selfUpdater = di.inject(selfUpdaterInjectable);
         const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
         const logger = di.inject(loggerInjectionToken);
         const repeatUpdateCheck = di.inject(repeatUpdateCheckInjectable);
@@ -50,6 +54,9 @@ const startScheduledUpdateCheckInjectable = getInjectable({
             isEnabled: () => userPreferencesState.checkForUpdates,
             checkForUpdate,
             getPackageManagerUpgrade,
+            canSelfUpdate,
+            installAutomatically: () => userPreferencesState.installUpdatesAutomatically,
+            installUpdate: (update) => void selfUpdater.install(update, { userInitiated: false }),
             notifyUpdateAvailable: (update) => sendMessageToChannel(updateAvailableChannel, update),
             warn: (message) => logger.warn(message),
           }).catch((error) => logger.warn(`[UPDATE-CHECK]: the check failed unexpectedly: ${String(error)}`));

@@ -24,10 +24,13 @@ export interface ReportManualUpdateCheckDependencies {
   /** Set when a package manager owns the install and should do the update. */
   upgrade: PackageManagerUpgrade | undefined;
   writeToClipboard: (text: string) => void;
+  /** Set when the app can install the update itself: downloads it in the background. */
+  installUpdate: (() => void) | undefined;
 }
 
 const downloadButtons = ["Download", "Release notes", "Skip this version", "Close"] as const;
 const packageManagerButtons = ["Copy command", "Release notes", "Skip this version", "Close"] as const;
+const installButtons = ["Update", "Release notes", "Skip this version", "Close"] as const;
 
 /**
  * Shows the outcome of a check the user asked for. Unlike the automatic check it
@@ -43,6 +46,7 @@ export const reportManualUpdateCheck = async (
     skipVersion,
     upgrade,
     writeToClipboard,
+    installUpdate,
   }: ReportManualUpdateCheckDependencies,
 ): Promise<void> => {
   const title = "Check for Updates";
@@ -76,11 +80,13 @@ export const reportManualUpdateCheck = async (
   }
 
   const { release, currentVersion } = result;
-  const buttons: readonly string[] = upgrade ? packageManagerButtons : downloadButtons;
+  const buttons: readonly string[] = upgrade ? packageManagerButtons : installUpdate ? installButtons : downloadButtons;
   const skippedNote = "You chose to skip this version, so it is not offered automatically.";
   const howToUpdate = upgrade
     ? `You installed ${productName} with ${upgrade.packageManager}. Update it by running this in a terminal:\n\n${upgrade.command}`
-    : "Download it from the release page and install it as you did this version.";
+    : installUpdate
+      ? `${productName} downloads it in the background and installs it when you quit, or when you choose to restart.`
+      : "Download it from the release page and install it as you did this version.";
   const { response } = await showMessageBox({
     type: "info",
     title,
@@ -96,6 +102,9 @@ export const reportManualUpdateCheck = async (
       if (upgrade) {
         writeToClipboard(upgrade.command);
       }
+      break;
+    case "Update":
+      installUpdate?.();
       break;
     case "Download":
     case "Release notes":

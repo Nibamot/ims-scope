@@ -4,14 +4,14 @@
  */
 
 import { loggerInjectionToken } from "@nibamot/logger";
-import { getMessageChannelListenerInjectable } from "@nibamot/messaging";
+import { getMessageChannelListenerInjectable, sendMessageToChannelInjectionToken } from "@nibamot/messaging";
 import { showInfoNotificationInjectable } from "@nibamot/notifications";
 import { runInAction } from "mobx";
 import openLinkInBrowserInjectable from "../../../common/utils/open-link-in-browser.injectable";
 import productNameInjectable from "../../../common/vars/product-name.injectable";
 import currentlyInClusterFrameInjectable from "../../../renderer/routes/currently-in-cluster-frame.injectable";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
-import { updateAvailableChannel } from "../common/channels";
+import { installUpdateChannel, updateAvailableChannel } from "../common/channels";
 import { UpdateAvailableNotification } from "./update-available-notification";
 
 const updateAvailableListenerInjectable = getMessageChannelListenerInjectable({
@@ -24,6 +24,7 @@ const updateAvailableListenerInjectable = getMessageChannelListenerInjectable({
     const userPreferencesState = di.inject(userPreferencesStateInjectable);
     const productName = di.inject(productNameInjectable);
     const logger = di.inject(loggerInjectionToken);
+    const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
 
     return (update) => {
       // Main sends to every frame; only the main window shows it, not each cluster view.
@@ -43,6 +44,11 @@ const updateAvailableListenerInjectable = getMessageChannelListenerInjectable({
           onDownload={() => {
             remove();
             void openReleasePage();
+          }}
+          onInstall={() => {
+            remove();
+            // Main says when it is ready, or why it could not download it
+            sendMessageToChannel(installUpdateChannel, update);
           }}
           onCopyCommand={(command) =>
             navigator.clipboard

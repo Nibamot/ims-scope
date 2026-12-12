@@ -34,6 +34,7 @@ describe("reportManualUpdateCheck", () => {
       skipVersion,
       upgrade: undefined,
       writeToClipboard,
+      installUpdate: undefined,
     };
   });
 
@@ -148,5 +149,24 @@ describe("reportManualUpdateCheck", () => {
       expect(openLinkInBrowser).toHaveBeenCalledWith("https://github.com/Nibamot/ims-scope/releases/tag/v2.6.0");
       expect(writeToClipboard).not.toHaveBeenCalled();
     });
+  });
+  it("offers to update when the app can install the update itself", async () => {
+    const installUpdate = vi.fn();
+
+    clickButton("Update");
+    await reportManualUpdateCheck(
+      { status: "update-available", currentVersion: "2.5.0", release },
+      { ...dependencies, installUpdate },
+    );
+
+    expect(showMessageBox).toHaveBeenCalledWith(
+      expect.objectContaining({
+        buttons: ["Update", "Release notes", "Skip this version", "Close"],
+        detail:
+          "IMS-Scope downloads it in the background and installs it when you quit, or when you choose to restart.",
+      }),
+    );
+    expect(installUpdate).toHaveBeenCalledOnce();
+    expect(openLinkInBrowser).not.toHaveBeenCalled();
   });
 });

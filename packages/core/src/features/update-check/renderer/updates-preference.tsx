@@ -30,6 +30,24 @@ const NonInjectedUpdatesPreference = observer(({ state }: Dependencies) => (
     >
       Check for updates automatically
     </Switch>
+    <div className="mt-2">
+      <Switch
+        checked={state.installUpdatesAutomatically}
+        disabled={!state.checkForUpdates}
+        onChange={() =>
+          runInAction(() => {
+            state.installUpdatesAutomatically = !state.installUpdatesAutomatically;
+          })
+        }
+        data-testid="install-updates-automatically-switch"
+      >
+        Download and install updates automatically
+      </Switch>
+    </div>
+    <small className="hint">
+      Updates install when you quit. An install from Homebrew, APT, an RPM, the macOS PKG, or the Windows MSI or
+      portable executable is updated the way it was installed instead.
+    </small>
     {state.skippedUpdateVersion && (
       <div className="flex items-center gap-2 mt-2" data-testid="skipped-update-version">
         <small className="hint">You skipped version {state.skippedUpdateVersion}.</small>

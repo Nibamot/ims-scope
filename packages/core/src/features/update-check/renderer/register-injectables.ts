@@ -7,6 +7,8 @@
  */
 
 import updateAvailableListenerInjectable from "./update-available-listener.injectable";
+import updateDownloadedListenerInjectable from "./update-downloaded-listener.injectable";
+import updateInstallFailedListenerInjectable from "./update-install-failed-listener.injectable";
 import updatesPreferenceBlockInjectable from "./updates-preference-block.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -14,6 +16,16 @@ import type { DiContainerForInjection } from "@ogre-tools/injectable";
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     di.register(updateAvailableListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(updateDownloadedListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(updateInstallFailedListenerInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

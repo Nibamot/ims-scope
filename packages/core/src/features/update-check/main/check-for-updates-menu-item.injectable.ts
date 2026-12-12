@@ -12,9 +12,11 @@ import productNameInjectable from "../../../common/vars/product-name.injectable"
 import electronDialogInjectable from "../../../main/electron-app/features/electron-dialog.injectable";
 import applicationMenuItemInjectionToken from "../../application-menu/main/menu-items/application-menu-item-injection-token";
 import userPreferencesStateInjectable from "../../user-preferences/common/state.injectable";
+import canSelfUpdateInjectable from "./can-self-update.injectable";
 import checkForUpdateInjectable from "./check-for-update.injectable";
 import packageManagerUpgradeInjectable from "./package-manager-upgrade.injectable";
 import { reportManualUpdateCheck } from "./report-manual-update-check";
+import selfUpdaterInjectable from "./self-updater.injectable";
 import writeToClipboardInjectable from "./write-to-clipboard.injectable";
 
 const checkForUpdatesMenuItemInjectable = getInjectable({
@@ -38,9 +40,11 @@ const checkForUpdatesMenuItemInjectable = getInjectable({
         const dialog = di.inject(electronDialogInjectable);
         const userPreferencesState = di.inject(userPreferencesStateInjectable);
         const getPackageManagerUpgrade = di.inject(packageManagerUpgradeInjectable);
+        const canSelfUpdate = di.inject(canSelfUpdateInjectable);
+        const selfUpdater = di.inject(selfUpdaterInjectable);
 
-        void Promise.all([checkForUpdate(), getPackageManagerUpgrade()])
-          .then(([result, upgrade]) =>
+        void Promise.all([checkForUpdate(), getPackageManagerUpgrade(), canSelfUpdate()])
+          .then(([result, upgrade, canInstall]) =>
             reportManualUpdateCheck(result, {
               productName: di.inject(productNameInjectable),
               showMessageBox: (box) => dialog.showMessageBox(box),
@@ -51,6 +55,19 @@ const checkForUpdatesMenuItemInjectable = getInjectable({
                 }),
               upgrade,
               writeToClipboard: di.inject(writeToClipboardInjectable),
+              installUpdate:
+                canInstall && result.status !== "failed" && result.status !== "up-to-date"
+                  ? () =>
+                      void selfUpdater.install(
+                        {
+                          version: result.release.version,
+                          currentVersion: result.currentVersion,
+                          url: result.release.url,
+                          canInstall,
+                        },
+                        { userInitiated: true },
+                      )
+                  : undefined,
             }),
           )
           .catch((error) => logger.error(`[UPDATE-CHECK]: the manual check failed: ${String(error)}`));

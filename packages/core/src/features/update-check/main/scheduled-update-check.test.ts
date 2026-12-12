@@ -17,6 +17,9 @@ describe("runScheduledUpdateCheck", () => {
   let notifyUpdateAvailable: ReturnType<typeof vi.fn<(update: UpdateAvailable) => void>>;
   let warn: ReturnType<typeof vi.fn<(message: string) => void>>;
   let getPackageManagerUpgrade: ReturnType<typeof vi.fn<() => Promise<PackageManagerUpgrade | undefined>>>;
+  let installUpdate: ReturnType<typeof vi.fn<(update: UpdateAvailable) => void>>;
+  let canSelfUpdate: boolean;
+  let installAutomatically: boolean;
   let enabled: boolean;
   let skippedVersion: string | undefined;
 
@@ -25,6 +28,9 @@ describe("runScheduledUpdateCheck", () => {
       isEnabled: () => enabled,
       checkForUpdate: () => checkForUpdate({ currentVersion: "2.5.0", requestLatestRelease, skippedVersion }),
       getPackageManagerUpgrade,
+      canSelfUpdate: async () => canSelfUpdate,
+      installAutomatically: () => installAutomatically,
+      installUpdate,
       notifyUpdateAvailable,
       warn,
     });
@@ -34,6 +40,9 @@ describe("runScheduledUpdateCheck", () => {
     notifyUpdateAvailable = vi.fn();
     warn = vi.fn();
     getPackageManagerUpgrade = vi.fn(async () => undefined);
+    installUpdate = vi.fn();
+    canSelfUpdate = false;
+    installAutomatically = true;
     enabled = true;
     skippedVersion = undefined;
   });
@@ -61,6 +70,49 @@ describe("runScheduledUpdateCheck", () => {
       url: "https://github.com/Nibamot/ims-scope/releases/tag/v2.6.0",
       upgrade: { packageManager: "Homebrew", command: "brew upgrade --cask nibamot/ims-scope/ims-scope" },
     });
+  });
+
+  it("downloads and installs the update without asking when the app can update itself", async () => {
+    canSelfUpdate = true;
+
+    await run();
+
+    expect(installUpdate).toHaveBeenCalledWith({
+      version: "2.6.0",
+      currentVersion: "2.5.0",
+      url: "https://github.com/Nibamot/ims-scope/releases/tag/v2.6.0",
+      canInstall: true,
+    });
+    expect(notifyUpdateAvailable).not.toHaveBeenCalled();
+  });
+
+  it("offers to install the update when the user turned automatic installs off", async () => {
+    canSelfUpdate = true;
+    installAutomatically = false;
+
+    await run();
+
+    expect(installUpdate).not.toHaveBeenCalled();
+    expect(notifyUpdateAvailable).toHaveBeenCalledWith(expect.objectContaining({ version: "2.6.0", canInstall: true }));
+  });
+
+  it("never installs an update a package manager owns", async () => {
+    canSelfUpdate = true;
+    getPackageManagerUpgrade.mockResolvedValue(homebrewUpgrade);
+
+    await run();
+
+    expect(installUpdate).not.toHaveBeenCalled();
+    expect(notifyUpdateAvailable.mock.calls[0][0]).not.toHaveProperty("canInstall");
+  });
+
+  it("downloads nothing for a skipped version", async () => {
+    canSelfUpdate = true;
+    skippedVersion = "2.6.0";
+
+    await run();
+
+    expect(installUpdate).not.toHaveBeenCalled();
   });
 
   it("leaves the package manager out of the message when there is none", async () => {
