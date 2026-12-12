@@ -10,6 +10,7 @@ export * from "./link-to-job";
 export * from "./link-to-namespace";
 export * from "./link-to-node";
 export * from "./link-to-object";
+export * from "./link-to-persistent-volume-claim";
 export * from "./link-to-pod";
 export * from "./link-to-priority-class";
 export * from "./link-to-replica-set";

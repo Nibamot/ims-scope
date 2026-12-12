@@ -14,6 +14,7 @@ import { ReactiveDuration } from "../../../renderer/components/duration/reactive
 import eventStoreInjectable from "../../../renderer/components/events/store.injectable";
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
 import { diagnosePod } from "../common/diagnose-pod";
+import { FindingActions } from "./finding-actions";
 import styles from "./pod-diagnosis.module.scss";
 import { PreviousLogs } from "./previous-logs";
 
@@ -92,6 +93,7 @@ const FindingView = ({ finding, pod }: { finding: Finding; pod: Pod }) => (
     {finding.crashLogs && finding.container && (
       <PreviousLogs pod={pod} container={finding.container} instance={finding.crashLogs} />
     )}
+    <FindingActions pod={pod} finding={finding} />
   </div>
 );
 

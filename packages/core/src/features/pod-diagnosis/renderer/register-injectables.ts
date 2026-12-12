@@ -7,6 +7,7 @@
  */
 
 import loadPreviousLogsInjectable from "./load-previous-logs.injectable";
+import openContainerLogsInjectable from "./open-container-logs.injectable";
 import podDiagnosisDetailItemInjectable from "./pod-diagnosis-detail-item.injectable";
 import podDiagnosisPreferenceBlockInjectable from "./pod-diagnosis-preference-block.injectable";
 
@@ -15,6 +16,11 @@ import type { DiContainerForInjection } from "@ogre-tools/injectable";
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
     di.register(loadPreviousLogsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(openContainerLogsInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

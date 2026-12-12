@@ -85,3 +85,15 @@
 .note {
   color: var(--textColorSecondary);
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--margin) calc(var(--margin) * 2);
+  margin-top: var(--margin);
+}
+
+.links {
+  color: var(--textColorSecondary);
+}
