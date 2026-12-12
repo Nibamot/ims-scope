@@ -13,6 +13,11 @@ export interface ScheduledUpdateCheckDependencies {
   isEnabled: () => boolean;
   checkForUpdate: () => Promise<UpdateCheckResult>;
   getPackageManagerUpgrade: () => Promise<PackageManagerUpgrade | undefined>;
+  canSelfUpdate: () => Promise<boolean>;
+  /** Whether to download and install an update without asking first. */
+  installAutomatically: () => boolean;
+  /** Downloads the update in the background; it installs when the app quits. */
+  installUpdate: (update: UpdateAvailable) => void;
   notifyUpdateAvailable: (update: UpdateAvailable) => void;
   warn: (message: string) => void;
 }
@@ -20,12 +25,16 @@ export interface ScheduledUpdateCheckDependencies {
 /**
  * One automatic check. It makes no request when the user turned automatic
  * checks off, says nothing unless there is an update to offer, and only logs a
- * warning when the check fails.
+ * warning when the check fails. An install that can update itself downloads the
+ * update straight away when the user lets it, and says so once it is ready.
  */
 export const runScheduledUpdateCheck = async ({
   isEnabled,
   checkForUpdate,
   getPackageManagerUpgrade,
+  canSelfUpdate,
+  installAutomatically,
+  installUpdate,
   notifyUpdateAvailable,
   warn,
 }: ScheduledUpdateCheckDependencies): Promise<void> => {
@@ -38,13 +47,20 @@ export const runScheduledUpdateCheck = async ({
   switch (result.status) {
     case "update-available": {
       const upgrade = await getPackageManagerUpgrade();
-
-      notifyUpdateAvailable({
+      const canInstall = !upgrade && (await canSelfUpdate());
+      const update: UpdateAvailable = {
         version: result.release.version,
         currentVersion: result.currentVersion,
         url: result.release.url,
         ...(upgrade ? { upgrade } : {}),
-      });
+        ...(canInstall ? { canInstall } : {}),
+      };
+
+      if (canInstall && installAutomatically()) {
+        installUpdate(update);
+      } else {
+        notifyUpdateAvailable(update);
+      }
       break;
     }
     case "failed":

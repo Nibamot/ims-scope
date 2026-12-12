@@ -557,6 +557,27 @@ exports[`preferences - hiding-of-empty-branches, given in preferences page > giv
                       type="checkbox"
                     />
                   </label>
+                  <div
+                    class="mt-2"
+                  >
+                    <label
+                      class="Switch"
+                      data-testid="switch"
+                    >
+                      Download and install updates automatically
+                      <input
+                        checked=""
+                        data-testid="install-updates-automatically-switch"
+                        role="switch"
+                        type="checkbox"
+                      />
+                    </label>
+                  </div>
+                  <small
+                    class="hint"
+                  >
+                    Updates install when you quit. An install from Homebrew, APT, an RPM, the macOS PKG, or the Windows MSI or portable executable is updated the way it was installed instead.
+                  </small>
                 </section>
               </div>
               <div
@@ -1499,6 +1520,27 @@ exports[`preferences - hiding-of-empty-branches, given in preferences page > giv
                       type="checkbox"
                     />
                   </label>
+                  <div
+                    class="mt-2"
+                  >
+                    <label
+                      class="Switch"
+                      data-testid="switch"
+                    >
+                      Download and install updates automatically
+                      <input
+                        checked=""
+                        data-testid="install-updates-automatically-switch"
+                        role="switch"
+                        type="checkbox"
+                      />
+                    </label>
+                  </div>
+                  <small
+                    class="hint"
+                  >
+                    Updates install when you quit. An install from Homebrew, APT, an RPM, the macOS PKG, or the Windows MSI or portable executable is updated the way it was installed instead.
+                  </small>
                 </section>
               </div>
               <div
@@ -2453,6 +2495,27 @@ exports[`preferences - hiding-of-empty-branches, given in preferences page > giv
                       type="checkbox"
                     />
                   </label>
+                  <div
+                    class="mt-2"
+                  >
+                    <label
+                      class="Switch"
+                      data-testid="switch"
+                    >
+                      Download and install updates automatically
+                      <input
+                        checked=""
+                        data-testid="install-updates-automatically-switch"
+                        role="switch"
+                        type="checkbox"
+                      />
+                    </label>
+                  </div>
+                  <small
+                    class="hint"
+                  >
+                    Updates install when you quit. An install from Homebrew, APT, an RPM, the macOS PKG, or the Windows MSI or portable executable is updated the way it was installed instead.
+                  </small>
                 </section>
               </div>
               <div

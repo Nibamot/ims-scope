@@ -80,6 +80,7 @@
     "chalk": "catalog:",
     "chokidar": "catalog:",
     "conf": "catalog:",
+    "electron-updater": "6.8.11",
     "electron-window-state": "catalog:",
     "fs-extra": "catalog:",
     "handlebars": "catalog:",

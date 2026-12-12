@@ -107,6 +107,7 @@
     "cronstrue": "catalog:",
     "dompurify": "catalog:",
     "electron-devtools-installer": "catalog:",
+    "electron-updater": "catalog:",
     "electron-window-state": "catalog:",
     "es-toolkit": "catalog:",
     "fs-extra": "catalog:",

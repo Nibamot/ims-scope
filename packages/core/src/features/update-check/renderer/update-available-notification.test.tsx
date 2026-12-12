@@ -21,6 +21,7 @@ describe("UpdateAvailableNotification", () => {
       productName: "IMS-Scope",
       update,
       onDownload: vi.fn(),
+      onInstall: vi.fn(),
       onCopyCommand: vi.fn(async () => {}),
       onReleaseNotes: vi.fn(),
       onSkip: vi.fn(),
@@ -36,6 +37,16 @@ describe("UpdateAvailableNotification", () => {
     expect(props.onDownload).toHaveBeenCalledOnce();
     expect(screen.queryByTestId("update-available-command")).not.toBeInTheDocument();
     expect(screen.queryByTestId("update-available-copy-command")).not.toBeInTheDocument();
+  });
+
+  it("offers to update when the app can install the update itself", () => {
+    render(<UpdateAvailableNotification {...props} update={{ ...update, canInstall: true }} />);
+
+    fireEvent.click(screen.getByTestId("update-available-install"));
+
+    expect(props.onInstall).toHaveBeenCalledOnce();
+    expect(props.onDownload).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("update-available-download")).not.toBeInTheDocument();
   });
 
   describe("given Homebrew owns the install", () => {

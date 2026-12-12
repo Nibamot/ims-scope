@@ -6,10 +6,16 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import appUpdaterInjectable from "./app-updater.injectable";
+import canSelfUpdateInjectable from "./can-self-update.injectable";
 import checkForUpdateInjectable from "./check-for-update.injectable";
 import checkForUpdatesMenuItemInjectable from "./check-for-updates-menu-item.injectable";
+import installUpdateListenerInjectable from "./install-update-listener.injectable";
+import installUpdateOnQuitInjectable from "./install-update-on-quit.injectable";
 import packageManagerUpgradeInjectable from "./package-manager-upgrade.injectable";
 import repeatUpdateCheckInjectable from "./repeat-update-check.injectable";
+import restartToUpdateListenerInjectable from "./restart-to-update-listener.injectable";
+import selfUpdaterInjectable from "./self-updater.injectable";
 import startScheduledUpdateCheckInjectable from "./start-scheduled-update-check.injectable";
 import updateCheckFetchInjectable from "./update-check-fetch.injectable";
 import writeToClipboardInjectable from "./write-to-clipboard.injectable";
@@ -17,6 +23,16 @@ import writeToClipboardInjectable from "./write-to-clipboard.injectable";
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
+  try {
+    di.register(appUpdaterInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(canSelfUpdateInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
   try {
     di.register(checkForUpdateInjectable);
   } catch (e) {
@@ -28,12 +44,32 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(installUpdateListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(installUpdateOnQuitInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(packageManagerUpgradeInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
   try {
     di.register(repeatUpdateCheckInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(restartToUpdateListenerInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(selfUpdaterInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
