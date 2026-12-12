@@ -8,6 +8,7 @@
 
 import loadPreviousLogsInjectable from "./load-previous-logs.injectable";
 import openContainerLogsInjectable from "./open-container-logs.injectable";
+import podDiagnosisColumnInjectable from "./pod-diagnosis-column.injectable";
 import podDiagnosisDetailItemInjectable from "./pod-diagnosis-detail-item.injectable";
 import podDiagnosisPreferenceBlockInjectable from "./pod-diagnosis-preference-block.injectable";
 
@@ -21,6 +22,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(openContainerLogsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(podDiagnosisColumnInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

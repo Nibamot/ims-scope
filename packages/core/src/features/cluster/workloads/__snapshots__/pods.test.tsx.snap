@@ -904,6 +904,29 @@ exports[`workloads / pods > when navigating to workloads / pods view > given a n
                       />
                     </div>
                     <div
+                      class="TableCell column nowrap sorting"
+                      id="diagnosis"
+                    >
+                      <div
+                        class="content"
+                      >
+                        Diagnosis
+                      </div>
+                      <i
+                        class="Icon sortIcon material focusable"
+                      >
+                        <span
+                          class="icon"
+                          data-icon-name="arrow_drop_down"
+                        >
+                          arrow_drop_down
+                        </span>
+                      </i>
+                      <div
+                        class="resize-handle"
+                      />
+                    </div>
+                    <div
                       class="TableCell logs nowrap"
                       id="logs"
                     >
@@ -1057,6 +1080,9 @@ exports[`workloads / pods > when navigating to workloads / pods view > given a n
                           >
                             Waiting
                           </div>
+                          <div
+                            class="TableCell column"
+                          />
                           <div
                             class="TableCell logs"
                           >
@@ -2133,6 +2159,29 @@ exports[`workloads / pods > when navigating to workloads / pods view > given no 
                         class="content"
                       >
                         Status
+                      </div>
+                      <i
+                        class="Icon sortIcon material focusable"
+                      >
+                        <span
+                          class="icon"
+                          data-icon-name="arrow_drop_down"
+                        >
+                          arrow_drop_down
+                        </span>
+                      </i>
+                      <div
+                        class="resize-handle"
+                      />
+                    </div>
+                    <div
+                      class="TableCell column nowrap sorting"
+                      id="diagnosis"
+                    >
+                      <div
+                        class="content"
+                      >
+                        Diagnosis
                       </div>
                       <i
                         class="Icon sortIcon material focusable"
@@ -3227,6 +3276,29 @@ exports[`workloads / pods > when navigating to workloads / pods view > given pod
                         class="content"
                       >
                         Status
+                      </div>
+                      <i
+                        class="Icon sortIcon material focusable"
+                      >
+                        <span
+                          class="icon"
+                          data-icon-name="arrow_drop_down"
+                        >
+                          arrow_drop_down
+                        </span>
+                      </i>
+                      <div
+                        class="resize-handle"
+                      />
+                    </div>
+                    <div
+                      class="TableCell column nowrap sorting"
+                      id="diagnosis"
+                    >
+                      <div
+                        class="content"
+                      >
+                        Diagnosis
                       </div>
                       <i
                         class="Icon sortIcon material focusable"

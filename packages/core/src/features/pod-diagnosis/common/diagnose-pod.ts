@@ -22,6 +22,23 @@ export type FindingKind =
 
 export type FindingSeverity = "error" | "warning";
 
+/** A few words for each kind of finding, short enough for a table cell. */
+export const findingLabels: Record<FindingKind, string> = {
+  evicted: "Evicted",
+  unschedulable: "Unschedulable",
+  "mount-failure": "Mount failure",
+  "image-pull": "Image pull",
+  "config-error": "Cannot start",
+  "oom-killed": "Out of memory",
+  "crash-loop": "Crash loop",
+  exited: "Exited",
+  "probe-failure": "Probe failing",
+  "recent-restarts": "Restarted",
+  "stuck-terminating": "Stuck terminating",
+  "not-ready": "Not ready",
+  failed: "Failed",
+};
+
 export interface DiagnosisEvent {
   reason: string;
   message: string;
