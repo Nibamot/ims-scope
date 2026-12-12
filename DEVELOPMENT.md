@@ -97,6 +97,34 @@ kubectl — before writing the lock. Run `mise install` first so `cosign` is on
 hour that build provenance lookups otherwise share across your whole IP. Pass
 `--only <tool>` to refresh a single tool.
 
+### In-app updates
+
+Installs that can replace themselves download and install new releases with
+`electron-updater`: the macOS app copied from the DMG, the Linux AppImage and
+the Windows NSIS install. By default the update downloads in the background and
+installs when the app quits ("Download and install updates automatically" in
+Preferences > Application). Every other install (Homebrew, APT, RPM, the macOS
+PKG, the Windows MSI or portable executable, a development build) is pointed at
+the release page or its package manager instead; `detect-self-update.ts` in
+`packages/core/src/features/update-check/main` decides which is which.
+
+The updater reads `latest.yml` (Windows), `latest-mac.yml` and
+`latest-linux[-arm64].yml` from the GitHub release. electron-builder writes
+them, but the release workflow renames, signs and builds each architecture
+separately, so `release.yaml` keeps them correct:
+
+- `ims-scope/build/update-info.cjs` follows each rename and recomputes the
+  SHA-512 of every file after signing; electron-updater refuses a download
+  whose checksum does not match.
+- `publish-update-info` merges the x64 and arm64 halves of `latest.yml` and
+  `latest-mac.yml`, amd64 files first (electron-updater matches `x64` in the
+  file name and otherwise takes the first file).
+- The Windows installers are built from a prepackaged directory, which does
+  not get `resources/app-update.yml`, so the workflow writes it.
+
+A release made before this has no update files, so the first version with the
+updater has to be installed by hand; from then on, the app updates itself.
+
 ### Cross compilation
 
 The official binary packages are built in a native environment, however you can
