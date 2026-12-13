@@ -83,6 +83,7 @@ export interface StatusProvider<K> {
 
 export interface KubeObjectStoreOptions {
   limit?: number;
+  /** The most items kept after a watch event; unlimited when not set. */
   bufferSize?: number;
 }
 
@@ -151,7 +152,7 @@ export class KubeObjectStore<
   ) {
     super();
     this.limit = opts?.limit;
-    this.bufferSize = opts?.bufferSize ?? 50_000;
+    this.bufferSize = opts?.bufferSize ?? Infinity;
 
     makeObservable(this);
     autoBind(this);
