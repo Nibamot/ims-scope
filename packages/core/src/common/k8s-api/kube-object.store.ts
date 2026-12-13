@@ -83,6 +83,7 @@ export interface StatusProvider<K> {
 
 export interface KubeObjectStoreOptions {
   limit?: number;
+  /** The most items kept after a watch event; unlimited when not set. */
   bufferSize?: number;
 }
 
@@ -151,7 +152,7 @@ export class KubeObjectStore<
   ) {
     super();
     this.limit = opts?.limit;
-    this.bufferSize = opts?.bufferSize ?? 50_000;
+    this.bufferSize = opts?.bufferSize ?? Infinity;
 
     makeObservable(this);
     autoBind(this);
@@ -288,7 +289,11 @@ export class KubeObjectStore<
     for (const result of results) {
       switch (result.status) {
         case "fulfilled":
-          res.push(...(result.value ?? []));
+          // Not push(...items): spreading passes every item as an argument, and a namespace with
+          // more than about 125,000 objects of a kind exceeds what a call takes.
+          for (const item of result.value ?? []) {
+            res.push(item);
+          }
           break;
 
         case "rejected":
