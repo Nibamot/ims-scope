@@ -12,7 +12,6 @@ import type { Logger } from "@nibamot/logger";
 import type { AsyncResult } from "@nibamot/utilities";
 
 import type { KubernetesObject } from "@kubernetes/client-node";
-import type { Patch } from "rfc6902";
 
 import type { EmitAppEvent } from "../../common/app-event-bus/emit-event.injectable";
 import type { Cluster } from "../../common/cluster/cluster";
@@ -46,35 +45,6 @@ export class ResourceApplier {
     await kubectl.ensureKubectl();
 
     return kubectl.getPath();
-  }
-
-  /**
-   * Patch a kube resource's manifest, throwing any error that occurs.
-   * @param name The name of the kube resource
-   * @param kind The kind of the kube resource
-   * @param patch The list of JSON operations
-   * @param ns The optional namespace of the kube resource
-   */
-  async patch(name: string, kind: string, patch: Patch, ns?: string): Promise<string> {
-    this.dependencies.emitAppEvent({ name: "resource", action: "patch" });
-
-    const kubectlPath = await this.getKubectlPath();
-    const proxyKubeconfigPath = await this.dependencies.proxyKubeconfigManager.ensurePath();
-    const args = ["--kubeconfig", proxyKubeconfigPath, "patch", kind, name];
-
-    if (ns) {
-      args.push("--namespace", ns);
-    }
-
-    args.push("--type", "json", "--patch", JSON.stringify(patch), "-o", "json");
-
-    const result = await this.dependencies.execFile(kubectlPath, args);
-
-    if (result.callWasSuccessful) {
-      return result.response;
-    }
-
-    throw result.error.stderr || result.error.message;
   }
 
   async create(resource: string): AsyncResult<string, string> {
