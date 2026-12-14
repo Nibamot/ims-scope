@@ -262,6 +262,40 @@ exports[`reactively hide kube object detail item > renders 1`] = `
               role="button"
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-0"
@@ -1138,6 +1172,40 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-2"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/workloads"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-2"
               aria-disabled="false"

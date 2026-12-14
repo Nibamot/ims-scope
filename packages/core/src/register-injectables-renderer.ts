@@ -13,6 +13,8 @@ import { registerInjectables as registerFeaturesFeaturesClusterExecuteRendererIn
 import { registerInjectables as registerFeaturesFeaturesClusterInjectables } from "./features/cluster/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterStateSyncRendererInjectables } from "./features/cluster/state-sync/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesClusterStorageRendererInjectables } from "./features/cluster/storage/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesClusterProblemsInjectables } from "./features/cluster-problems/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesClusterProblemsRendererInjectables } from "./features/cluster-problems/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesDebugContainersRendererInjectables } from "./features/debug-containers/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionsEnabledRendererInjectables } from "./features/extensions/enabled/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesExtensionsNavigateRendererInjectables } from "./features/extensions/navigate/renderer/register-injectables";
@@ -66,6 +68,8 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesClusterExecuteRendererInjectables(di);
   registerFeaturesFeaturesClusterStateSyncRendererInjectables(di);
   registerFeaturesFeaturesClusterStorageRendererInjectables(di);
+  registerFeaturesFeaturesClusterProblemsRendererInjectables(di);
+  registerFeaturesFeaturesClusterProblemsInjectables(di);
   registerFeaturesFeaturesDebugContainersRendererInjectables(di);
   registerFeaturesFeaturesExtensionsInjectables(di);
   registerFeaturesFeaturesExtensionsEnabledRendererInjectables(di);
