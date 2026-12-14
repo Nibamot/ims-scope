@@ -1,0 +1,122 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--margin) * 3);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--margin) * 2);
+}
+
+.title {
+  flex: 1 0 auto;
+}
+
+.filter {
+  width: 300px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--margin);
+}
+
+.sectionTitle {
+  font-weight: bold;
+}
+
+.hint {
+  color: var(--textColorSecondary);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    text-align: left;
+    font-weight: normal;
+    color: var(--textColorSecondary);
+    padding: calc(var(--padding) / 2) var(--padding);
+    border-bottom: 1px solid var(--borderFaintColor);
+  }
+
+  td {
+    padding: calc(var(--padding) / 2) var(--padding);
+    border-bottom: 1px solid var(--borderFaintColor);
+    vertical-align: top;
+  }
+}
+
+.openable {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tableBgcSelected);
+  }
+}
+
+.selected {
+  background: var(--tableBgcSelected);
+}
+
+.severityColumn {
+  width: 24px;
+}
+
+.severityIcon {
+  color: var(--colorWarning);
+
+  .error & {
+    color: var(--colorError);
+  }
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.name {
+  word-break: break-all;
+}
+
+.summary {
+  width: 50%;
+  color: var(--textColorSecondary);
+}
+
+.healthy {
+  display: flex;
+  align-items: center;
+  gap: var(--margin);
+}
+
+.healthyIcon {
+  color: var(--colorSuccess);
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--margin) / 2);
+  color: var(--textColorSecondary);
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--margin);
+  }
+}
+
+.noteIcon {
+  flex: none;
+}

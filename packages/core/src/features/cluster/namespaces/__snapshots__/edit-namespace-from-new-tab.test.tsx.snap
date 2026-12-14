@@ -93,6 +93,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               role="button"
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-0"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-0"
@@ -932,6 +966,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-63"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-63"
               aria-disabled="false"
@@ -1798,6 +1866,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-37"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-37"
               aria-disabled="false"
@@ -2755,6 +2857,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               role="button"
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-48"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-48"
@@ -3646,6 +3782,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-53"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-53"
               aria-disabled="false"
@@ -4646,6 +4816,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-56"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-56"
               aria-disabled="false"
@@ -5655,6 +5859,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               role="button"
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-42"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-42"
@@ -6612,6 +6850,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-7"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-7"
               aria-disabled="false"
@@ -7578,6 +7850,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               role="button"
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-19"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-19"
@@ -8521,6 +8827,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-12"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-12"
               aria-disabled="false"
@@ -9478,6 +9818,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               role="button"
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-4"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-4"
@@ -10428,6 +10802,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               role="button"
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-35"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-35"
@@ -11176,6 +11584,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-26"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-26"
               aria-disabled="false"
@@ -12142,6 +12584,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               role="button"
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-30"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-30"
@@ -13092,6 +13568,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               role="button"
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div
+              aria-describedby="DndDescribedBy-32"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
             />
             <div
               aria-describedby="DndDescribedBy-32"
@@ -14035,6 +14545,40 @@ exports[`cluster/namespaces - edit namespace from new tab > when navigating to n
               style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
               tabindex="0"
             />
+            <div
+              aria-describedby="DndDescribedBy-28"
+              aria-disabled="false"
+              aria-roledescription="sortable"
+              role="button"
+              style="pointer-events: auto; opacity: 1; transition: transform 0ms linear;"
+              tabindex="0"
+            >
+              <div
+                class="SidebarItem"
+                data-is-active-test="false"
+                data-testid="sidebar-item-problems"
+              >
+                <a
+                  class="navItem"
+                  data-testid="link-for-sidebar-item-problems"
+                  href="/namespaces"
+                >
+                  <i
+                    class="Icon material focusable"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="report_problem"
+                    >
+                      report_problem
+                    </span>
+                  </i>
+                  <span>
+                    Problems
+                  </span>
+                </a>
+              </div>
+            </div>
             <div
               aria-describedby="DndDescribedBy-28"
               aria-disabled="false"
