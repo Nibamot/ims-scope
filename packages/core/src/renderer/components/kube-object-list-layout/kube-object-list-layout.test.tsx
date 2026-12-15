@@ -7,6 +7,7 @@
 import type { DiContainer } from "@ogre-tools/injectable";
 import "@testing-library/jest-dom/vitest";
 
+import { Pod } from "@nibamot/kube-object";
 import { podListLayoutColumnInjectionToken } from "@nibamot/list-layout";
 import { act } from "@testing-library/react";
 import { observable, runInAction } from "mobx";
@@ -119,6 +120,72 @@ describe("kube-object-list-layout", () => {
         );
 
         expect(result.getByPlaceholderText("Search My Custom Items...")).toBeInTheDocument();
+      });
+    });
+
+    describe("given the details of a pod open before the store loads", () => {
+      const pods = Array.from(
+        { length: 100 },
+        (_, index) =>
+          new Pod({
+            apiVersion: "v1",
+            kind: "Pod",
+            metadata: {
+              name: `pod-${String(index).padStart(3, "0")}`,
+              namespace: "default",
+              uid: `uid-${index}`,
+              resourceVersion: "1",
+              selfLink: `/pods/pod-${index}`,
+            },
+          }),
+      );
+      let result: RenderResult;
+
+      // The drawer loads the open object on its own, so the store holds it alone until the list loads.
+      beforeEach(() => {
+        // jsdom has no scrollTo. Without it react-window only pretends to scroll, and forgets that on
+        // the next render, whereas in the app the list keeps its scroll position.
+        HTMLElement.prototype.scrollTo = function (this: HTMLElement, options?: ScrollToOptions | number) {
+          if (typeof options === "object") {
+            this.scrollTop = options.top ?? this.scrollTop;
+            this.dispatchEvent(new Event("scroll"));
+          }
+        } as typeof HTMLElement.prototype.scrollTo;
+
+        di.override(kubeSelectedUrlParamInjectable, () => ({ get: () => "/pods/pod-80" }));
+        runInAction(() => {
+          podStore.isLoaded = false;
+          podStore.items.replace([pods[80]]);
+        });
+        result = render(
+          <KubeObjectListLayout
+            className="Pods"
+            store={podStore}
+            items={podStore.items}
+            renderHeaderTitle="Pods"
+            tableProps={{ virtualHeight: 200 }}
+            renderTableContents={(pod) => [
+              <span key="pod" data-testid="pod">
+                {pod.getName()}
+              </span>,
+            ]}
+          />,
+        );
+      });
+
+      afterEach(() => {
+        Reflect.deleteProperty(HTMLElement.prototype, "scrollTo");
+      });
+
+      it("scrolls to the pod once the store has loaded", () => {
+        act(() =>
+          runInAction(() => {
+            podStore.items.replace(pods);
+            podStore.isLoaded = true;
+          }),
+        );
+
+        expect(result.queryAllByTestId("pod").map((cell) => cell.textContent)).toContain("pod-080");
       });
     });
 

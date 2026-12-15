@@ -110,12 +110,20 @@ function VirtualListInner<T extends { getId(): string } | string>({
     return () => setRef(outerRef, null);
   }, [listApi, outerRef]);
 
+  // Scroll to the selected item once, so that updates leave the list where the user scrolled it.
+  const scrolledToItemId = useRef<string | undefined>(undefined);
+  // The list has no height until the browser measures it, and where to scroll depends on the height.
+  const [isMeasured, setIsMeasured] = useState(false);
+
   useEffect(() => {
-    if (selectedItemId) {
+    if (!selectedItemId) {
+      scrolledToItemId.current = undefined;
+    } else if (listApi && isMeasured && selectedItemId !== scrolledToItemId.current) {
       const index = items.findIndex((item) => selectedItemId === (typeof item === "string" ? item : item.getId()));
 
       if (index >= 0) {
-        listApi?.scrollToRow({ index, align: "smart" });
+        listApi.scrollToRow({ index, align: "smart" });
+        scrolledToItemId.current = selectedItemId;
       }
     }
 
@@ -139,6 +147,7 @@ function VirtualListInner<T extends { getId(): string } | string>({
         defaultHeight={initialListHeight}
         listRef={setListApi}
         onScroll={onScroll}
+        onResize={({ height }) => setIsMeasured(height > 0)}
         style={{ width, height: typeof fixedHeight === "number" ? fixedHeight : "100%" }}
       />
     </div>
