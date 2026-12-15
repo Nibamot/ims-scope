@@ -50,7 +50,7 @@ const finding = (overrides: Partial<Finding>): Finding => ({
   ...overrides,
 });
 
-const renderActions = (pod: Pod, f: Finding) => {
+const renderActions = (pod: Pod, f: Finding, deleted = false) => {
   const openContainerLogs = vi.fn();
   const debugDialog = { open: vi.fn(), set: vi.fn() };
   const di = getDiForUnitTesting();
@@ -67,7 +67,7 @@ const renderActions = (pod: Pod, f: Finding) => {
   di.override(openContainerLogsInjectable, () => openContainerLogs);
   di.override(debugContainerDialogStateInjectable, () => debugDialog as unknown as DebugContainerDialogState);
 
-  const result = renderFor(di)(<FindingActions pod={pod} finding={f} />);
+  const result = renderFor(di)(<FindingActions pod={pod} finding={f} deleted={deleted} />);
 
   return { ...result, openContainerLogs, debugDialog };
 };
@@ -109,6 +109,18 @@ describe("FindingActions", () => {
 
     expect(screen.getByTestId("pod-diagnosis-open-logs")).toBeInTheDocument();
     expect(screen.queryByTestId("pod-diagnosis-debug")).not.toBeInTheDocument();
+  });
+
+  it("offers neither logs nor debugging for a deleted pod", () => {
+    const { container } = renderActions(makePod(), finding({ crashLogs: "previous" }), true);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("still links the node of a deleted pod", () => {
+    renderActions(makePod(), finding({ kind: "evicted" }), true);
+
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/details/api/v1/nodes/node-1");
   });
 
   it.each(["image-pull", "config-error"] as const)("offers nothing for a container that never started (%s)", (kind) => {

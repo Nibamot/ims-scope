@@ -10,6 +10,7 @@ import { expect, it, vi } from "vitest";
 import directoryForUserDataInjectable from "../../../common/app-paths/directory-for-user-data/directory-for-user-data.injectable";
 import rendererExtensionsInjectable from "../../../extensions/renderer-extensions.injectable";
 import eventStoreInjectable from "../../../renderer/components/events/store.injectable";
+import currentKubeObjectInDetailsInjectable from "../../../renderer/components/kube-object-details/current-kube-object-in-details.injectable";
 import { renderFor } from "../../../renderer/components/test-utils/renderFor";
 import { getDiForUnitTesting } from "../../../renderer/getDiForUnitTesting";
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
@@ -93,7 +94,7 @@ const backOff = new KubeEvent({
   },
 } as ConstructorParameters<typeof KubeEvent>[0]);
 
-const renderDiagnosis = (object: KubeObject, events: KubeEvent[] = []) => {
+const renderDiagnosis = (object: KubeObject, events: KubeEvent[] = [], deleted = false) => {
   const unsubscribe = vi.fn();
   const subscribeStores = vi.fn(() => unsubscribe);
   const getEventsByObject = vi.fn(() => events);
@@ -105,6 +106,11 @@ const renderDiagnosis = (object: KubeObject, events: KubeEvent[] = []) => {
   di.override(subscribeStoresInjectable, () => subscribeStores);
   di.override(eventStoreInjectable, () => ({ getEventsByObject }) as unknown as EventStore);
   di.override(loadPreviousLogsInjectable, () => loadPreviousLogs);
+  di.override(currentKubeObjectInDetailsInjectable, () => ({
+    value: computed(() => ({ object, deleted })),
+    pending: computed(() => false),
+    invalidate: () => {},
+  }));
 
   const result = renderFor(di)(<PodDiagnosis object={object} />);
 
@@ -135,6 +141,14 @@ it("explains a crashing pod with its exit code, restarts, related warnings and l
     "panic: missing env DATABASE_URL",
   );
   expect(loadPreviousLogs).toHaveBeenCalledWith(crashingPod, "api", "previous", expect.any(AbortSignal));
+});
+
+it("keeps the findings of a deleted pod, without the logs and debug buttons", () => {
+  renderDiagnosis(crashingPod, [backOff], true);
+
+  expect(screen.getByTestId("pod-diagnosis-crash-loop")).toHaveTextContent('Container "api" keeps crashing');
+  expect(screen.queryByTestId("pod-diagnosis-open-logs")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("pod-diagnosis-debug")).not.toBeInTheDocument();
 });
 
 it("shows nothing for a healthy pod", () => {
