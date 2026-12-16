@@ -119,6 +119,14 @@ export class JsonApiErrorParsed {
     return this.error.code === DOMException.ABORT_ERR;
   }
 
+  /**
+   * The `code` of the Kubernetes `Status` in the body of the response, undefined when the body
+   * was not a `Status`.
+   */
+  get code(): number | undefined {
+    return this.error.code;
+  }
+
   toString() {
     return this.messages.join("\n");
   }

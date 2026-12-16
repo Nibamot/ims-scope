@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { DrawerTitle } from "../../../renderer/components/drawer";
 import { ReactiveDuration } from "../../../renderer/components/duration/reactive-duration";
 import eventStoreInjectable from "../../../renderer/components/events/store.injectable";
+import currentKubeObjectInDetailsInjectable from "../../../renderer/components/kube-object-details/current-kube-object-in-details.injectable";
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
 import { diagnosePod } from "../common/diagnose-pod";
 import { FindingActions } from "./finding-actions";
@@ -29,10 +30,11 @@ export interface PodDiagnosisProps extends KubeObjectDetailsProps<KubeObject> {}
 interface Dependencies {
   getEventsByObject: (object: KubeObject) => KubeEvent[];
   subscribeToEvents: () => () => void;
+  isDeleted: () => boolean;
 }
 
 const NonInjectedPodDiagnosis = observer(
-  ({ object, getEventsByObject, subscribeToEvents }: PodDiagnosisProps & Dependencies) => {
+  ({ object, getEventsByObject, subscribeToEvents, isDeleted }: PodDiagnosisProps & Dependencies) => {
     useEffect(() => subscribeToEvents(), []);
 
     if (!(object instanceof Pod)) {
@@ -46,18 +48,25 @@ const NonInjectedPodDiagnosis = observer(
       return null;
     }
 
+    const deleted = isDeleted();
+
     return (
       <section className={styles.diagnosis} data-testid="pod-diagnosis">
         <DrawerTitle>Diagnosis</DrawerTitle>
         {findings.map((finding) => (
-          <FindingView key={`${finding.kind}:${finding.container ?? ""}`} finding={finding} pod={object} />
+          <FindingView
+            key={`${finding.kind}:${finding.container ?? ""}`}
+            finding={finding}
+            pod={object}
+            deleted={deleted}
+          />
         ))}
       </section>
     );
   },
 );
 
-const FindingView = ({ finding, pod }: { finding: Finding; pod: Pod }) => (
+const FindingView = ({ finding, pod, deleted }: { finding: Finding; pod: Pod; deleted: boolean }) => (
   <div className={cssNames(styles.finding, styles[finding.severity])} data-testid={`pod-diagnosis-${finding.kind}`}>
     <div className={styles.summary}>
       <Icon small material={finding.severity === "error" ? "error" : "warning"} className={styles.icon} />
@@ -93,19 +102,21 @@ const FindingView = ({ finding, pod }: { finding: Finding; pod: Pod }) => (
     {finding.crashLogs && finding.container && (
       <PreviousLogs pod={pod} container={finding.container} instance={finding.crashLogs} />
     )}
-    <FindingActions pod={pod} finding={finding} />
+    <FindingActions pod={pod} finding={finding} deleted={deleted} />
   </div>
 );
 
 export const PodDiagnosis = withInjectables<Dependencies, PodDiagnosisProps>(NonInjectedPodDiagnosis, {
   getProps: (di, props) => {
     const eventStore = di.inject(eventStoreInjectable);
+    const currentKubeObject = di.inject(currentKubeObjectInDetailsInjectable);
     const subscribeStores: SubscribeStores = di.inject(subscribeStoresInjectable);
 
     return {
       ...props,
       getEventsByObject: (object) => eventStore.getEventsByObject(object),
       subscribeToEvents: () => subscribeStores([eventStore]),
+      isDeleted: () => Boolean(currentKubeObject.value.get()?.deleted),
     };
   },
 });

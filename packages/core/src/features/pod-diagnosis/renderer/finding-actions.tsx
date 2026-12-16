@@ -20,6 +20,8 @@ import type { OpenContainerLogs } from "./open-container-logs.injectable";
 export interface FindingActionsProps {
   pod: Pod;
   finding: Finding;
+  /** The pod is gone from the cluster, so it has no logs to open and no container to debug */
+  deleted?: boolean;
 }
 
 interface Dependencies {
@@ -44,10 +46,11 @@ const nodeKinds = new Set<FindingKind>(["evicted", "stuck-terminating"]);
 const NonInjectedFindingActions = ({
   pod,
   finding,
+  deleted = false,
   openContainerLogs,
   debugDialog,
 }: FindingActionsProps & Dependencies) => {
-  const container = ranKinds.has(finding.kind) ? finding.container : undefined;
+  const container = !deleted && ranKinds.has(finding.kind) ? finding.container : undefined;
   const claims = claimKinds.has(finding.kind) ? claimNames(pod) : [];
   const nodeName = nodeKinds.has(finding.kind) ? pod.spec?.nodeName : undefined;
   // Only a regular container can be the target of a debug container
