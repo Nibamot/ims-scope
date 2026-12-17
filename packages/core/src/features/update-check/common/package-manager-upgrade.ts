@@ -12,9 +12,11 @@ export interface PackageManagerUpgrade {
   command: string;
 }
 
+// `brew upgrade` refreshes the taps only once a day by default, so without
+// `brew update` it can miss the release the app has just offered.
 export const homebrewUpgrade: PackageManagerUpgrade = {
   packageManager: "Homebrew",
-  command: "brew upgrade --cask nibamot/ims-scope/ims-scope",
+  command: "brew update && brew upgrade --cask nibamot/ims-scope/ims-scope",
 };
 
 export const aptUpgrade: PackageManagerUpgrade = {

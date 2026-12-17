@@ -68,7 +68,10 @@ describe("runScheduledUpdateCheck", () => {
       version: "2.6.0",
       currentVersion: "2.5.0",
       url: "https://github.com/Nibamot/ims-scope/releases/tag/v2.6.0",
-      upgrade: { packageManager: "Homebrew", command: "brew upgrade --cask nibamot/ims-scope/ims-scope" },
+      upgrade: {
+        packageManager: "Homebrew",
+        command: "brew update && brew upgrade --cask nibamot/ims-scope/ims-scope",
+      },
     });
   });
 
