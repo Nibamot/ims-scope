@@ -94,6 +94,7 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
       >
         {item.getIcon?.()}
         <span>{item.title}</span>
+        {item.getBadge?.()}
         {isExpandable && (
           <Icon
             className={styles.expandIcon}

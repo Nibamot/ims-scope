@@ -3,8 +3,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-/** Where a problem belongs: the parts that run the cluster, or what runs on it. */
-export type ProblemArea = "components" | "workloads";
+/** Where a problem belongs: the parts that run the cluster, what runs on it, or the certificates it serves. */
+export type ProblemArea = "components" | "workloads" | "certificates";
 
 export type ProblemSeverity = "error" | "warning";
 

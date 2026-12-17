@@ -6,8 +6,10 @@
 import { Icon } from "@nibamot/icon";
 import { Spinner } from "@nibamot/spinner";
 import { withInjectables } from "@ogre-tools/injectable-react";
+import { comparer, reaction } from "mobx";
 import { observer } from "mobx-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import clusterFrameContextForNamespacedResourcesInjectable from "../../../renderer/cluster-frame-context/for-namespaced-resources.injectable";
 import eventStoreInjectable from "../../../renderer/components/events/store.injectable";
 import kubeSelectedUrlParamInjectable from "../../../renderer/components/kube-detail-params/kube-selected-url.injectable";
 import toggleKubeDetailsPaneInjectable from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
@@ -21,26 +23,51 @@ import jobStoreInjectable from "../../../renderer/components/workloads-jobs/stor
 import podStoreInjectable from "../../../renderer/components/workloads-pods/store.injectable";
 import statefulSetStoreInjectable from "../../../renderer/components/workloads-statefulsets/store.injectable";
 import subscribeStoresInjectable from "../../../renderer/kube-watch-api/subscribe-stores.injectable";
+import { certificateProblems } from "../common/find-certificate-problems";
+import { sortProblems } from "../common/problem";
 import styles from "./cluster-problems-page.module.scss";
+import {
+  clusterProblemsStateInjectable,
+  refreshClusterComponentsInjectable,
+  refreshTlsCertificatesInjectable,
+} from "./cluster-problems-state.injectable";
 import { componentProblemsAndNotes } from "./component-problems";
-import loadClusterComponentsInjectable from "./load-cluster-components.injectable";
 import { ProblemTable } from "./problem-table";
 import { workloadProblems } from "./workload-problems";
 
+import type { ClusterContext } from "../../../renderer/cluster-frame-context/cluster-frame-context";
 import type { ToggleKubeDetailsPane } from "../../../renderer/components/kube-detail-params/toggle-details.injectable";
 import type { NodeStore } from "../../../renderer/components/nodes/store";
 import type { SubscribeStores } from "../../../renderer/kube-watch-api/kube-watch-api";
 import type { PageParam } from "../../../renderer/navigation/page-param";
-import type { ClusterComponents, LoadClusterComponents } from "./load-cluster-components.injectable";
+import type { ClusterProblemsState } from "./cluster-problems-state.injectable";
 import type { WorkloadStores } from "./workload-problems";
 
 /** How often the parts that are not watched (kube-system, /readyz, certificate requests) are read again. */
 export const componentsRefreshMs = 30 * 1000;
 
+/** How often the TLS secrets are read again; certificates change rarely. */
+export const certificatesRefreshMs = 5 * 60 * 1000;
+
+const Notes = ({ notes, testId }: { notes: string[]; testId: string }) =>
+  notes.length > 0 ? (
+    <ul className={styles.notes} data-testid={testId}>
+      {notes.map((note) => (
+        <li key={note}>
+          <Icon small material="visibility_off" className={styles.noteIcon} />
+          {note}
+        </li>
+      ))}
+    </ul>
+  ) : null;
+
 interface Dependencies extends WorkloadStores {
   subscribeStores: SubscribeStores;
   nodeStore: NodeStore;
-  loadClusterComponents: LoadClusterComponents;
+  state: ClusterProblemsState;
+  clusterContext: ClusterContext;
+  refreshClusterComponents: () => Promise<void>;
+  refreshTlsCertificates: () => Promise<void>;
   toggleKubeDetailsPane: ToggleKubeDetailsPane;
   kubeSelectedUrlParam: PageParam<string>;
 }
@@ -49,15 +76,17 @@ const NonInjectedClusterProblemsPage = observer(
   ({
     subscribeStores,
     nodeStore,
-    loadClusterComponents,
+    state,
+    clusterContext,
+    refreshClusterComponents,
+    refreshTlsCertificates,
     toggleKubeDetailsPane,
     kubeSelectedUrlParam,
     ...stores
   }: Dependencies) => {
     const { podStore, eventStore, deploymentStore, statefulSetStore, daemonSetStore, jobStore, claimStore } = stores;
 
-    const [components, setComponents] = useState<ClusterComponents | undefined>(undefined);
-    const [now, setNow] = useState(() => new Date());
+    const { components, tlsCertificates, now } = state;
 
     useEffect(
       () =>
@@ -85,25 +114,25 @@ const NonInjectedClusterProblemsPage = observer(
     );
 
     useEffect(() => {
-      let current = true;
+      void refreshClusterComponents();
+      const timer = setInterval(() => void refreshClusterComponents(), componentsRefreshMs);
 
-      const refresh = async () => {
-        const loaded = await loadClusterComponents();
+      return () => clearInterval(timer);
+    }, [refreshClusterComponents]);
 
-        if (current) {
-          setComponents(loaded);
-          setNow(new Date());
-        }
-      };
-
-      void refresh();
-      const timer = setInterval(() => void refresh(), componentsRefreshMs);
+    useEffect(() => {
+      const stopFollowingNamespaces = reaction(
+        () => clusterContext.contextNamespaces.slice(),
+        () => void refreshTlsCertificates(),
+        { fireImmediately: true, equals: comparer.shallow },
+      );
+      const timer = setInterval(() => void refreshTlsCertificates(), certificatesRefreshMs);
 
       return () => {
-        current = false;
+        stopFollowingNamespaces();
         clearInterval(timer);
       };
-    }, [loadClusterComponents]);
+    }, [clusterContext, refreshTlsCertificates]);
 
     const selected = kubeSelectedUrlParam.get();
     const workloads = workloadProblems(stores, now);
@@ -135,16 +164,7 @@ const NonInjectedClusterProblemsPage = observer(
                 testId="cluster-problems-components-table"
               />
             )}
-            {notes.length > 0 && (
-              <ul className={styles.notes} data-testid="cluster-problems-notes">
-                {notes.map((note) => (
-                  <li key={note}>
-                    <Icon small material="visibility_off" className={styles.noteIcon} />
-                    {note}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <Notes notes={notes} testId="cluster-problems-notes" />
           </section>
 
           <section className={styles.section} data-testid="cluster-problems-workloads">
@@ -161,6 +181,27 @@ const NonInjectedClusterProblemsPage = observer(
                 onOpen={toggleKubeDetailsPane}
                 testId="cluster-problems-workloads-table"
               />
+            )}
+          </section>
+
+          <section className={styles.section} data-testid="cluster-problems-certificates">
+            <h6 className={styles.sectionTitle}>TLS certificates</h6>
+            <p className={styles.hint}>
+              The certificates of the TLS secrets in the selected namespaces that expired, or that end soon for how long
+              they were issued.
+            </p>
+            {!tlsCertificates ? (
+              <Spinner />
+            ) : (
+              <>
+                <ProblemTable
+                  problems={sortProblems(certificateProblems(tlsCertificates.certificates, now))}
+                  selected={selected}
+                  onOpen={toggleKubeDetailsPane}
+                  testId="cluster-problems-certificates-table"
+                />
+                <Notes notes={tlsCertificates.notes} testId="cluster-problems-certificates-notes" />
+              </>
             )}
           </section>
         </div>
@@ -180,7 +221,10 @@ export const ClusterProblemsPage = withInjectables<Dependencies>(NonInjectedClus
     jobStore: di.inject(jobStoreInjectable),
     claimStore: di.inject(persistentVolumeClaimStoreInjectable),
     nodeStore: di.inject(nodeStoreInjectable),
-    loadClusterComponents: di.inject(loadClusterComponentsInjectable),
+    state: di.inject(clusterProblemsStateInjectable),
+    clusterContext: di.inject(clusterFrameContextForNamespacedResourcesInjectable),
+    refreshClusterComponents: di.inject(refreshClusterComponentsInjectable),
+    refreshTlsCertificates: di.inject(refreshTlsCertificatesInjectable),
     toggleKubeDetailsPane: di.inject(toggleKubeDetailsPaneInjectable),
     kubeSelectedUrlParam: di.inject(kubeSelectedUrlParamInjectable),
   }),
