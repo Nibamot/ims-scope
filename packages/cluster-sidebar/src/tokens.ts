@@ -16,6 +16,8 @@ export interface SidebarItemRegistration {
   title: StrictReactNode;
   onClick: () => void;
   getIcon?: () => StrictReactNode;
+  /** Shown at the end of the item, such as a count. */
+  getBadge?: () => StrictReactNode;
   isActive?: IComputedValue<boolean>;
   isVisible?: IComputedValue<boolean>;
   orderNumber: number | IComputedValue<number>;
@@ -27,6 +29,8 @@ export interface SidebarItemDeclaration {
   title: StrictReactNode;
   onClick: () => void;
   getIcon?: () => StrictReactNode;
+  /** Shown at the end of the item, such as a count. */
+  getBadge?: () => StrictReactNode;
   isActive: IComputedValue<boolean>;
   isVisible: IComputedValue<boolean>;
   children: SidebarItemDeclaration[];

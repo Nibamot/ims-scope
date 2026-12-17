@@ -11,6 +11,7 @@ import routeIsActiveInjectable from "../../../renderer/routes/route-is-active.in
 import { getClusterPageMenuOrderInjectable } from "../../user-preferences/common/cluster-page-menu-order.injectable";
 import clusterProblemsRouteInjectable from "../common/cluster-problems-route.injectable";
 import navigateToClusterProblemsInjectable from "../common/navigate-to-cluster-problems.injectable";
+import { ProblemCountBadge } from "./problem-count-badge";
 
 const id = SidebarMenuItem.Problems;
 
@@ -25,6 +26,7 @@ const clusterProblemsSidebarItemInjectable = getInjectable({
       parentId: null,
       title: "Problems",
       getIcon: () => <Icon material="report_problem" />,
+      getBadge: () => <ProblemCountBadge />,
       onClick: di.inject(navigateToClusterProblemsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,

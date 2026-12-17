@@ -1,0 +1,24 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+// The text keeps the color of the sidebar item, readable in every theme and on the active item;
+// only the outline tells errors from warnings.
+.badge {
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 0.85em;
+  line-height: 16px;
+}
+
+.error {
+  border-color: var(--colorError);
+}
+
+.warning {
+  border-color: var(--colorWarning);
+}

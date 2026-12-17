@@ -8,7 +8,14 @@
 
 import clusterProblemsRouteComponentInjectable from "./cluster-problems-route-component.injectable";
 import clusterProblemsSidebarItemInjectable from "./cluster-problems-sidebar-item.injectable";
+import {
+  clusterProblemsStateInjectable,
+  refreshClusterComponentsInjectable,
+  refreshTlsCertificatesInjectable,
+} from "./cluster-problems-state.injectable";
 import loadClusterComponentsInjectable from "./load-cluster-components.injectable";
+import loadTlsCertificatesInjectable from "./load-tls-certificates.injectable";
+import watchClusterProblemsInjectable from "./watch-cluster-problems.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -24,7 +31,32 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
+    di.register(clusterProblemsStateInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
     di.register(loadClusterComponentsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(loadTlsCertificatesInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(refreshClusterComponentsInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(refreshTlsCertificatesInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(watchClusterProblemsInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
