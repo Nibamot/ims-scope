@@ -4,7 +4,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { disposer, getOrInsert, isAbortError, noop, WrappedAbortController } from "@nibamot/utilities";
+import { disposer, isAbortError, noop, WrappedAbortController } from "@nibamot/utilities";
 import { once } from "es-toolkit";
 import { comparer, reaction } from "mobx";
 
@@ -20,49 +20,19 @@ import type { ClusterContext } from "../cluster-frame-context/cluster-frame-cont
 // Kubernetes watch-api client
 // API: https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams
 
-interface SubscribeStoreParams {
-  store: SubscribableStore;
-  parent: AbortController;
-  namespaces: string[] | undefined;
-  onLoadFailure?: (err: any) => void;
+type OnLoadFailure = (err: any) => void;
+
+interface Subscriber {
+  readonly onLoadFailure?: OnLoadFailure;
 }
 
-interface WatchCountDependencies {
-  readonly logger: Logger;
-}
-
-class WatchCount {
-  readonly #data = new Map<SubscribableStore, number>();
-
-  constructor(private readonly dependencies: WatchCountDependencies) {}
-
-  public inc(store: SubscribableStore): number {
-    const newCount = getOrInsert(this.#data, store, 0) + 1;
-
-    this.dependencies.logger.debug(`[KUBE-WATCH-API]: inc() count for ${store.api.apiBase} is now ${newCount}`);
-    this.#data.set(store, newCount);
-
-    return newCount;
-  }
-
-  public dec(store: SubscribableStore): number {
-    const oldCount = this.#data.get(store);
-
-    if (oldCount === undefined) {
-      throw new Error(`Cannot dec count for store that has never been inc: ${store.api.kind}`);
-    }
-
-    const newCount = oldCount - 1;
-
-    if (newCount < 0) {
-      throw new Error(`Cannot dec count more times than it has been inc: ${store.api.kind}`);
-    }
-
-    this.dependencies.logger.debug(`[KUBE-WATCH-API]: dec() count for ${store.api.apiBase} is now ${newCount}`);
-    this.#data.set(store, newCount);
-
-    return newCount;
-  }
+/** The one load and watch of a store that everything following the selected namespaces shares. */
+interface SharedWatch {
+  readonly subscribers: Set<Subscriber>;
+  /** Whether the last load failed, in full or for one of the namespaces. */
+  hasLoadFailed: () => boolean;
+  restart: () => void;
+  stop: () => void;
 }
 
 export interface KubeWatchSubscribeStoreOptions {
@@ -76,7 +46,7 @@ export interface KubeWatchSubscribeStoreOptions {
    * A function that is called when listing fails. If set then blocks errors
    * from rejecting promises
    */
-  onLoadFailure?: (err: any) => void;
+  onLoadFailure?: OnLoadFailure;
 }
 
 interface Dependencies {
@@ -98,80 +68,143 @@ export interface SubscribableStore {
 export type SubscribeStores = (stores: SubscribableStore[], opts?: KubeWatchSubscribeStoreOptions) => Disposer;
 
 export class KubeWatchApi {
-  readonly #watch: WatchCount;
+  readonly #sharedWatches = new Map<SubscribableStore, SharedWatch>();
 
-  constructor(private readonly dependencies: Dependencies) {
-    this.#watch = new WatchCount(this.dependencies);
+  constructor(private readonly dependencies: Dependencies) {}
+
+  private async loadThenSubscribe(
+    store: SubscribableStore,
+    namespaces: string[],
+    abortController: AbortController,
+    onLoadFailure: OnLoadFailure | undefined,
+  ) {
+    const { signal } = abortController;
+
+    try {
+      const loaded = await store.loadAll({ namespaces, reqInit: { signal }, onLoadFailure });
+
+      if (!signal.aborted) {
+        store.subscribe({ onLoadFailure, abortController });
+      }
+
+      return loaded !== undefined;
+    } catch (error) {
+      if (!isAbortError(error)) {
+        this.log(new Error("Loading stores has failed", { cause: error }), {
+          meta: { store, namespaces },
+        });
+      }
+
+      return false;
+    }
   }
 
-  private subscribeStore({ store, parent, namespaces, onLoadFailure }: SubscribeStoreParams): Disposer {
-    const isNamespaceFilterWatch = !namespaces;
+  private startSharedWatch(store: SubscribableStore, first: Subscriber): SharedWatch {
+    const { clusterContext } = this.dependencies;
+    const subscribers = new Set([first]);
+    let controller = new AbortController();
+    let loadFailed = false;
 
-    if (isNamespaceFilterWatch && this.#watch.inc(store) > 1) {
-      // don't load or subscribe to a store more than once
-      return () => this.#watch.dec(store);
-    }
+    const start = () => {
+      controller.abort();
+      controller = new AbortController();
+      loadFailed = false;
 
-    namespaces ??= this.dependencies.clusterContext.contextNamespaces ?? [];
-
-    let childController = new WrappedAbortController(parent);
-    const unsubscribe = disposer();
-
-    const loadThenSubscribe = async (namespaces: string[] | undefined) => {
-      try {
-        await store.loadAll({ namespaces, reqInit: { signal: childController.signal }, onLoadFailure });
-        unsubscribe.push(store.subscribe({ onLoadFailure, abortController: childController }));
-      } catch (error) {
-        if (!isAbortError(error)) {
-          this.log(new Error("Loading stores has failed", { cause: error }), {
-            meta: { store, namespaces },
-          });
+      const { signal } = controller;
+      const reportLoadFailure = (error: unknown) => {
+        if (!signal.aborted) {
+          loadFailed = true;
         }
-      }
+
+        for (const { onLoadFailure } of [...subscribers]) {
+          onLoadFailure?.(error);
+        }
+      };
+      // Given only when someone handles failures: with it, a store keeps what it could load
+      const handlesFailures = [...subscribers].some(({ onLoadFailure }) => onLoadFailure);
+
+      void this.loadThenSubscribe(
+        store,
+        clusterContext.contextNamespaces ?? [],
+        controller,
+        handlesFailures ? reportLoadFailure : undefined,
+      ).then((loaded) => {
+        if (!loaded && !signal.aborted) {
+          loadFailed = true;
+        }
+      });
     };
 
     /**
      * We don't want to wait because we want to start reacting to namespace
      * selection changes ASAP
      */
-    loadThenSubscribe(namespaces).catch(noop);
+    start();
 
-    const cancelReloading =
-      isNamespaceFilterWatch && store.api.isNamespaced
-        ? reaction(
-            // Note: must slice because reaction won't fire if it isn't there
-            () =>
-              [
-                this.dependencies.clusterContext.contextNamespaces.slice(),
-                this.dependencies.clusterContext.hasSelectedAll,
-              ] as const,
-            ([namespaces, curSelectedAll], [prevNamespaces, prevSelectedAll]) => {
-              if (curSelectedAll && prevSelectedAll) {
-                const action = namespaces.length > prevNamespaces.length ? "created" : "deleted";
+    const cancelReloading = store.api.isNamespaced
+      ? reaction(
+          // Note: must slice because reaction won't fire if it isn't there
+          () => [clusterContext.contextNamespaces.slice(), clusterContext.hasSelectedAll] as const,
+          ([namespaces, curSelectedAll], [prevNamespaces, prevSelectedAll]) => {
+            if (curSelectedAll && prevSelectedAll) {
+              const action = namespaces.length > prevNamespaces.length ? "created" : "deleted";
 
-                return console.debug(
-                  `[KUBE-WATCH-API]: Not changing watch for ${store.api.apiBase} because a new namespace was ${action} but all namespaces are selected`,
-                );
-              }
+              return console.debug(
+                `[KUBE-WATCH-API]: Not changing watch for ${store.api.apiBase} because a new namespace was ${action} but all namespaces are selected`,
+              );
+            }
 
-              console.log(`[KUBE-WATCH-API]: changing watch ${store.api.apiBase}`, namespaces);
-              childController.abort();
-              unsubscribe();
-              childController = new WrappedAbortController(parent);
-              loadThenSubscribe(namespaces).catch(noop);
-            },
-            {
-              equals: comparer.shallow,
-            },
-          )
-        : noop; // don't watch namespaces if namespaces were provided
+            console.log(`[KUBE-WATCH-API]: changing watch ${store.api.apiBase}`, namespaces);
+            start();
+          },
+          {
+            equals: comparer.shallow,
+          },
+        )
+      : noop;
+
+    return {
+      subscribers,
+      hasLoadFailed: () => loadFailed,
+      restart: start,
+      stop: () => {
+        cancelReloading();
+        controller.abort();
+      },
+    };
+  }
+
+  /**
+   * Follows the selected namespaces. A store is loaded and watched once however many subscribe to
+   * it, and until the last of them is gone, whichever came first.
+   */
+  private joinSharedWatch(store: SubscribableStore, onLoadFailure: OnLoadFailure | undefined): Disposer {
+    const subscriber: Subscriber = { onLoadFailure };
+    let watch = this.#sharedWatches.get(store);
+
+    if (!watch) {
+      watch = this.startSharedWatch(store, subscriber);
+      this.#sharedWatches.set(store, watch);
+    } else {
+      watch.subscribers.add(subscriber);
+
+      if (watch.hasLoadFailed()) {
+        // Opening a view tries again, and tells that view when it fails again
+        watch.restart();
+      }
+    }
+
+    const { subscribers, stop } = watch;
+
+    this.dependencies.logger.debug(`[KUBE-WATCH-API]: ${store.api.apiBase} has ${subscribers.size} subscriber(s)`);
 
     return () => {
-      if (isNamespaceFilterWatch && this.#watch.dec(store) === 0) {
-        // only stop the subcribe if this is the last one
-        cancelReloading();
-        childController.abort();
-        unsubscribe();
+      subscribers.delete(subscriber);
+      this.dependencies.logger.debug(`[KUBE-WATCH-API]: ${store.api.apiBase} has ${subscribers.size} subscriber(s)`);
+
+      if (subscribers.size === 0) {
+        this.#sharedWatches.delete(store);
+        stop();
       }
     };
   }
@@ -179,14 +212,15 @@ export class KubeWatchApi {
   subscribeStores: SubscribeStores = (stores, { namespaces, onLoadFailure } = {}) => {
     const parent = new AbortController();
     const unsubscribe = disposer(
-      ...stores.map((store) =>
-        this.subscribeStore({
-          store,
-          parent,
-          namespaces,
-          onLoadFailure,
-        }),
-      ),
+      ...stores.map((store) => {
+        if (!namespaces) {
+          return this.joinSharedWatch(store, onLoadFailure);
+        }
+
+        void this.loadThenSubscribe(store, namespaces, new WrappedAbortController(parent), onLoadFailure);
+
+        return noop;
+      }),
     );
 
     // unsubscribe
