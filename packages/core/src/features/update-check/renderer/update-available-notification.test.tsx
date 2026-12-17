@@ -56,7 +56,7 @@ describe("UpdateAvailableNotification", () => {
 
     it("shows the command instead of a download", () => {
       expect(screen.getByTestId("update-available-command")).toHaveTextContent(
-        "brew upgrade --cask nibamot/ims-scope/ims-scope",
+        "brew update && brew upgrade --cask nibamot/ims-scope/ims-scope",
       );
       expect(screen.queryByTestId("update-available-download")).not.toBeInTheDocument();
     });
@@ -66,7 +66,9 @@ describe("UpdateAvailableNotification", () => {
         fireEvent.click(screen.getByTestId("update-available-copy-command"));
       });
 
-      expect(props.onCopyCommand).toHaveBeenCalledWith("brew upgrade --cask nibamot/ims-scope/ims-scope");
+      expect(props.onCopyCommand).toHaveBeenCalledWith(
+        "brew update && brew upgrade --cask nibamot/ims-scope/ims-scope",
+      );
       expect(screen.getByTestId("update-available-copy-command")).toHaveTextContent("Copied");
     });
   });
