@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/metrics",
-  "version": "2.9.3",
+  "version": "2.9.4",
   "private": true,
   "description": "Injection tokens for implementing metrics for IMS-Scope",
   "homepage": "https://github.com/Nibamot/ims-scope",
