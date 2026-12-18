@@ -78,7 +78,7 @@ pnpm build
 
 ### Bundled binaries
 
-`pnpm build:resources:client` downloads `freelens-k8s-proxy`, `kubectl` and
+`pnpm build:resources:client` downloads `ims-scope-k8s-proxy`, `kubectl` and
 `helm`. Their versions live in the `config` block of `ims-scope/package.json`,
 and their exact digests are pinned in `ims-scope/binaries.lock.json`. The build
 verifies every download against that lock rather than against a checksum served
@@ -91,7 +91,7 @@ pnpm update-binaries-lock
 
 Regenerating downloads all eighteen artifacts (three tools, three platforms,
 two architectures) and verifies each against its publisher's signature — GitHub
-build provenance for freelens-k8s-proxy, PGP for helm, keyless cosign for
+build provenance for ims-scope-k8s-proxy, PGP for helm, keyless cosign for
 kubectl — before writing the lock. Run `mise install` first so `cosign` is on
 `PATH`, and export `GITHUB_TOKEN` to avoid the 60 unauthenticated API calls per
 hour that build provenance lookups otherwise share across your whole IP. Pass

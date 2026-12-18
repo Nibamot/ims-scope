@@ -18,7 +18,7 @@ import z from "zod";
 
 export const supportedPlatforms = ["darwin", "linux", "windows"] as const;
 export const supportedArches = ["x64", "arm64"] as const;
-export const toolNames = ["freelens-k8s-proxy", "kubectl", "helm"] as const;
+export const toolNames = ["ims-scope-k8s-proxy", "kubectl", "helm"] as const;
 
 export type SupportedPlatform = (typeof supportedPlatforms)[number];
 export type SupportedArch = (typeof supportedArches)[number];
@@ -91,15 +91,15 @@ export function describeArtifact({
   const common = { tool, version, platform, arch } as const;
 
   switch (tool) {
-    case "freelens-k8s-proxy": {
-      const url = `https://github.com/freelensapp/freelens-k8s-proxy/releases/download/v${version}/freelens-k8s-proxy-${platform}-${downloadArch}${extension}`;
+    case "ims-scope-k8s-proxy": {
+      const url = `https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v${version}/ims-scope-k8s-proxy-${platform}-${downloadArch}${extension}`;
 
       return {
         ...common,
-        binaryName: `freelens-k8s-proxy${extension}`,
+        binaryName: `ims-scope-k8s-proxy${extension}`,
         url,
         // The release publishes the Windows checksum as
-        // `freelens-k8s-proxy-windows-<arch>.sha256`, without the `.exe` the
+        // `ims-scope-k8s-proxy-windows-<arch>.sha256`, without the `.exe` the
         // binary itself carries, so the suffix has to be stripped.
         checksumUrl: `${url.replace(/\.exe$/, "")}${CHECKSUM_SUFFIX}`,
       };
@@ -149,7 +149,7 @@ export async function readToolVersions(pathToPackage: string): Promise<ToolVersi
   const { config } = PackageInfo.parse(JSON.parse(await readFile(pathToPackage, "utf-8")));
 
   return {
-    "freelens-k8s-proxy": config.k8sProxyVersion,
+    "ims-scope-k8s-proxy": config.k8sProxyVersion,
     kubectl: config.bundledKubectlVersion,
     helm: config.bundledHelmVersion,
   };

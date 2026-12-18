@@ -14,7 +14,7 @@ import clusterApiUrlInjectable from "../../features/cluster/connections/main/api
 import spawnInjectable from "../child-process/spawn.injectable";
 import broadcastConnectionUpdateInjectable from "../cluster/broadcast-connection-update.injectable";
 import getPortFromStreamInjectable from "../utils/get-port-from-stream.injectable";
-import freeLensK8sProxyPathInjectable from "./freelens-k8s-proxy-path.injectable";
+import imsScopeK8sProxyPathInjectable from "./ims-scope-k8s-proxy-path.injectable";
 import kubeAuthProxyCertificateInjectable from "./kube-auth-proxy-certificate.injectable";
 import waitUntilPortIsUsedInjectable from "./wait-until-port-is-used/wait-until-port-is-used.injectable";
 import type { ChildProcess } from "node:child_process";
@@ -36,7 +36,7 @@ const createKubeAuthProxyInjectable = getInjectable({
   id: "create-kube-auth-proxy",
 
   instantiate: (di, cluster): CreateKubeAuthProxy => {
-    const freeLensK8sProxyPath = di.inject(freeLensK8sProxyPathInjectable);
+    const imsScopeK8sProxyPath = di.inject(imsScopeK8sProxyPathInjectable);
     const spawn = di.inject(spawnInjectable);
     const logger = di.inject(loggerInjectionToken);
     const waitUntilPortIsUsed = di.inject(waitUntilPortIsUsedInjectable);
@@ -73,18 +73,18 @@ const createKubeAuthProxyInjectable = getInjectable({
         const apiUrl = await clusterApiUrl();
         const certificate = await di.inject(kubeAuthProxyCertificateInjectable, apiUrl.hostname);
 
-        // freelens-k8s-proxy v2: the proxy is the `proxy` subcommand, and its
-        // settings are the FREELENS_PROXY_* variables. The certificate and key
+        // ims-scope-k8s-proxy v2: the proxy is the `proxy` subcommand, and its
+        // settings are the IMS_SCOPE_PROXY_* variables. The certificate and key
         // have no flags, and the rest stay in the environment too so that they
         // never show up in `ps`.
-        proxyProcess = spawn(freeLensK8sProxyPath, ["proxy"], {
+        proxyProcess = spawn(imsScopeK8sProxyPath, ["proxy"], {
           env: {
             ...env,
             KUBECONFIG: cluster.kubeConfigPath.get(),
-            FREELENS_PROXY_CONTEXT: cluster.contextName.get(),
-            FREELENS_PROXY_API_PREFIX: apiPrefix,
-            FREELENS_PROXY_KEY: certificate.private,
-            FREELENS_PROXY_CERT: certificate.cert,
+            IMS_SCOPE_PROXY_CONTEXT: cluster.contextName.get(),
+            IMS_SCOPE_PROXY_API_PREFIX: apiPrefix,
+            IMS_SCOPE_PROXY_KEY: certificate.private,
+            IMS_SCOPE_PROXY_CERT: certificate.cert,
           },
           cwd: getDirnameOfPath(cluster.kubeConfigPath.get()),
         });

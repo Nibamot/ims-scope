@@ -27,7 +27,7 @@ describe("withLensProxyCredentialEnv", () => {
     const env = { PATH: "/usr/bin" };
     const result = di.inject(withLensProxyCredentialEnvInjectable)(env);
 
-    expect(result).toEqual({ PATH: "/usr/bin", FREELENS_PROXY_TOKEN: di.inject(lensProxyTokenInjectable).value });
+    expect(result).toEqual({ PATH: "/usr/bin", IMS_SCOPE_PROXY_TOKEN: di.inject(lensProxyTokenInjectable).value });
     expect(env).toEqual({ PATH: "/usr/bin" });
   });
 

@@ -202,7 +202,7 @@ describe("kube auth proxy tests", () => {
         return stdout;
       });
       spawnMock.mockImplementationOnce((command: string): ChildProcess => {
-        expect(getBasenameOfPath(command).split(".")[0]).toBe("freelens-k8s-proxy");
+        expect(getBasenameOfPath(command).split(".")[0]).toBe("ims-scope-k8s-proxy");
 
         return mockedCP;
       });
@@ -211,16 +211,16 @@ describe("kube auth proxy tests", () => {
       await kubeAuthProxy.run();
     });
 
-    it("starts the proxy subcommand with the FREELENS_PROXY_* variables of freelens-k8s-proxy v2", () => {
+    it("starts the proxy subcommand with the IMS_SCOPE_PROXY_* variables of ims-scope-k8s-proxy v2", () => {
       const [, args, options] = spawnMock.mock.calls[0];
 
       expect(args).toEqual(["proxy"]);
       expect(options.env).toMatchObject({
         KUBECONFIG: "/kind-config.yml",
-        FREELENS_PROXY_CONTEXT: "kind-kind",
-        FREELENS_PROXY_API_PREFIX: kubeAuthProxy.apiPrefix,
-        FREELENS_PROXY_KEY: expect.any(String),
-        FREELENS_PROXY_CERT: expect.any(String),
+        IMS_SCOPE_PROXY_CONTEXT: "kind-kind",
+        IMS_SCOPE_PROXY_API_PREFIX: kubeAuthProxy.apiPrefix,
+        IMS_SCOPE_PROXY_KEY: expect.any(String),
+        IMS_SCOPE_PROXY_CERT: expect.any(String),
       });
       expect(options.env).not.toHaveProperty("API_PREFIX");
     });

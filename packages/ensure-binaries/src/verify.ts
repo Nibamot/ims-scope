@@ -28,15 +28,15 @@ import type { Artifact } from "./artifacts.js";
  * binary - out of every build on every platform.
  *
  * Each publisher offers something different, so there is no single mechanism:
- * freelens-k8s-proxy has GitHub build provenance, helm signs with PGP, and
+ * ims-scope-k8s-proxy has GitHub build provenance, helm signs with PGP, and
  * kubectl uses keyless cosign.
  */
 
 const run = promisify(execFile);
 const pipeline = promisify(_pipeline);
 
-/** Identity of the workflow allowed to have produced a freelens-k8s-proxy release. */
-const K8S_PROXY_REPO = "freelensapp/freelens-k8s-proxy";
+/** Identity of the workflow allowed to have produced a ims-scope-k8s-proxy release. */
+const K8S_PROXY_REPO = "Nibamot/ims-scope-k8s-proxy";
 const K8S_PROXY_WORKFLOW = ".github/workflows/release.yaml";
 const GITHUB_OIDC_ISSUER = "https://token.actions.githubusercontent.com";
 
@@ -325,7 +325,7 @@ export async function verifyArtifact(
   workDir: string,
 ): Promise<string> {
   switch (artifact.tool) {
-    case "freelens-k8s-proxy":
+    case "ims-scope-k8s-proxy":
       return verifyGithubProvenance(artifact, sha256);
     case "helm":
       return artifact.platform === "windows"

@@ -1,30 +1,30 @@
 {
-  "freelens-k8s-proxy": {
-    "version": "2.1.0",
+  "ims-scope-k8s-proxy": {
+    "version": "2.1.1",
     "artifacts": {
       "darwin/x64": {
-        "url": "https://github.com/freelensapp/freelens-k8s-proxy/releases/download/v2.1.0/freelens-k8s-proxy-darwin-amd64",
-        "sha256": "503e1d5c244fcaf6451f54b81a5851f213efdb0b66342264d4e8d8e334caeffb"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-darwin-amd64",
+        "sha256": "e3ac24da483fbeef0cd806b681ed09bfcd3aacdaa8484e1d314ee40600c6d9b7"
       },
       "darwin/arm64": {
-        "url": "https://github.com/freelensapp/freelens-k8s-proxy/releases/download/v2.1.0/freelens-k8s-proxy-darwin-arm64",
-        "sha256": "64a622bf2a06b04a076c2e6b845db29f3b02a6f9ddf2a7df90659375c6656bca"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-darwin-arm64",
+        "sha256": "db77166d3272a4b420bc1fb624524604f2c81b9967314be9efa203b617e5d5c5"
       },
       "linux/x64": {
-        "url": "https://github.com/freelensapp/freelens-k8s-proxy/releases/download/v2.1.0/freelens-k8s-proxy-linux-amd64",
-        "sha256": "25b282539f4e2e34eaf262d4ce9fafaca0eaa5dacdfd44b3918a85738b0539d1"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-linux-amd64",
+        "sha256": "cd16586bf021069029a462d1070ef69b2654424fe0416aae8bd9a6fd36d21d18"
       },
       "linux/arm64": {
-        "url": "https://github.com/freelensapp/freelens-k8s-proxy/releases/download/v2.1.0/freelens-k8s-proxy-linux-arm64",
-        "sha256": "5ff12bdcc7eb363f4ffcf56fe549887a630f09884325ec06819aec63fdeaf0f1"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-linux-arm64",
+        "sha256": "146f0edc5aecfd948e2e685914b3ecd350e9dd45d2fa08290a6506aeba1dfda5"
       },
       "windows/x64": {
-        "url": "https://github.com/freelensapp/freelens-k8s-proxy/releases/download/v2.1.0/freelens-k8s-proxy-windows-amd64.exe",
-        "sha256": "094691a9288bcdaa8d7b544faa81b5bca30beec35b92c6370852973ef6f07efa"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-windows-amd64.exe",
+        "sha256": "c098c86ef0218503a2862594a0dbd5b0a699daa232264b1c2ebcca1de7576320"
       },
       "windows/arm64": {
-        "url": "https://github.com/freelensapp/freelens-k8s-proxy/releases/download/v2.1.0/freelens-k8s-proxy-windows-arm64.exe",
-        "sha256": "e2049dd8b7eaafe52432935f06d38b1f10aa0a683624e498fd396e66e07163a2"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-windows-arm64.exe",
+        "sha256": "2d0c40b0abaedd0d8556357d31f8263aaca3165be904a295aedc1433b9c92bd8"
       }
     }
   },

@@ -117,7 +117,7 @@ class BinaryDownloader {
     const bar = this.bar;
 
     // The pinned checksum covers the downloaded artifact bytes (the binary for
-    // kubectl / freelens-k8s-proxy, the archive for helm). It comes from the
+    // kubectl / ims-scope-k8s-proxy, the archive for helm). It comes from the
     // committed lock rather than from the vendor, so a build never has to trust
     // a checksum served by the same origin as the artifact it describes.
     const expectedChecksum = this.expectedChecksum;
