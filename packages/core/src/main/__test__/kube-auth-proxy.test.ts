@@ -225,6 +225,13 @@ describe("kube auth proxy tests", () => {
       expect(options.env).not.toHaveProperty("API_PREFIX");
     });
 
+    it("gives the proxy a stdin pipe and asks it to stop when the pipe closes", () => {
+      const [, , options] = spawnMock.mock.calls[0];
+
+      expect(options.env).toMatchObject({ IMS_SCOPE_PROXY_EXIT_WITH_STDIN: "true" });
+      expect(options.stdio).toEqual(["pipe", "pipe", "pipe"]);
+    });
+
     it("should call spawn and broadcast errors", () => {
       listeners.emit("error", { message: "foobarbat" });
 
