@@ -1286,6 +1286,9 @@ importers:
       conf:
         specifier: catalog:extensions
         version: 15.1.0
+      electron:
+        specifier: '>=42.0.0'
+        version: 44.11.6(supports-color@8.1.1)
       immer:
         specifier: catalog:extensions
         version: 11.1.8
@@ -1317,9 +1320,6 @@ importers:
       '@typescript/typescript6':
         specifier: 'catalog:'
         version: 6.0.2
-      electron:
-        specifier: 'catalog:'
-        version: 44.11.6(supports-color@8.1.1)
       rollup:
         specifier: 'catalog:'
         version: 4.62.2
