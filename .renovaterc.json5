@@ -124,7 +124,7 @@
     }
   ],
   "customManagers": [
-    // bundled freelens-k8s-proxy
+    // bundled ims-scope-k8s-proxy
     {
       "customType": "regex",
       "extractVersionTemplate": "^(?<version>.*)$",
@@ -135,7 +135,7 @@
         "\"k8sProxyVersion\":\\s*\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
       "datasourceTemplate": "github-releases",
-      "depNameTemplate": "freelensapp/freelens-k8s-proxy",
+      "depNameTemplate": "Nibamot/ims-scope-k8s-proxy",
       "versioningTemplate": "semver"
     },
     // bundled helm

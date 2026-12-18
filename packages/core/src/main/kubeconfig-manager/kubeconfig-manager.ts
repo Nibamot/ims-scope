@@ -118,7 +118,7 @@ export class KubeconfigManager {
         },
       ],
       // The token is not in the file: the `credential` subcommand of
-      // freelens-k8s-proxy reads it from FREELENS_PROXY_TOKEN, which is in the
+      // ims-scope-k8s-proxy reads it from IMS_SCOPE_PROXY_TOKEN, which is in the
       // environment of every tool started against the proxy. A request without
       // it gets 403.
       users: [

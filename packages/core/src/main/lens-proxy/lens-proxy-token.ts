@@ -15,13 +15,13 @@ import type { IncomingHttpHeaders } from "node:http";
 export const lensProxyTokenCookie = "ims_scope_proxy_token";
 
 /**
- * The environment variable the `credential` subcommand of freelens-k8s-proxy
+ * The environment variable the `credential` subcommand of ims-scope-k8s-proxy
  * reads. The proxy kubeconfig names that subcommand as its `exec` plugin, so
  * every kubectl, helm and terminal started with it in its environment sends the
  * token as `Authorization: Bearer`, and the kubeconfig file never holds it. The
  * name is fixed by the binary.
  */
-export const lensProxyTokenEnvVar = "FREELENS_PROXY_TOKEN";
+export const lensProxyTokenEnvVar = "IMS_SCOPE_PROXY_TOKEN";
 
 const bearerPrefix = "Bearer ";
 

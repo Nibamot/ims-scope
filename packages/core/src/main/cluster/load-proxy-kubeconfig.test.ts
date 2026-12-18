@@ -30,7 +30,7 @@ users:
   user:
     exec:
       apiVersion: client.authentication.k8s.io/v1
-      command: /some-bundled/freelens-k8s-proxy
+      command: /some-bundled/ims-scope-k8s-proxy
       args: [credential]
       interactiveMode: Never
 `;

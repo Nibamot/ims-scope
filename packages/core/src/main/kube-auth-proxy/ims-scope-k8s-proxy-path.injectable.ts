@@ -7,12 +7,12 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import bundledBinaryPathInjectable from "../../common/utils/bundled-binary-path.injectable";
 
-const freeLensK8sProxyPathInjectable = getInjectable({
-  id: "freelens-k8s-proxy-path",
+const imsScopeK8sProxyPathInjectable = getInjectable({
+  id: "ims-scope-k8s-proxy-path",
   instantiate: (di) => {
-    const path = di.inject(bundledBinaryPathInjectable, "freelens-k8s-proxy");
+    const path = di.inject(bundledBinaryPathInjectable, "ims-scope-k8s-proxy");
     return path;
   },
 });
 
-export default freeLensK8sProxyPathInjectable;
+export default imsScopeK8sProxyPathInjectable;

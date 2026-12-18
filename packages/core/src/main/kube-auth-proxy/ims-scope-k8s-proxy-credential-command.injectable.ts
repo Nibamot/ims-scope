@@ -6,7 +6,7 @@
 import { getInjectable } from "@ogre-tools/injectable";
 import binaryNameInjectable from "../../common/utils/binary-name.injectable";
 import isWindowsInjectable from "../../common/vars/is-windows.injectable";
-import freeLensK8sProxyPathInjectable from "./freelens-k8s-proxy-path.injectable";
+import imsScopeK8sProxyPathInjectable from "./ims-scope-k8s-proxy-path.injectable";
 
 /**
  * The `command` of the credential plugin in the proxy kubeconfig.
@@ -20,12 +20,12 @@ import freeLensK8sProxyPathInjectable from "./freelens-k8s-proxy-path.injectable
  *
  * Elsewhere it is the absolute path, which nothing on `PATH` can shadow.
  */
-const freelensK8sProxyCredentialCommandInjectable = getInjectable({
-  id: "freelens-k8s-proxy-credential-command",
+const imsScopeK8sProxyCredentialCommandInjectable = getInjectable({
+  id: "ims-scope-k8s-proxy-credential-command",
   instantiate: (di) =>
     di.inject(isWindowsInjectable)
-      ? di.inject(binaryNameInjectable, "freelens-k8s-proxy")
-      : di.inject(freeLensK8sProxyPathInjectable),
+      ? di.inject(binaryNameInjectable, "ims-scope-k8s-proxy")
+      : di.inject(imsScopeK8sProxyPathInjectable),
 });
 
-export default freelensK8sProxyCredentialCommandInjectable;
+export default imsScopeK8sProxyCredentialCommandInjectable;

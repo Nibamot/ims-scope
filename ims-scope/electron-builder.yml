@@ -70,8 +70,8 @@ linux:
   extraResources:
     - from: binaries/client/linux/${arch}/kubectl
       to: ./${arch}/kubectl
-    - from: binaries/client/linux/${arch}/freelens-k8s-proxy
-      to: ./${arch}/freelens-k8s-proxy
+    - from: binaries/client/linux/${arch}/ims-scope-k8s-proxy
+      to: ./${arch}/ims-scope-k8s-proxy
     - from: binaries/client/linux/${arch}/helm
       to: ./${arch}/helm
 
@@ -155,8 +155,8 @@ mac:
   extraResources:
     - from: binaries/client/darwin/${arch}/kubectl
       to: ./${arch}/kubectl
-    - from: binaries/client/darwin/${arch}/freelens-k8s-proxy
-      to: ./${arch}/freelens-k8s-proxy
+    - from: binaries/client/darwin/${arch}/ims-scope-k8s-proxy
+      to: ./${arch}/ims-scope-k8s-proxy
     - from: binaries/client/darwin/${arch}/helm
       to: ./${arch}/helm
 
@@ -172,8 +172,8 @@ win:
   extraResources:
     - from: binaries/client/windows/${arch}/kubectl.exe
       to: ./${arch}/kubectl.exe
-    - from: binaries/client/windows/${arch}/freelens-k8s-proxy.exe
-      to: ./${arch}/freelens-k8s-proxy.exe
+    - from: binaries/client/windows/${arch}/ims-scope-k8s-proxy.exe
+      to: ./${arch}/ims-scope-k8s-proxy.exe
     - from: binaries/client/windows/${arch}/helm.exe
       to: ./${arch}/helm.exe
 
