@@ -77,6 +77,12 @@ const createKubeAuthProxyInjectable = getInjectable({
         // settings are the IMS_SCOPE_PROXY_* variables. The certificate and key
         // have no flags, and the rest stay in the environment too so that they
         // never show up in `ps`.
+        //
+        // The proxy gets a pipe as stdin that nothing writes to, and with
+        // IMS_SCOPE_PROXY_EXIT_WITH_STDIN it stops when that pipe closes. A
+        // normal quit stops it through `stop()`, but a crash or a kill of the
+        // app closes only the pipe, which would otherwise leave the proxy
+        // running as an orphan.
         proxyProcess = spawn(imsScopeK8sProxyPath, ["proxy"], {
           env: {
             ...env,
@@ -85,8 +91,10 @@ const createKubeAuthProxyInjectable = getInjectable({
             IMS_SCOPE_PROXY_API_PREFIX: apiPrefix,
             IMS_SCOPE_PROXY_KEY: certificate.private,
             IMS_SCOPE_PROXY_CERT: certificate.cert,
+            IMS_SCOPE_PROXY_EXIT_WITH_STDIN: "true",
           },
           cwd: getDirnameOfPath(cluster.kubeConfigPath.get()),
+          stdio: ["pipe", "pipe", "pipe"],
         });
         proxyProcess.on("error", (error) => {
           broadcastConnectionUpdate({

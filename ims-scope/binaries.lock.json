@@ -1,30 +1,30 @@
 {
   "ims-scope-k8s-proxy": {
-    "version": "2.1.1",
+    "version": "2.1.2",
     "artifacts": {
       "darwin/x64": {
-        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-darwin-amd64",
-        "sha256": "e3ac24da483fbeef0cd806b681ed09bfcd3aacdaa8484e1d314ee40600c6d9b7"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.2/ims-scope-k8s-proxy-darwin-amd64",
+        "sha256": "fa65afec0f76028904feb7e522f25d4466257441aa8c3cfb3ad497cf374f07a1"
       },
       "darwin/arm64": {
-        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-darwin-arm64",
-        "sha256": "db77166d3272a4b420bc1fb624524604f2c81b9967314be9efa203b617e5d5c5"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.2/ims-scope-k8s-proxy-darwin-arm64",
+        "sha256": "27159b3658a07615ff436a231ba7b216b5e330c7cbeae7786f3bfb0fa7fb4800"
       },
       "linux/x64": {
-        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-linux-amd64",
-        "sha256": "cd16586bf021069029a462d1070ef69b2654424fe0416aae8bd9a6fd36d21d18"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.2/ims-scope-k8s-proxy-linux-amd64",
+        "sha256": "64e0d34d1eb36a5ca63aabf4317d7ebe7b4201cd5150fe500b3dab1a9a95e5ff"
       },
       "linux/arm64": {
-        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-linux-arm64",
-        "sha256": "146f0edc5aecfd948e2e685914b3ecd350e9dd45d2fa08290a6506aeba1dfda5"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.2/ims-scope-k8s-proxy-linux-arm64",
+        "sha256": "5be7f4bb2023e9d14406ad7abfbfe85d533205c81a90af33cfef62a0f1255a03"
       },
       "windows/x64": {
-        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-windows-amd64.exe",
-        "sha256": "c098c86ef0218503a2862594a0dbd5b0a699daa232264b1c2ebcca1de7576320"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.2/ims-scope-k8s-proxy-windows-amd64.exe",
+        "sha256": "77ab64ecdcca10a83d714abf5940abc6e2556f87bf706a223ad46d9e0981093b"
       },
       "windows/arm64": {
-        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.1/ims-scope-k8s-proxy-windows-arm64.exe",
-        "sha256": "2d0c40b0abaedd0d8556357d31f8263aaca3165be904a295aedc1433b9c92bd8"
+        "url": "https://github.com/Nibamot/ims-scope-k8s-proxy/releases/download/v2.1.2/ims-scope-k8s-proxy-windows-arm64.exe",
+        "sha256": "ea446d3070d3722e8a6564aa34482f2f59343e7631f8b61bb087d5d084927ca6"
       }
     }
   },
