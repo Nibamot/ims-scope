@@ -30,14 +30,17 @@ import {
   outcomeOf,
   prettyBody,
 } from "./format";
+import { buildServiceMap, matchesServiceMapSelection } from "./service-map";
 import podTrafficStoreInjectable from "./store.injectable";
 import styles from "./traffic.module.scss";
+import { TrafficMap } from "./traffic-map";
 
 import type { TrafficBody, TrafficEntry, TrafficHeader } from "../../../../common/terminal/pod-traffic";
 import type { SubscribeStores } from "../../../kube-watch-api/kube-watch-api";
 import type { VirtualListRef } from "../../virtual-list";
 import type { DockTab } from "../dock/store";
 import type { EndpointNames } from "./endpoint-names.injectable";
+import type { ServiceMapSelection } from "./service-map";
 import type { PodTrafficSession, PodTrafficStore, PodTrafficTab } from "./store";
 
 export interface PodTrafficDockTabProps {
@@ -95,14 +98,27 @@ const TrafficView = observer(({ session, names, showPods }: TrafficViewProps) =>
   const [selectedId, setSelectedId] = useState<number | undefined>();
   const [follow, setFollow] = useState(true);
   const [showLog, setShowLog] = useState(false);
+  const [view, setView] = useState<"list" | "map">("list");
+  // The part of the map the list is narrowed to.
+  const [scope, setScope] = useState<ServiceMapSelection>();
   const list = useRef<VirtualListRef>(null);
   const terms = useMemo(() => parseTrafficFilter(filter), [filter]);
   const describe = (endpoint: TrafficEntry["client"]) => formatEndpoint(endpoint, names);
   // Read so that the list follows every change of the entries.
   const { version } = session;
-  const entries = useMemo(
+  const matching = useMemo(
     () => session.entries.filter((entry) => matchesTrafficFilter(entry, terms, describe)),
     [version, terms, names],
+  );
+  // The map shows what the filter lets through, and finds the requests of a box or an arrow.
+  const map = useMemo(
+    () => (view === "map" || scope ? buildServiceMap(matching, names) : undefined),
+    [matching, names, view, scope !== undefined],
+  );
+  const entries = useMemo(
+    () =>
+      scope && map ? matching.filter((entry) => matchesServiceMapSelection(entry, scope, map.nodeIdOf)) : matching,
+    [matching, map, scope],
   );
   const selected = entries.find((entry) => entry.id === selectedId);
   const rowHeights = useMemo(() => new Array<number>(entries.length).fill(rowHeight), [entries.length]);
@@ -187,6 +203,12 @@ const TrafficView = observer(({ session, names, showPods }: TrafficViewProps) =>
           {session.dropped > 0 && ` (oldest ${session.dropped} dropped, ${maxTrafficEntries} kept)`}
         </span>
         <Icon
+          material={view === "map" ? "view_list" : "hub"}
+          tooltip={view === "map" ? "Show the list" : "Show who talks to whom"}
+          active={view === "map"}
+          onClick={() => setView(view === "map" ? "list" : "map")}
+        />
+        <Icon
           material={session.paused ? "play_arrow" : "pause"}
           tooltip={session.paused ? "Resume the list" : "Pause the list"}
           active={session.paused}
@@ -225,41 +247,61 @@ const TrafficView = observer(({ session, names, showPods }: TrafficViewProps) =>
           <Button plain label="Resume" onClick={() => session.setPaused(false)} />
         </div>
       )}
-      <div className={styles.body}>
-        <div className={styles.list}>
-          <div className={cssNames(styles.row, styles.header)}>
-            <span className={styles.time}>Time</span>
-            {showPods && <span className={styles.pod}>Pod</span>}
-            <span className={styles.protocol}>Protocol</span>
-            <span className={styles.endpoint}>Source</span>
-            <span className={styles.endpoint}>Destination</span>
-            <span className={styles.request}>Request</span>
-            <span className={styles.result}>Result</span>
-            <span className={styles.duration}>Duration</span>
-          </div>
-          {entries.length === 0 ? (
-            <div className={styles.empty}>
-              {session.size > 0
-                ? "Nothing matches the filter."
-                : session.paused
-                  ? "The list is paused."
-                  : running
-                    ? "Waiting for HTTP, DNS or TLS traffic ..."
-                    : "No HTTP, DNS or TLS traffic was captured."}
-            </div>
-          ) : (
-            <VirtualList
-              ref={list}
-              className={styles.rows}
-              items={entries.map((entry) => String(entry.id))}
-              rowHeights={rowHeights}
-              getRow={getRow}
-              onScroll={onScroll}
-            />
-          )}
+      {scope && view === "list" && (
+        <div className={styles.scopeBar}>
+          <span>
+            Only the requests of <b>{scope.label}</b>
+          </span>
+          <Button plain label="Back to the map" onClick={() => setView("map")} />
+          <Button plain label="Show all" onClick={() => setScope(undefined)} />
         </div>
-        {selected && <EntryDetails entry={selected} describe={describe} close={() => setSelectedId(undefined)} />}
-      </div>
+      )}
+      {view === "map" && map ? (
+        <TrafficMap
+          map={map}
+          onSelect={(selection) => {
+            setScope(selection);
+            setSelectedId(undefined);
+            setView("list");
+          }}
+        />
+      ) : (
+        <div className={styles.body}>
+          <div className={styles.list}>
+            <div className={cssNames(styles.row, styles.header)}>
+              <span className={styles.time}>Time</span>
+              {showPods && <span className={styles.pod}>Pod</span>}
+              <span className={styles.protocol}>Protocol</span>
+              <span className={styles.endpoint}>Source</span>
+              <span className={styles.endpoint}>Destination</span>
+              <span className={styles.request}>Request</span>
+              <span className={styles.result}>Result</span>
+              <span className={styles.duration}>Duration</span>
+            </div>
+            {entries.length === 0 ? (
+              <div className={styles.empty}>
+                {session.size > 0
+                  ? "Nothing matches the filter."
+                  : session.paused
+                    ? "The list is paused."
+                    : running
+                      ? "Waiting for HTTP, DNS or TLS traffic ..."
+                      : "No HTTP, DNS or TLS traffic was captured."}
+              </div>
+            ) : (
+              <VirtualList
+                ref={list}
+                className={styles.rows}
+                items={entries.map((entry) => String(entry.id))}
+                rowHeights={rowHeights}
+                getRow={getRow}
+                onScroll={onScroll}
+              />
+            )}
+          </div>
+          {selected && <EntryDetails entry={selected} describe={describe} close={() => setSelectedId(undefined)} />}
+        </div>
+      )}
       {showLog && (
         <div className={styles.log}>
           {session.log.map((line, index) => (

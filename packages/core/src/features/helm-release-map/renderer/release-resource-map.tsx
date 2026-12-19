@@ -11,12 +11,12 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Dialog } from "../../../renderer/components/dialog";
 import getResourceDetailsUrlInjectable from "../../../renderer/components/helm-releases/release-details/release-details-model/get-resource-details-url.injectable";
 import { SubTitle } from "../../../renderer/components/layout/sub-title";
-import { buildResourceGraph, defaultLayoutOptions, layoutGraph } from "../common/resource-graph";
+import { buildResourceGraph, defaultLayoutOptions, edgeGeometry, layoutGraph } from "../common/resource-graph";
 import loadLiveReleaseInjectable from "./load-live-release.injectable";
 import styles from "./release-resource-map.module.scss";
 
 import type { GetResourceDetailsUrl } from "../../../renderer/components/helm-releases/release-details/release-details-model/get-resource-details-url.injectable";
-import type { GraphLayout, MapNode, MapResource, PositionedNode } from "../common/resource-graph";
+import type { GraphLayout, MapNode, MapResource } from "../common/resource-graph";
 import type { LiveRelease, LoadLiveRelease } from "./load-live-release.injectable";
 
 export interface ReleaseResourceMapProps {
@@ -174,7 +174,7 @@ const MapView = ({ layout, detailsUrl, expanded, onOpen }: MapViewProps) => {
                 return (
                   <path
                     key={`${from}\n${to}`}
-                    d={edgePath(source, target)}
+                    d={edgeGeometry(source, target).path}
                     markerEnd={`url(#${arrow})`}
                     className={cssNames(styles.edge, {
                       [styles.active]: hovered !== undefined && (from === hovered || to === hovered),
@@ -292,37 +292,6 @@ const MapNodeBox = ({ node, detailsUrl, faded, style, onHover, onOpen }: MapNode
     </div>
   );
 };
-
-/** A curve from the right edge of `source` to the left edge of `target`, or the other way when it runs backwards. */
-function edgePath(source: PositionedNode, target: PositionedNode) {
-  const forward = source.x <= target.x;
-  const startX = forward ? source.x + nodeWidth : source.x;
-  const endX = forward ? target.x : target.x + nodeWidth;
-  const startY = source.y + nodeHeight / 2;
-  const endY = target.y + nodeHeight / 2;
-  const bend = Math.max(24, Math.abs(endX - startX) / 2) * (forward ? 1 : -1);
-
-  if (forward && endX - startX > defaultLayoutOptions.columnGap * 1.5) {
-    // It skips a column: down into the gap below the lower of the two rows right after the source, along it,
-    // and up right before the target, rather than through the boxes of the columns it passes.
-    const lane = Math.max(startY, endY) + nodeHeight / 2 + defaultLayoutOptions.rowGap / 2;
-    const turn = defaultLayoutOptions.columnGap / 2;
-
-    return (
-      `M ${startX} ${startY} C ${startX + turn} ${startY}, ${startX} ${lane}, ${startX + turn} ${lane} ` +
-      `L ${endX - turn} ${lane} C ${endX} ${lane}, ${endX - turn} ${endY}, ${endX} ${endY}`
-    );
-  }
-
-  if (source.x === target.x) {
-    // Neighbours in one column: loop out to the right.
-    const out = source.x + nodeWidth;
-
-    return `M ${out} ${startY} C ${out + 32} ${startY}, ${out + 32} ${endY}, ${out} ${endY}`;
-  }
-
-  return `M ${startX} ${startY} C ${startX + bend} ${startY}, ${endX - bend} ${endY}, ${endX} ${endY}`;
-}
 
 export const ReleaseResourceMap = withInjectables<Dependencies, ReleaseResourceMapProps>(
   NonInjectedReleaseResourceMap,
