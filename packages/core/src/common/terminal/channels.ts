@@ -4,6 +4,8 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
+import type { TrafficCommand, TrafficUpdate } from "./pod-traffic";
+
 export enum TerminalChannels {
   STDIN = "stdin",
   STDOUT = "stdout",
@@ -11,6 +13,10 @@ export enum TerminalChannels {
   CONNECTED = "connected",
   RESIZE = "resize",
   PING = "ping",
+  /** Decoded traffic of a capture shown in the app, from the main process. */
+  TRAFFIC = "traffic",
+  /** An action on such a capture (clear, export), from its Traffic tab. */
+  TRAFFIC_COMMAND = "traffic-command",
 }
 
 /**
@@ -52,4 +58,12 @@ export type TerminalMessage =
     }
   | {
       type: TerminalChannels.PING;
+    }
+  | {
+      type: TerminalChannels.TRAFFIC;
+      data: TrafficUpdate;
+    }
+  | {
+      type: TerminalChannels.TRAFFIC_COMMAND;
+      data: TrafficCommand;
     };

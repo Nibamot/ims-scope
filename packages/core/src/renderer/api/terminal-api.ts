@@ -12,6 +12,7 @@ import { WebSocketApi } from "./websocket-api";
 
 import type { Logger } from "@nibamot/logger";
 
+import type { TrafficUpdate } from "../../common/terminal/pod-traffic";
 import type { WebSocketApiDependencies, WebSocketEvents } from "./websocket-api";
 
 enum TerminalColor {
@@ -47,6 +48,8 @@ export interface TerminalEvents extends WebSocketEvents {
    * as ready long before the PTY exists.
    */
   status: (data: string, level: TerminalStatusLevel) => void;
+  /** Decoded traffic of a capture shown in the app. */
+  traffic: (update: TrafficUpdate) => void;
 }
 
 /**
@@ -187,6 +190,9 @@ export class TerminalApi extends WebSocketApi<TerminalEvents> {
           break;
         case TerminalChannels.CONNECTED:
           this.emit("connected");
+          break;
+        case TerminalChannels.TRAFFIC:
+          this.emit("traffic", message.data);
           break;
         default:
           this.dependencies.logger.warn(`[TERMINAL-API]: unknown or unhandleable message type`, message);

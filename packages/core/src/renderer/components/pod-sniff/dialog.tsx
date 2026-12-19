@@ -15,6 +15,7 @@ import {
   isValidPodSniffFilter,
   isValidPodSniffInterface,
   isValidPodSniffPacketLimit,
+  isValidPodSniffViewer,
   isValidWiresharkPath,
   maxPodSniffDurationMinutes,
   maxPodSniffFilterLength,
@@ -22,19 +23,23 @@ import {
 } from "../../../common/terminal/pod-sniff";
 import { defaultTempShellImage, isValidTempShellImage } from "../../../common/terminal/temp-shell";
 import { Dialog } from "../dialog";
+import createPodTrafficTabInjectable from "../dock/pod-traffic/create-pod-traffic-tab.injectable";
 import createTerminalTabInjectable from "../dock/terminal/create-terminal-tab.injectable";
 import { Input } from "../input";
 import { inputValidator } from "../input/input_validators";
 import { SubTitle } from "../layout/sub-title";
+import { Radio, RadioGroup } from "../radio";
 import { Wizard, WizardStep } from "../wizard";
 import podSniffPreferencesInjectable from "./preferences.injectable";
 import podSniffDialogStateInjectable from "./state.injectable";
 
 import type { IObservableValue } from "mobx";
 
+import type { PodSniffSpec, PodSniffViewer } from "../../../common/terminal/pod-sniff";
 import type { StorageLayer } from "../../utils/storage-helper";
 import type { DialogProps } from "../dialog";
 import type { DockTabCreateSpecific } from "../dock/dock/store";
+import type { CreatePodTrafficTab } from "../dock/pod-traffic/create-pod-traffic-tab.injectable";
 import type { PodSniffPreferences } from "./preferences.injectable";
 import type { PodSniffDialogState } from "./state.injectable";
 
@@ -44,6 +49,7 @@ interface Dependencies {
   state: IObservableValue<PodSniffDialogState | undefined>;
   preferences: StorageLayer<PodSniffPreferences>;
   createTerminalTab: (tabParams: DockTabCreateSpecific) => void;
+  createPodTrafficTab: CreatePodTrafficTab;
 }
 
 const imageValidator = inputValidator({
@@ -79,6 +85,7 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
   @observable durationMinutes = String(defaultPodSniffDurationMinutes);
   @observable packetLimit = "";
   @observable wiresharkPath = "";
+  @observable viewer: PodSniffViewer = "wireshark";
 
   constructor(props: PodSniffDialogProps & Dependencies) {
     super(props);
@@ -92,6 +99,7 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
     this.interface = preferences.interface || defaultPodSniffInterface;
     this.durationMinutes = String(preferences.durationMinutes || defaultPodSniffDurationMinutes);
     this.wiresharkPath = preferences.wiresharkPath ?? "";
+    this.viewer = isValidPodSniffViewer(preferences.viewer ?? "") ? preferences.viewer : "wireshark";
     this.filter = "";
     this.packetLimit = "";
   });
@@ -121,26 +129,39 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
       return;
     }
 
-    this.props.preferences.merge({ image, interface: iface, durationMinutes, wiresharkPath: wiresharkPath ?? "" });
-    this.props.createTerminalTab({
-      title: `Capture: ${target.pod}`,
-      podSniff: {
-        namespace: target.namespace,
-        pod: target.pod,
-        image,
-        interface: iface,
-        filter,
-        durationMinutes,
-        packetLimit,
-        wiresharkPath,
-        expiresAt: Date.now() + durationMinutes * 60 * 1000,
-      },
+    const { viewer } = this;
+    const podSniff: PodSniffSpec = {
+      namespace: target.namespace,
+      pod: target.pod,
+      image,
+      interface: iface,
+      filter,
+      durationMinutes,
+      packetLimit,
+      wiresharkPath,
+      ...(viewer === "app" ? { viewer } : {}),
+      expiresAt: Date.now() + durationMinutes * 60 * 1000,
+    };
+
+    this.props.preferences.merge({
+      image,
+      interface: iface,
+      durationMinutes,
+      wiresharkPath: wiresharkPath ?? "",
+      viewer,
     });
+
+    if (viewer === "app") {
+      this.props.createPodTrafficTab(podSniff);
+    } else {
+      this.props.createTerminalTab({ title: `Capture: ${target.pod}`, podSniff });
+    }
+
     this.close();
   };
 
   render() {
-    const { state, preferences, createTerminalTab, ...dialogProps } = this.props;
+    const { state, preferences, createTerminalTab, createPodTrafficTab, ...dialogProps } = this.props;
     const target = state.get();
 
     return (
@@ -155,9 +176,20 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
           <WizardStep contentClass="flex flex-col gap-3" nextLabel="Start capture" next={this.start}>
             <p>
               Adds a capture container to <b>{target ? `${target.namespace}/${target.pod}` : ""}</b> and streams its
-              traffic into Wireshark. The pod is not restarted or changed otherwise. The container stays listed in the
+              traffic to this computer. The pod is not restarted or changed otherwise. The container stays listed in the
               pod, stopped, until the pod is replaced.
             </p>
+            <div>
+              <SubTitle title="Show the traffic" />
+              <RadioGroup<PodSniffViewer>
+                className="pod-sniff-viewer flex flex-col gap-2"
+                value={this.viewer}
+                onChange={(value) => (this.viewer = value)}
+              >
+                <Radio label="In Wireshark" value="wireshark" />
+                <Radio label="In IMS-Scope: HTTP, DNS and TLS requests, decoded by tshark" value="app" />
+              </RadioGroup>
+            </div>
             <div>
               <SubTitle title="Filter (tcpdump syntax)" />
               <Input
@@ -239,6 +271,9 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
                 value={this.wiresharkPath}
                 onChange={(value) => (this.wiresharkPath = value)}
               />
+              {this.viewer === "app" && (
+                <small className="opacity-70">tshark, which comes with Wireshark, is looked for next to it.</small>
+              )}
             </div>
           </WizardStep>
         </Wizard>
@@ -253,5 +288,6 @@ export const PodSniffDialog = withInjectables<Dependencies, PodSniffDialogProps>
     state: di.inject(podSniffDialogStateInjectable),
     preferences: di.inject(podSniffPreferencesInjectable),
     createTerminalTab: di.inject(createTerminalTabInjectable),
+    createPodTrafficTab: di.inject(createPodTrafficTabInjectable),
   }),
 });
