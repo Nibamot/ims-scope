@@ -7,6 +7,7 @@ import { loggerInjectionToken } from "@nibamot/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 import emitAppEventInjectable from "../../../common/app-event-bus/emit-event.injectable";
 import directoryForTempInjectable from "../../../common/app-paths/directory-for-temp/directory-for-temp.injectable";
+import removePathInjectable from "../../../common/fs/remove.injectable";
 import statInjectable from "../../../common/fs/stat.injectable";
 import writeFileInjectable from "../../../common/fs/write-file.injectable";
 import appNameInjectable from "../../../common/vars/app-name.injectable";
@@ -72,6 +73,7 @@ const openPodSniffSessionInjectable = getInjectable({
       runningPodSniffs: di.inject(runningPodSniffsInjectable),
       showSaveDialog: (options) => dialog.showSaveDialog(options),
       writeFile: di.inject(writeFileInjectable),
+      removePath: di.inject(removePathInjectable),
       directoryForTemp: di.inject(directoryForTempInjectable),
     };
 

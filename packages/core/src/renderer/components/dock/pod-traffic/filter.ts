@@ -24,6 +24,7 @@ const fields = {
   dst: "text",
   query: "text",
   sni: "text",
+  pod: "text",
 } as const;
 
 type Field = keyof typeof fields;
@@ -94,6 +95,8 @@ function fieldValue(entry: TrafficEntry, field: Field, describe: DescribeEndpoin
       return entry.query;
     case "sni":
       return entry.serverName;
+    case "pod":
+      return entry.capturedIn?.join(" ");
   }
 }
 
@@ -160,6 +163,7 @@ export function searchableText(entry: TrafficEntry, describe: DescribeEndpoint =
     entry.rcode,
     ...(entry.answers ?? []),
     entry.serverName,
+    ...(entry.capturedIn ?? []),
     describe(entry.client),
     describe(entry.server),
     `${entry.client.ip}:${entry.client.port}`,
@@ -190,8 +194,9 @@ export function matchesTrafficFilter(
       return matchesNumber(actual as number | undefined, term.operator, term.value);
     }
 
-    // An endpoint is a name and an address: "src=web" means one of them has it.
-    if (term.field === "src" || term.field === "dst") {
+    // An endpoint is a name and an address: "src=web" means one of them has
+    // it. A request can be seen in several pods: "pod=api-0" means in that one.
+    if (term.field === "src" || term.field === "dst" || term.field === "pod") {
       const found = matchesText(actual as string, "~", term.value);
 
       return term.operator === "!=" ? !found : found;

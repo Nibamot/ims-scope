@@ -9,6 +9,7 @@ import { cssNames } from "@nibamot/utilities";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { podSniffPods } from "../../../../common/terminal/pod-sniff";
 import { isSensitiveHeader, maxTrafficEntries } from "../../../../common/terminal/pod-traffic";
 import subscribeStoresInjectable from "../../../kube-watch-api/subscribe-stores.injectable";
 import { SearchInput } from "../../input";
@@ -72,16 +73,24 @@ const NonInjectedPodTrafficDockTab = observer(
       return null;
     }
 
-    return <TrafficView session={session} names={endpointNames.get()} />;
+    return (
+      <TrafficView
+        session={session}
+        names={endpointNames.get()}
+        showPods={podSniffPods(trafficTab.podSniff).length > 1}
+      />
+    );
   },
 );
 
 interface TrafficViewProps {
   session: PodTrafficSession;
   names: ReturnType<EndpointNames["get"]>;
+  /** The capture covers several pods: show which saw each request. */
+  showPods: boolean;
 }
 
-const TrafficView = observer(({ session, names }: TrafficViewProps) => {
+const TrafficView = observer(({ session, names, showPods }: TrafficViewProps) => {
   const [filter, setFilter] = useState("");
   const [selectedId, setSelectedId] = useState<number | undefined>();
   const [follow, setFollow] = useState(true);
@@ -124,6 +133,11 @@ const TrafficView = observer(({ session, names }: TrafficViewProps) => {
         onClick={() => setSelectedId(entry.id === selectedId ? undefined : entry.id)}
       >
         <span className={styles.time}>{formatTime(entry.time)}</span>
+        {showPods && (
+          <span className={styles.pod} title={entry.capturedIn?.join(", ")}>
+            {entry.capturedIn?.join(", ")}
+          </span>
+        )}
         <span className={styles.protocol}>{entry.protocol}</span>
         <span className={styles.endpoint} title={`${entry.client.ip}:${entry.client.port}`}>
           {describe(entry.client)}
@@ -215,6 +229,7 @@ const TrafficView = observer(({ session, names }: TrafficViewProps) => {
         <div className={styles.list}>
           <div className={cssNames(styles.row, styles.header)}>
             <span className={styles.time}>Time</span>
+            {showPods && <span className={styles.pod}>Pod</span>}
             <span className={styles.protocol}>Protocol</span>
             <span className={styles.endpoint}>Source</span>
             <span className={styles.endpoint}>Destination</span>
@@ -294,6 +309,12 @@ const EntryDetails = ({ entry, describe, close }: EntryDetailsProps) => {
         </dd>
         <dt>At</dt>
         <dd>{new Date(entry.time).toLocaleString()}</dd>
+        {entry.capturedIn && entry.capturedIn.length > 1 && (
+          <>
+            <dt>Seen in</dt>
+            <dd>{entry.capturedIn.join(", ")}</dd>
+          </>
+        )}
         {entry.host && (
           <>
             <dt>Host</dt>

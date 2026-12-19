@@ -8,10 +8,12 @@ import {
   buildTcpdumpArgs,
   buildWiresharkArgs,
   classifySniffContainer,
+  pcapBytesPerPod,
   pcapFileName,
   sniffContainerScript,
   tsharkCandidates,
   wiresharkCandidates,
+  wiresharkToolCandidates,
 } from "./pod-sniff-session";
 
 import type { V1Pod } from "@kubernetes/client-node";
@@ -143,11 +145,35 @@ describe("tsharkCandidates", () => {
   });
 });
 
+describe("wiresharkToolCandidates", () => {
+  it("finds mergecap where it finds tshark", () => {
+    expect(wiresharkToolCandidates("mergecap", "darwin", "/opt/homebrew/bin")).toEqual([
+      "/Applications/Wireshark.app/Contents/MacOS/mergecap",
+      "/opt/homebrew/bin/mergecap",
+    ]);
+    expect(wiresharkToolCandidates("mergecap", "win32", undefined, "D:\\Wireshark\\Wireshark.exe")).toEqual([
+      "D:\\Wireshark\\mergecap.exe",
+    ]);
+  });
+});
+
 describe("pcapFileName", () => {
   it("names the pod and the time, without characters file systems refuse", () => {
     expect(pcapFileName("api-7d9f8-abcde", new Date("2026-12-19T10:15:00.123Z"))).toBe(
       "api-7d9f8-abcde-2026-12-19T10-15-00.pcap",
     );
+  });
+
+  it("names a workload's merged capture as pcapng", () => {
+    expect(pcapFileName("api", new Date("2026-12-19T10:15:00Z"), "pcapng")).toBe("api-2026-12-19T10-15-00.pcapng");
+  });
+});
+
+describe("pcapBytesPerPod", () => {
+  it("shares the packets kept out among the pods, so that more pods keep no more in all", () => {
+    expect(pcapBytesPerPod(1)).toBe(64 * 1024 * 1024);
+    expect(pcapBytesPerPod(4)).toBe(16 * 1024 * 1024);
+    expect(pcapBytesPerPod(10) * 10).toBeLessThanOrEqual(64 * 1024 * 1024);
   });
 });
 

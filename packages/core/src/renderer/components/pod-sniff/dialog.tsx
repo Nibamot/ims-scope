@@ -4,6 +4,7 @@
  */
 
 import { Button } from "@nibamot/button";
+import { podApiInjectable } from "@nibamot/kube-api-specifics";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { action, makeObservable, observable } from "mobx";
 import { observer } from "mobx-react";
@@ -20,6 +21,7 @@ import {
   maxPodSniffDurationMinutes,
   maxPodSniffFilterLength,
   maxPodSniffPacketLimit,
+  maxPodSniffPods,
 } from "../../../common/terminal/pod-sniff";
 import { defaultTempShellImage, isValidTempShellImage } from "../../../common/terminal/temp-shell";
 import { Dialog } from "../dialog";
@@ -32,6 +34,9 @@ import { Radio, RadioGroup } from "../radio";
 import { Wizard, WizardStep } from "../wizard";
 import podSniffPreferencesInjectable from "./preferences.injectable";
 import podSniffDialogStateInjectable from "./state.injectable";
+import { capturablePods } from "./workload-pods";
+
+import type { PodApi } from "@nibamot/kube-api";
 
 import type { IObservableValue } from "mobx";
 
@@ -41,7 +46,7 @@ import type { DialogProps } from "../dialog";
 import type { DockTabCreateSpecific } from "../dock/dock/store";
 import type { CreatePodTrafficTab } from "../dock/pod-traffic/create-pod-traffic-tab.injectable";
 import type { PodSniffPreferences } from "./preferences.injectable";
-import type { PodSniffDialogState } from "./state.injectable";
+import type { PodSniffDialogState, PodSniffDialogWorkload } from "./state.injectable";
 
 export interface PodSniffDialogProps extends Partial<DialogProps> {}
 
@@ -50,7 +55,11 @@ interface Dependencies {
   preferences: StorageLayer<PodSniffPreferences>;
   createTerminalTab: (tabParams: DockTabCreateSpecific) => void;
   createPodTrafficTab: CreatePodTrafficTab;
+  podApi: PodApi;
 }
+
+/** A workload's pods, as the dialog loads them. */
+type WorkloadPods = { state: "loading" } | { state: "loaded"; pods: string[] } | { state: "failed"; error: string };
 
 const imageValidator = inputValidator({
   message: () => "Enter an image reference that has tcpdump, such as nicolaka/netshoot",
@@ -86,6 +95,7 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
   @observable packetLimit = "";
   @observable wiresharkPath = "";
   @observable viewer: PodSniffViewer = "wireshark";
+  @observable.ref workloadPods: WorkloadPods = { state: "loading" };
 
   constructor(props: PodSniffDialogProps & Dependencies) {
     super(props);
@@ -102,7 +112,35 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
     this.viewer = isValidPodSniffViewer(preferences.viewer ?? "") ? preferences.viewer : "wireshark";
     this.filter = "";
     this.packetLimit = "";
+
+    const target = this.props.state.get();
+
+    if (target?.workload) {
+      void this.loadWorkloadPods(target.namespace, target.workload);
+    }
   });
+
+  loadWorkloadPods = async (namespace: string, workload: PodSniffDialogWorkload) => {
+    this.workloadPods = { state: "loading" };
+
+    try {
+      const pods = await this.props.podApi.list({ namespace }, { labelSelector: workload.selector });
+
+      // The dialog was closed, or opened for another workload, meanwhile.
+      if (this.props.state.get()?.workload === workload) {
+        this.workloadPods = { state: "loaded", pods: capturablePods(pods ?? [], workload) };
+      }
+    } catch (error) {
+      if (this.props.state.get()?.workload === workload) {
+        this.workloadPods = { state: "failed", error: String(error) };
+      }
+    }
+  };
+
+  /** The pods to capture of the workload, at most {@link maxPodSniffPods}. */
+  get selectedWorkloadPods(): string[] {
+    return this.workloadPods.state === "loaded" ? this.workloadPods.pods.slice(0, maxPodSniffPods) : [];
+  }
 
   close = () => {
     this.props.state.set(undefined);
@@ -129,10 +167,19 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
       return;
     }
 
-    const { viewer } = this;
+    const pods = target.workload ? this.selectedWorkloadPods : [target.pod];
+
+    if (pods.length === 0) {
+      return;
+    }
+
+    // A workload's pods are shown together in the app: Wireshark would need a
+    // window for each.
+    const viewer = target.workload ? "app" : this.viewer;
     const podSniff: PodSniffSpec = {
       namespace: target.namespace,
-      pod: target.pod,
+      pod: pods[0],
+      ...(target.workload ? { pods, workload: `${target.workload.kind}/${target.workload.name}` } : {}),
       image,
       interface: iface,
       filter,
@@ -148,21 +195,68 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
       interface: iface,
       durationMinutes,
       wiresharkPath: wiresharkPath ?? "",
-      viewer,
+      // A workload has no choice of viewer: keep the one made for pods.
+      ...(target.workload ? {} : { viewer }),
     });
 
     if (viewer === "app") {
       this.props.createPodTrafficTab(podSniff);
     } else {
-      this.props.createTerminalTab({ title: `Capture: ${target.pod}`, podSniff });
+      this.props.createTerminalTab({ title: `Capture: ${podSniff.pod}`, podSniff });
     }
 
     this.close();
   };
 
+  renderWorkloadIntro(namespace: string, workload: PodSniffDialogWorkload) {
+    const name = (
+      <b>
+        {workload.kind} {namespace}/{workload.name}
+      </b>
+    );
+    const { workloadPods } = this;
+
+    if (workloadPods.state === "loading") {
+      return <p>Looking for the running pods of {name} ...</p>;
+    }
+
+    if (workloadPods.state === "failed") {
+      return (
+        <p>
+          The pods of {name} could not be listed: {workloadPods.error}
+        </p>
+      );
+    }
+
+    const { pods } = workloadPods;
+
+    if (pods.length === 0) {
+      return <p>{name} has no running pod on a Linux node to capture.</p>;
+    }
+
+    return (
+      <>
+        <p>
+          Adds a capture container to{" "}
+          {pods.length === 1 ? "the one running pod" : `each of the ${this.selectedWorkloadPods.length} running pods`}{" "}
+          of {name} and streams their traffic to this computer, where it is shown together in IMS-Scope. The pods are
+          not restarted or changed otherwise. The containers stay listed in the pods, stopped, until the pods are
+          replaced. Pods started after the capture are not captured.
+        </p>
+        {pods.length > maxPodSniffPods && (
+          <p>
+            It has {pods.length} running pods: the first {maxPodSniffPods} are captured.
+          </p>
+        )}
+        <small className="opacity-70">{this.selectedWorkloadPods.join(", ")}</small>
+      </>
+    );
+  }
+
   render() {
-    const { state, preferences, createTerminalTab, createPodTrafficTab, ...dialogProps } = this.props;
+    const { state, preferences, createTerminalTab, createPodTrafficTab, podApi, ...dialogProps } = this.props;
     const target = state.get();
+    const workload = target?.workload;
 
     return (
       <Dialog
@@ -172,14 +266,26 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
         onOpen={this.onOpen}
         close={this.close}
       >
-        <Wizard header={<h5>Capture Pod Traffic</h5>} done={this.close}>
-          <WizardStep contentClass="flex flex-col gap-3" nextLabel="Start capture" next={this.start}>
-            <p>
-              Adds a capture container to <b>{target ? `${target.namespace}/${target.pod}` : ""}</b> and streams its
-              traffic to this computer. The pod is not restarted or changed otherwise. The container stays listed in the
-              pod, stopped, until the pod is replaced.
-            </p>
-            <div>
+        <Wizard
+          header={<h5>{workload ? `Capture ${workload.kind} Traffic` : "Capture Pod Traffic"}</h5>}
+          done={this.close}
+        >
+          <WizardStep
+            contentClass="flex flex-col gap-3"
+            nextLabel="Start capture"
+            next={this.start}
+            disabledNext={Boolean(workload) && this.selectedWorkloadPods.length === 0}
+          >
+            {workload ? (
+              this.renderWorkloadIntro(target.namespace, workload)
+            ) : (
+              <p>
+                Adds a capture container to <b>{target ? `${target.namespace}/${target.pod}` : ""}</b> and streams its
+                traffic to this computer. The pod is not restarted or changed otherwise. The container stays listed in
+                the pod, stopped, until the pod is replaced.
+              </p>
+            )}
+            <div hidden={Boolean(workload)}>
               <SubTitle title="Show the traffic" />
               <RadioGroup<PodSniffViewer>
                 className="pod-sniff-viewer flex flex-col gap-2"
@@ -271,7 +377,7 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
                 value={this.wiresharkPath}
                 onChange={(value) => (this.wiresharkPath = value)}
               />
-              {this.viewer === "app" && (
+              {(workload || this.viewer === "app") && (
                 <small className="opacity-70">tshark, which comes with Wireshark, is looked for next to it.</small>
               )}
             </div>
@@ -289,5 +395,6 @@ export const PodSniffDialog = withInjectables<Dependencies, PodSniffDialogProps>
     preferences: di.inject(podSniffPreferencesInjectable),
     createTerminalTab: di.inject(createTerminalTabInjectable),
     createPodTrafficTab: di.inject(createPodTrafficTabInjectable),
+    podApi: di.inject(podApiInjectable),
   }),
 });

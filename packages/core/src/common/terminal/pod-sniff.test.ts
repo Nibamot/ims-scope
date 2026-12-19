@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { isPodSniffExpired, parsePodSniffQuery, toPodSniffQuery } from "./pod-sniff";
+import { isPodSniffExpired, parsePodSniffQuery, podSniffPods, podSniffTargetName, toPodSniffQuery } from "./pod-sniff";
 
 import type { PodSniffSpec } from "./pod-sniff";
 
@@ -49,6 +49,45 @@ describe("pod capture query", () => {
     expect(() => parsePodSniffQuery(toParams({ ...toPodSniffQuery(spec), sniffViewer: "/bin/sh" }))).toThrow(
       /Invalid viewer/,
     );
+  });
+
+  describe("of a workload", () => {
+    const workload: PodSniffSpec = {
+      ...spec,
+      viewer: "app",
+      pod: "api-7d9f8-abcde",
+      pods: ["api-7d9f8-abcde", "api-7d9f8-fghij", "api-7d9f8-klmno"],
+      workload: "Deployment/api",
+    };
+    const parse = (override: Record<string, string | undefined>) =>
+      parsePodSniffQuery(toParams({ ...toPodSniffQuery(workload), ...override }));
+
+    it("carries its pods and its name", () => {
+      expect(parsePodSniffQuery(toParams(toPodSniffQuery(workload)))).toEqual(workload);
+      expect(podSniffPods(workload)).toEqual(workload.pods);
+      expect(podSniffTargetName(workload)).toBe("Deployment api");
+    });
+
+    it("is one pod, named by it, without them", () => {
+      expect(podSniffPods(spec)).toEqual([spec.pod]);
+      expect(podSniffTargetName(spec)).toBe(spec.pod);
+      expect(toPodSniffQuery(spec)).not.toHaveProperty("sniffPods");
+    });
+
+    it.each([
+      ["in Wireshark", { sniffViewer: undefined }, /only be shown in the app/],
+      [
+        "of more than ten pods",
+        { sniffPods: Array.from({ length: 11 }, (_, i) => `api-${i}`).join(",") },
+        /at most 10/,
+      ],
+      ["with an invalid pod name", { sniffPods: "api-7d9f8-abcde,Bad Pod" }, /Invalid pod name/],
+      ["with a pod twice", { sniffPods: "api-7d9f8-abcde,api-7d9f8-abcde" }, /must be different/],
+      ["without its first pod", { sniffPods: "api-7d9f8-fghij" }, /include its first pod/],
+      ["with a workload that is not Kind/name", { sniffWorkload: "Deployment api" }, /Invalid workload/],
+    ])("is refused %s", (_, override, error) => {
+      expect(() => parse(override)).toThrow(error);
+    });
   });
 
   it("is not a capture request without a pod", () => {

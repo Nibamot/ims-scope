@@ -64,6 +64,12 @@ export interface TrafficEntry {
 
   /** TLS: the server name the client asked for (SNI). */
   serverName?: string;
+
+  /**
+   * The pods whose capture saw it, when a capture covers several: two of them
+   * talking to each other both see the same request.
+   */
+  capturedIn?: string[];
 }
 
 /**
