@@ -5,6 +5,7 @@
 
 import assert from "node:assert";
 import path from "node:path";
+import { createInterface } from "node:readline";
 import { CoreV1Api, Watch } from "@kubernetes/client-node";
 import { once } from "es-toolkit";
 import { get } from "es-toolkit/compat";
@@ -12,13 +13,18 @@ import { v4 as uuid } from "uuid";
 import { isPodSniffExpired } from "../../../common/terminal/pod-sniff";
 import { ShellOpenError, ShellSession } from "../shell-session";
 import { describeError, fatalWaitingReasons } from "../temp-shell-session/temp-shell-session";
+import { PcapBuffer } from "./pcap-buffer";
 import { PodSniffCapture } from "./pod-sniff-capture";
+import { buildTsharkArgs, TrafficDecoder } from "./traffic-decoder";
 import type { ChildProcess } from "node:child_process";
 
 import type { KubeConfig, V1EphemeralContainer, V1Pod } from "@kubernetes/client-node";
+import type { SaveDialogOptions, SaveDialogReturnValue } from "electron";
 
 import type { Cluster } from "../../../common/cluster/cluster";
+import type { WriteFile } from "../../../common/fs/write-file.injectable";
 import type { PodSniffSpec } from "../../../common/terminal/pod-sniff";
+import type { TrafficCommand } from "../../../common/terminal/pod-traffic";
 import type { Spawn } from "../../child-process/spawn.injectable";
 import type { LoadProxyKubeconfig } from "../../cluster/load-proxy-kubeconfig.injectable";
 import type { Kubectl } from "../../kubectl/kubectl";
@@ -36,7 +42,14 @@ export interface PodSniffSessionDependencies extends ShellSessionDependencies {
   spawn: Spawn;
   platform: NodeJS.Platform;
   runningPodSniffs: RunningPodSniffs;
+  showSaveDialog: (options: SaveDialogOptions) => Promise<SaveDialogReturnValue>;
+  writeFile: WriteFile;
+  /** Where a capture opened in Wireshark from the Traffic tab is written. */
+  directoryForTemp: string;
 }
+
+/** How often decoded traffic is sent to the Traffic tab, in ms. */
+const trafficFlushIntervalMs = 250;
 
 const containerStartTimeoutMs = 5 * 60 * 1000;
 
@@ -130,6 +143,45 @@ export function wiresharkCandidates(platform: NodeJS.Platform, searchPath: strin
 }
 
 /**
+ * The likely places of tshark, which comes with Wireshark, most likely first.
+ * Next to a Wireshark path the user gave, when there is one.
+ */
+export function tsharkCandidates(
+  platform: NodeJS.Platform,
+  searchPath: string | undefined,
+  wiresharkPath?: string,
+): string[] {
+  const paths = platform === "win32" ? path.win32 : path.posix;
+  const name = platform === "win32" ? "tshark.exe" : "tshark";
+
+  if (wiresharkPath) {
+    return [paths.join(paths.dirname(wiresharkPath), name)];
+  }
+
+  const onPath = (searchPath ?? "")
+    .split(platform === "win32" ? ";" : ":")
+    .filter(Boolean)
+    .map((dir) => paths.join(dir, name));
+
+  switch (platform) {
+    case "darwin":
+      return ["/Applications/Wireshark.app/Contents/MacOS/tshark", ...onPath];
+    case "win32":
+      return ["C:\\Program Files\\Wireshark\\tshark.exe", ...onPath];
+    default:
+      return [...onPath, "/usr/bin/tshark", "/usr/local/bin/tshark"];
+  }
+}
+
+/**
+ * A name for a saved capture: the pod and when it was saved, such as
+ * `api-7d9f8-abcde-2026-12-19T10-15-00.pcap`.
+ */
+export function pcapFileName(pod: string, now = new Date()): string {
+  return `${pod}-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.pcap`;
+}
+
+/**
  * The capture container's state mapped to what the user should see.
  */
 export function classifySniffContainer(
@@ -178,18 +230,27 @@ export class PodSniffSession extends ShellSession {
    * @param searchPath the user's shell PATH: an app started from the Dock or
    * the Start menu has a much shorter one of its own
    */
-  protected async findWireshark(searchPath: string | undefined): Promise<string> {
-    const { platform, stat } = this.dependencies;
-    const candidates = this.spec.wiresharkPath ? [this.spec.wiresharkPath] : wiresharkCandidates(platform, searchPath);
-
+  protected async findFile(candidates: string[]): Promise<string | undefined> {
     for (const candidate of candidates) {
       try {
-        if ((await stat(candidate)).isFile()) {
+        if ((await this.dependencies.stat(candidate)).isFile()) {
           return candidate;
         }
       } catch {
         // not there: try the next one
       }
+    }
+
+    return undefined;
+  }
+
+  protected async findWireshark(searchPath: string | undefined): Promise<string> {
+    const { platform } = this.dependencies;
+    const candidates = this.spec.wiresharkPath ? [this.spec.wiresharkPath] : wiresharkCandidates(platform, searchPath);
+    const found = await this.findFile(candidates);
+
+    if (found) {
+      return found;
     }
 
     if (this.spec.wiresharkPath) {
@@ -199,6 +260,30 @@ export class PodSniffSession extends ShellSession {
     const hint = platform === "darwin" ? " (for example with: brew install --cask wireshark)" : "";
 
     throw new Error(`Wireshark was not found. Install it${hint}, or set its path in the capture dialog.`);
+  }
+
+  protected async findTshark(searchPath: string | undefined): Promise<string> {
+    const { platform } = this.dependencies;
+    const found = await this.findFile(tsharkCandidates(platform, searchPath, this.spec.wiresharkPath));
+
+    if (found) {
+      return found;
+    }
+
+    if (this.spec.wiresharkPath) {
+      throw new Error(`tshark was not found next to ${this.spec.wiresharkPath}`);
+    }
+
+    const hint =
+      platform === "darwin"
+        ? " Install Wireshark (for example with: brew install --cask wireshark)"
+        : platform === "win32"
+          ? " Install Wireshark"
+          : " Install it (for example with: sudo apt install tshark)";
+
+    throw new Error(
+      `tshark, which comes with Wireshark, was not found.${hint}, or set Wireshark's path in the capture dialog.`,
+    );
   }
 
   public async open() {
@@ -241,14 +326,14 @@ export class PodSniffSession extends ShellSession {
     runningPodSniffs.set(this.terminalId, capture);
     capture.attach(this.websocket);
 
-    let wireshark: string;
+    let viewer: string;
     let env: Partial<Record<string, string>>;
 
     try {
       // Before touching the pod, so that a missing Wireshark leaves nothing
       // behind in it.
       env = await this.getCachedShellEnv();
-      wireshark = await this.findWireshark(env.PATH);
+      viewer = this.spec.viewer === "app" ? await this.findTshark(env.PATH) : await this.findWireshark(env.PATH);
 
       const proxyKubeconfig = await this.dependencies.loadProxyKubeconfig();
 
@@ -264,7 +349,13 @@ export class PodSniffSession extends ShellSession {
       throw new ShellOpenError("failed to start the capture", { cause });
     }
 
-    this.startCapture(capture, await kubectl.getPath(), wireshark, env);
+    const kubectlPath = await kubectl.getPath();
+
+    if (this.spec.viewer === "app") {
+      this.startAppCapture(capture, kubectlPath, viewer, env);
+    } else {
+      this.startCapture(capture, kubectlPath, viewer, env);
+    }
   }
 
   protected async addSniffContainer(coreApi: CoreV1Api) {
@@ -437,5 +528,211 @@ export class PodSniffSession extends ShellSession {
     });
 
     this.dependencies.emitAppEvent({ name: this.ShellType, action: "open" });
+  }
+
+  /**
+   * Like {@link startCapture}, but the packets go through tshark into the
+   * app's Traffic tab, and are kept for saving or opening in Wireshark later.
+   */
+  protected startAppCapture(
+    capture: PodSniffCapture,
+    kubectlPath: string,
+    tsharkPath: string,
+    env: Partial<Record<string, string>>,
+  ) {
+    const { spawn, logger } = this.dependencies;
+    const { namespace, pod } = this.spec;
+    const execArgs = ["exec", "-n", namespace, pod, "-c", this.containerName, "--"];
+    const decoder = new TrafficDecoder();
+    const packets = new PcapBuffer();
+    let stopping = false;
+    let tcpdump: ChildProcess | undefined;
+
+    const stopRemote = () => {
+      spawn(kubectlPath, [...execArgs, "sh", "-c", `kill "$(cat ${pidFile})" 2>/dev/null`], {
+        env,
+        stdio: "ignore",
+      }).on("error", () => {});
+    };
+
+    const stop = once((reason: string) => {
+      stopping = true;
+      logger.info(`[POD-SNIFF]: stopping the capture of ${namespace}/${pod}: ${reason}`);
+
+      if (tcpdump?.exitCode === null) {
+        tcpdump.kill();
+        stopRemote();
+      }
+    });
+
+    if (!capture.start(stop)) {
+      return;
+    }
+
+    const print = (line: string) => capture.print(line);
+
+    print(
+      `Capturing the traffic of pod ${namespace}/${pod}` +
+        `${this.spec.filter ? ` matching "${this.spec.filter}"` : ""} on interface ${this.spec.interface}` +
+        ` for up to ${this.spec.durationMinutes} minutes.`,
+    );
+    print("Requests appear here as tshark decodes them. Stop, or close this tab, to end the capture.");
+
+    const tshark: ChildProcess = spawn(tsharkPath, buildTsharkArgs(), { stdio: ["pipe", "pipe", "pipe"] });
+    const child: ChildProcess = spawn(
+      kubectlPath,
+      [...execArgs, "sh", "-c", tcpdumpLauncher, "ims-scope-sniff", ...buildTcpdumpArgs(this.spec)],
+      { env, stdio: ["ignore", "pipe", "pipe"] },
+    );
+
+    tcpdump = child;
+
+    const flush = () => {
+      const update = decoder.takeChanges();
+
+      if (update.entries.length > 0) {
+        capture.sendTraffic(update);
+      }
+    };
+    const flushTimer = setInterval(flush, trafficFlushIntervalMs);
+
+    let ended = false;
+
+    capture.showTraffic({
+      snapshot: () => ({ ...decoder.snapshot(), ended }),
+      command: (command) => {
+        this.runTrafficCommand(command, decoder, packets, capture, env).catch((error) => {
+          print(`Failed to ${command.replaceAll("-", " ")}: ${describeError(error)}`);
+        });
+      },
+    });
+
+    tshark.stdin?.on("error", () => {});
+    child.stdout?.on("data", (chunk: Buffer) => packets.write(chunk));
+    child.stdout?.pipe(tshark.stdin!);
+
+    if (tshark.stdout) {
+      createInterface({ input: tshark.stdout, crlfDelay: Infinity }).on("line", (line) => decoder.handleLine(line));
+    }
+
+    const printLines = (chunk: Buffer, skip?: RegExp) => {
+      for (const line of chunk.toString().split(/\r?\n/)) {
+        if (line.trim() && !skip?.test(line)) {
+          print(line);
+        }
+      }
+    };
+
+    child.stderr?.on("data", (chunk: Buffer) => printLines(chunk));
+    // tshark says so each time it forgets its state: that is expected.
+    tshark.stderr?.on("data", (chunk: Buffer) => printLines(chunk, /^resetting session\.?$/));
+
+    // The capture is over once both kubectl and tshark are: tshark decodes
+    // the last packets after kubectl's output has ended.
+    let captureEnd: string | undefined;
+    let kubectlDone = false;
+    let tsharkDone = false;
+
+    const finishWhenDone = () => {
+      if (!kubectlDone || !tsharkDone) {
+        return;
+      }
+
+      clearInterval(flushTimer);
+      flush();
+      ended = true;
+      capture.sendTraffic({ entries: [], ended });
+
+      const line = captureEnd ?? "Capture ended.";
+
+      print("");
+      print(line);
+      capture.finish(line);
+    };
+
+    const kubectlEnded = once((line: string) => {
+      kubectlDone = true;
+      captureEnd ??= line;
+      tshark.stdin?.end();
+      finishWhenDone();
+    });
+
+    const tsharkEnded = once((reason: string) => {
+      tsharkDone = true;
+
+      if (!kubectlDone) {
+        print(reason);
+        stop(reason);
+      }
+
+      finishWhenDone();
+    });
+
+    child.on("error", (error) => kubectlEnded(`Failed to run kubectl: ${error.message}`));
+    child.on("exit", (code, signal) =>
+      kubectlEnded(
+        `${stopping ? "Capture stopped." : `Capture ended (${signal ?? `exit code ${code}`}).`}` +
+          " Save the packets or open them in Wireshark from the toolbar.",
+      ),
+    );
+    tshark.on("error", (error) => tsharkEnded(`Failed to start tshark: ${error.message}`));
+    tshark.on("exit", (code, signal) => tsharkEnded(`tshark stopped (${signal ?? `exit code ${code}`}).`));
+
+    this.dependencies.emitAppEvent({ name: this.ShellType, action: "open" });
+  }
+
+  protected async runTrafficCommand(
+    command: TrafficCommand,
+    decoder: TrafficDecoder,
+    packets: PcapBuffer,
+    capture: PodSniffCapture,
+    env: Partial<Record<string, string>>,
+  ) {
+    const { showSaveDialog, writeFile, spawn, directoryForTemp } = this.dependencies;
+    const { pod } = this.spec;
+
+    if (command === "clear") {
+      decoder.clear();
+      packets.clear();
+      capture.sendTraffic(decoder.snapshot());
+
+      return;
+    }
+
+    const pcap = packets.toBuffer();
+
+    if (!pcap) {
+      capture.print("No packets have been captured yet.");
+
+      return;
+    }
+
+    if (command === "save-pcap") {
+      const { canceled, filePath } = await showSaveDialog({
+        title: "Save Capture",
+        defaultPath: pcapFileName(pod),
+        filters: [{ name: "Packet capture", extensions: ["pcap"] }],
+      });
+
+      if (canceled || !filePath) {
+        return;
+      }
+
+      await writeFile(filePath, pcap);
+      capture.print(`Saved ${packets.packetCount} packets to ${filePath}`);
+
+      return;
+    }
+
+    const wireshark = await this.findWireshark(env.PATH);
+    const filePath = path.join(directoryForTemp, pcapFileName(pod));
+
+    await writeFile(filePath, pcap);
+
+    const viewer = spawn(wireshark, ["-r", filePath], { detached: true, stdio: "ignore" });
+
+    viewer.on("error", (error) => capture.print(`Failed to start Wireshark: ${error.message}`));
+    viewer.unref();
+    capture.print(`Opened ${packets.packetCount} packets in Wireshark.`);
   }
 }

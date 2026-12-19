@@ -4,6 +4,7 @@
  */
 
 import { TerminalChannels } from "../../../common/terminal/channels";
+import { isTrafficCommand } from "../../../common/terminal/pod-traffic";
 import { terminalStatusReporterFor } from "../send-terminal-status";
 import { WebSocketCloseEvent } from "../shell-session";
 
@@ -12,6 +13,7 @@ import type { Logger } from "@nibamot/logger";
 import type WebSocket from "ws";
 
 import type { TerminalMessage } from "../../../common/terminal/channels";
+import type { TrafficCommand, TrafficUpdate } from "../../../common/terminal/pod-traffic";
 
 /**
  * Whether a tab's websocket closing ends its capture. The renderer closes the
@@ -21,6 +23,16 @@ import type { TerminalMessage } from "../../../common/terminal/channels";
  */
 export const closeEndsCapture = (code: number) =>
   code === WebSocketCloseEvent.NormalClosure || code === WebSocketCloseEvent.NoStatusReceived;
+
+/**
+ * The decoded traffic of a capture shown in the app's Traffic tab.
+ */
+export interface PodSniffTrafficSource {
+  /** Everything decoded so far, for a tab that has just connected. */
+  snapshot(): TrafficUpdate;
+  /** Does what the tab asked for. */
+  command(command: TrafficCommand): void;
+}
 
 export interface PodSniffCaptureArgs {
   logger: Logger;
@@ -49,6 +61,8 @@ export class PodSniffCapture {
   protected stopReason?: string;
   /** The last line of the tab, once the capture has ended. */
   protected endLine?: string;
+  /** The decoded traffic, when the capture is shown in the app. */
+  protected traffic?: PodSniffTrafficSource;
 
   constructor(protected readonly args: PodSniffCaptureArgs) {}
 
@@ -72,6 +86,8 @@ export class PodSniffCapture {
 
         if (message.type === TerminalChannels.STDIN && message.data.includes("\x03")) {
           this.stop("Ctrl+C in the tab");
+        } else if (message.type === TerminalChannels.TRAFFIC_COMMAND && isTrafficCommand(message.data)) {
+          this.traffic?.command(message.data);
         }
       } catch {
         // not a terminal message: ignore
@@ -95,6 +111,26 @@ export class PodSniffCapture {
     });
   }
 
+  /**
+   * Shows the capture's traffic in the tab, now and in every tab that
+   * reattaches later.
+   */
+  showTraffic(traffic: PodSniffTrafficSource) {
+    this.traffic = traffic;
+    this.sendTraffic(traffic.snapshot());
+  }
+
+  /** Sends decoded traffic to the tab, when it has a connection. */
+  sendTraffic(update: TrafficUpdate) {
+    const { websocket } = this;
+
+    if (websocket && websocket.readyState === websocket.OPEN) {
+      const message: TerminalMessage = { type: TerminalChannels.TRAFFIC, data: update };
+
+      websocket.send(JSON.stringify(message));
+    }
+  }
+
   /** Tells a tab that has just reattached where the capture stands. */
   greet() {
     if (this.endLine !== undefined) {
@@ -103,6 +139,10 @@ export class PodSniffCapture {
       this.print(`Reconnected to the capture of pod ${this.args.target}, which is still running.`);
     } else if (this.websocket) {
       terminalStatusReporterFor(this.websocket).info("Reconnected: the capture is still starting ...");
+    }
+
+    if (this.traffic) {
+      this.sendTraffic(this.traffic.snapshot());
     }
   }
 

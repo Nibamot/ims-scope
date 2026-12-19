@@ -6,10 +6,19 @@
 import { isValidTempShellImage, isValidTempShellNamespace } from "./temp-shell";
 
 /**
+ * Where a capture's packets go: into a Wireshark window, or decoded by tshark
+ * into the app's own Traffic tab.
+ */
+export type PodSniffViewer = "wireshark" | "app";
+
+export const podSniffViewers: readonly PodSniffViewer[] = ["wireshark", "app"];
+
+/**
  * A capture of a pod's network traffic. An ephemeral container joins the pod
  * (sharing its network, so it sees exactly the pod's traffic), runs tcpdump,
- * and the packets stream into a local Wireshark. The pod is neither restarted
- * nor changed otherwise, and nothing privileged runs on the node.
+ * and the packets stream into a local Wireshark, or into tshark for the app's
+ * Traffic tab. The pod is neither restarted nor changed otherwise, and nothing
+ * privileged runs on the node.
  */
 export interface PodSniffSpec {
   namespace: string;
@@ -29,9 +38,15 @@ export interface PodSniffSpec {
    */
   packetLimit?: number;
   /**
-   * Where Wireshark is, when it is not in its usual place.
+   * Where Wireshark is, when it is not in its usual place. tshark is looked
+   * for next to it.
    */
   wiresharkPath?: string;
+  /**
+   * Where the packets go. Missing means Wireshark, as before there was a
+   * choice: a tab saved by an older version is restored as it was.
+   */
+  viewer?: PodSniffViewer;
   /**
    * When the capture's time is up, in milliseconds since the epoch. A tab
    * restored after that (the app restarted, say) must not start a new capture
@@ -55,6 +70,7 @@ export const podSniffQueryKeys = {
   durationMinutes: "sniffDuration",
   packetLimit: "sniffPacketLimit",
   wiresharkPath: "sniffWireshark",
+  viewer: "sniffViewer",
   expiresAt: "sniffExpiresAt",
 } as const;
 
@@ -69,6 +85,7 @@ export const toPodSniffQuery = (spec: PodSniffSpec): PodSniffQuery => ({
   [podSniffQueryKeys.durationMinutes]: String(spec.durationMinutes),
   ...(spec.packetLimit !== undefined ? { [podSniffQueryKeys.packetLimit]: String(spec.packetLimit) } : {}),
   ...(spec.wiresharkPath ? { [podSniffQueryKeys.wiresharkPath]: spec.wiresharkPath } : {}),
+  ...(spec.viewer ? { [podSniffQueryKeys.viewer]: spec.viewer } : {}),
   [podSniffQueryKeys.expiresAt]: String(spec.expiresAt),
 });
 
@@ -90,6 +107,9 @@ export const isValidPodSniffPacketLimit = (value: number) =>
   Number.isInteger(value) && value >= 1 && value <= maxPodSniffPacketLimit;
 export const isValidWiresharkPath = (value: string) =>
   value.length > 0 && value.length <= 1024 && printableText.test(value);
+
+export const isValidPodSniffViewer = (value: string): value is PodSniffViewer =>
+  podSniffViewers.includes(value as PodSniffViewer);
 
 export const isPodSniffExpired = (spec: Pick<PodSniffSpec, "expiresAt">, now = Date.now()) => spec.expiresAt <= now;
 
@@ -113,6 +133,7 @@ export function parsePodSniffQuery(searchParams: URLSearchParams): PodSniffSpec 
   const packetLimit = rawPacketLimit ? Number(rawPacketLimit) : undefined;
   const wiresharkPath = searchParams.get(podSniffQueryKeys.wiresharkPath) || undefined;
   const expiresAt = Number(searchParams.get(podSniffQueryKeys.expiresAt));
+  const viewer = searchParams.get(podSniffQueryKeys.viewer) || undefined;
 
   if (!isValidTempShellNamespace(namespace)) {
     throw new Error(`Invalid namespace for a capture: ${JSON.stringify(namespace)}`);
@@ -146,6 +167,10 @@ export function parsePodSniffQuery(searchParams: URLSearchParams): PodSniffSpec 
     throw new Error("Invalid Wireshark path");
   }
 
+  if (viewer !== undefined && !isValidPodSniffViewer(viewer)) {
+    throw new Error(`Invalid viewer for a capture: ${JSON.stringify(viewer)}`);
+  }
+
   if (!Number.isSafeInteger(expiresAt) || expiresAt <= 0) {
     throw new Error("Invalid end time for a capture");
   }
@@ -159,6 +184,7 @@ export function parsePodSniffQuery(searchParams: URLSearchParams): PodSniffSpec 
     durationMinutes,
     packetLimit,
     wiresharkPath,
+    ...(viewer ? { viewer } : {}),
     expiresAt,
   };
 }

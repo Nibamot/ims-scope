@@ -10,6 +10,7 @@ import clearEditResourceTabDataInjectable from "../edit-resource/clear-edit-reso
 import clearInstallChartTabDataInjectable from "../install-chart/clear-install-chart-tab-data.injectable";
 import clearLogTabDataInjectable from "../logs/clear-log-tab-data.injectable";
 import isLogsTabDataValidInjectable from "../logs/is-logs-tab-data-valid.injectable";
+import clearPodTrafficTabDataInjectable from "../pod-traffic/clear-pod-traffic-tab-data.injectable";
 import clearTerminalTabDataInjectable from "../terminal/clear-terminal-tab-data.injectable";
 import clearUpgradeChartTabDataInjectable from "../upgrade-chart/clear-upgrade-chart-tab-data.injectable";
 import dockStorageInjectable from "./dock-storage.injectable";
@@ -28,6 +29,7 @@ const dockStoreInjectable = getInjectable({
         [TabKind.EDIT_RESOURCE]: di.inject(clearEditResourceTabDataInjectable),
         [TabKind.INSTALL_CHART]: di.inject(clearInstallChartTabDataInjectable),
         [TabKind.TERMINAL]: di.inject(clearTerminalTabDataInjectable),
+        [TabKind.POD_TRAFFIC]: di.inject(clearPodTrafficTabDataInjectable),
       },
       tabDataValidator: {
         [TabKind.POD_LOGS]: di.inject(isLogsTabDataValidInjectable),

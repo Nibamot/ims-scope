@@ -23,6 +23,7 @@ import { DockTabs } from "./dock-tabs";
 import { EditResource } from "./edit-resource/view";
 import { InstallChart } from "./install-chart/view";
 import { LogsDockTab } from "./logs/view";
+import { PodTrafficDockTab } from "./pod-traffic/view";
 import openTempShellDialogInjectable from "./temp-shell/open.injectable";
 import createTerminalTabInjectable from "./terminal/create-terminal-tab.injectable";
 import { TerminalWindow } from "./terminal/view";
@@ -123,6 +124,8 @@ class NonInjectedDock extends React.Component<DockProps & Dependencies> {
         return <UpgradeChart key={tab.id} tab={tab} />;
       case TabKind.POD_LOGS:
         return <LogsDockTab tab={tab} />;
+      case TabKind.POD_TRAFFIC:
+        return <PodTrafficDockTab key={tab.id} tab={tab} />;
       case TabKind.TERMINAL:
         return <TerminalWindow tab={tab} />;
     }

@@ -8,11 +8,14 @@ import { defaultPodSniffDurationMinutes, defaultPodSniffInterface } from "../../
 import { defaultTempShellImage } from "../../../common/terminal/temp-shell";
 import createStorageInjectable from "../../utils/create-storage/create-storage.injectable";
 
+import type { PodSniffViewer } from "../../../common/terminal/pod-sniff";
+
 export interface PodSniffPreferences {
   image: string;
   interface: string;
   durationMinutes: number;
   wiresharkPath: string;
+  viewer: PodSniffViewer;
 }
 
 /**
@@ -27,6 +30,7 @@ const podSniffPreferencesInjectable = getInjectable({
       interface: defaultPodSniffInterface,
       durationMinutes: defaultPodSniffDurationMinutes,
       wiresharkPath: "",
+      viewer: "wireshark",
     }),
 });
 

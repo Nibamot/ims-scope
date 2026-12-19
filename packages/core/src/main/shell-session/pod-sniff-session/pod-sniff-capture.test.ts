@@ -38,6 +38,18 @@ class FakeSocket extends EventEmitter {
   type(data: string) {
     this.emit("message", Buffer.from(JSON.stringify({ type: TerminalChannels.STDIN, data })));
   }
+
+  command(data: string) {
+    this.emit("message", Buffer.from(JSON.stringify({ type: TerminalChannels.TRAFFIC_COMMAND, data })));
+  }
+
+  /** The traffic updates sent to the tab. */
+  get traffic() {
+    return this.sent
+      .map((raw) => JSON.parse(raw))
+      .filter((message) => message.type === TerminalChannels.TRAFFIC)
+      .map((message) => message.data);
+  }
 }
 
 const socket = () => new FakeSocket() as FakeSocket & WebSocket;
@@ -170,5 +182,43 @@ describe("PodSniffCapture", () => {
       expect.objectContaining({ type: TerminalChannels.STATUS }),
     ]);
     expect(first.sent).toEqual([]);
+  });
+
+  describe("traffic shown in the app", () => {
+    const entry = { id: 1, protocol: "DNS", time: 0, client: { ip: "a", port: 1 }, server: { ip: "b", port: 53 } };
+    const traffic = () => ({
+      snapshot: vi.fn(() => ({ reset: true, entries: [entry] }) as never),
+      command: vi.fn(),
+    });
+
+    it("sends everything so far to the tab, and again to a tab that reattaches", () => {
+      const source = traffic();
+      const first = socket();
+
+      capture.attach(first);
+      capture.start(stopper);
+      capture.showTraffic(source);
+      first.drop(1006);
+
+      const second = socket();
+
+      capture.attach(second);
+      capture.greet();
+
+      expect(first.traffic).toEqual([{ reset: true, entries: [entry] }]);
+      expect(second.traffic).toEqual([{ reset: true, entries: [entry] }]);
+    });
+
+    it("passes the tab's commands on, and ignores unknown ones", () => {
+      const source = traffic();
+      const tab = socket();
+
+      capture.attach(tab);
+      capture.showTraffic(source);
+      tab.command("save-pcap");
+      tab.command("rm -rf");
+
+      expect(source.command.mock.calls).toEqual([["save-pcap"]]);
+    });
   });
 });

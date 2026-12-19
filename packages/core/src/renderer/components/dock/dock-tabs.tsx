@@ -50,6 +50,8 @@ export const DockTabs = ({ tabs, autoFocus, selectedTab, onChangeTab }: DockTabs
         return <DockTab value={tab} icon="install_desktop" />;
       case TabKind.POD_LOGS:
         return <DockTab value={tab} icon="subject" />;
+      case TabKind.POD_TRAFFIC:
+        return <DockTab value={tab} icon="swap_horiz" />;
       case TabKind.TERMINAL:
         return <TerminalTab value={tab} />;
     }

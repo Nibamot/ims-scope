@@ -6,7 +6,9 @@
 import { loggerInjectionToken } from "@nibamot/logger";
 import { getInjectable } from "@ogre-tools/injectable";
 import emitAppEventInjectable from "../../../common/app-event-bus/emit-event.injectable";
+import directoryForTempInjectable from "../../../common/app-paths/directory-for-temp/directory-for-temp.injectable";
 import statInjectable from "../../../common/fs/stat.injectable";
+import writeFileInjectable from "../../../common/fs/write-file.injectable";
 import appNameInjectable from "../../../common/vars/app-name.injectable";
 import defaultShellInjectable from "../../../common/vars/default-shell.injectable";
 import isMacInjectable from "../../../common/vars/is-mac.injectable";
@@ -16,6 +18,7 @@ import userShellSettingInjectable from "../../../features/user-preferences/commo
 import { buildVersionInitializable } from "../../../features/vars/build-version/common/token";
 import spawnInjectable from "../../child-process/spawn.injectable";
 import loadProxyKubeconfigInjectable from "../../cluster/load-proxy-kubeconfig.injectable";
+import electronDialogInjectable from "../../electron-app/features/electron-dialog.injectable";
 import kubeconfigManagerInjectable from "../../kubeconfig-manager/kubeconfig-manager.injectable";
 import createKubectlInjectable from "../../kubectl/create-kubectl.injectable";
 import withLensProxyCredentialEnvInjectable from "../../lens-proxy/with-lens-proxy-credential-env.injectable";
@@ -45,6 +48,7 @@ const openPodSniffSessionInjectable = getInjectable({
   id: "open-pod-sniff-session",
   instantiate: (di): OpenPodSniffSession => {
     const createKubectl = di.inject(createKubectlInjectable);
+    const dialog = di.inject(electronDialogInjectable);
     const dependencies: Omit<
       PodSniffSessionDependencies,
       "proxyKubeconfigPath" | "loadProxyKubeconfig" | "directoryContainingKubectl"
@@ -66,6 +70,9 @@ const openPodSniffSessionInjectable = getInjectable({
       spawn: di.inject(spawnInjectable),
       platform: process.platform,
       runningPodSniffs: di.inject(runningPodSniffsInjectable),
+      showSaveDialog: (options) => dialog.showSaveDialog(options),
+      writeFile: di.inject(writeFileInjectable),
+      directoryForTemp: di.inject(directoryForTempInjectable),
     };
 
     return async (args) => {

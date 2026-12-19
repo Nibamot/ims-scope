@@ -37,6 +37,20 @@ describe("pod capture query", () => {
     expect(parsePodSniffQuery(toParams(query))).toEqual(minimal);
   });
 
+  it("carries the choice of viewer, and reads none as Wireshark's, as older tabs had", () => {
+    const inApp = { ...spec, viewer: "app" as const };
+
+    expect(parsePodSniffQuery(toParams(toPodSniffQuery(inApp)))).toEqual(inApp);
+    expect(toPodSniffQuery(spec)).not.toHaveProperty("sniffViewer");
+    expect(parsePodSniffQuery(toParams(toPodSniffQuery(spec)))?.viewer).toBeUndefined();
+  });
+
+  it("refuses an unknown viewer", () => {
+    expect(() => parsePodSniffQuery(toParams({ ...toPodSniffQuery(spec), sniffViewer: "/bin/sh" }))).toThrow(
+      /Invalid viewer/,
+    );
+  });
+
   it("is not a capture request without a pod", () => {
     expect(parsePodSniffQuery(new URLSearchParams({ node: "worker-1" }))).toBeUndefined();
   });

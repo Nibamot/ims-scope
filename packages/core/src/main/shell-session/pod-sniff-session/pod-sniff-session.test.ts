@@ -8,7 +8,9 @@ import {
   buildTcpdumpArgs,
   buildWiresharkArgs,
   classifySniffContainer,
+  pcapFileName,
   sniffContainerScript,
+  tsharkCandidates,
   wiresharkCandidates,
 } from "./pod-sniff-session";
 
@@ -113,6 +115,39 @@ describe("wiresharkCandidates", () => {
 
   it("copes with no PATH at all", () => {
     expect(wiresharkCandidates("darwin", undefined)).toEqual(["/Applications/Wireshark.app/Contents/MacOS/Wireshark"]);
+  });
+});
+
+describe("tsharkCandidates", () => {
+  it("looks where Wireshark puts it, then on the PATH", () => {
+    expect(tsharkCandidates("darwin", "/opt/homebrew/bin")).toEqual([
+      "/Applications/Wireshark.app/Contents/MacOS/tshark",
+      "/opt/homebrew/bin/tshark",
+    ]);
+    expect(tsharkCandidates("win32", "C:\\Tools")).toEqual([
+      "C:\\Program Files\\Wireshark\\tshark.exe",
+      "C:\\Tools\\tshark.exe",
+    ]);
+    expect(tsharkCandidates("linux", "/home/me/bin")).toEqual([
+      "/home/me/bin/tshark",
+      "/usr/bin/tshark",
+      "/usr/local/bin/tshark",
+    ]);
+  });
+
+  it("looks only next to a Wireshark path the user gave", () => {
+    expect(tsharkCandidates("darwin", "/usr/bin", "/Volumes/Tools/Wireshark.app/Contents/MacOS/Wireshark")).toEqual([
+      "/Volumes/Tools/Wireshark.app/Contents/MacOS/tshark",
+    ]);
+    expect(tsharkCandidates("win32", undefined, "D:\\Wireshark\\Wireshark.exe")).toEqual(["D:\\Wireshark\\tshark.exe"]);
+  });
+});
+
+describe("pcapFileName", () => {
+  it("names the pod and the time, without characters file systems refuse", () => {
+    expect(pcapFileName("api-7d9f8-abcde", new Date("2026-12-19T10:15:00.123Z"))).toBe(
+      "api-7d9f8-abcde-2026-12-19T10-15-00.pcap",
+    );
   });
 });
 
