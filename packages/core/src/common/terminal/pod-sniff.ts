@@ -22,7 +22,21 @@ export const podSniffViewers: readonly PodSniffViewer[] = ["wireshark", "app"];
  */
 export interface PodSniffSpec {
   namespace: string;
+  /**
+   * The pod captured, or the first of {@link pods} for a workload.
+   */
   pod: string;
+  /**
+   * Every pod captured, {@link pod} among them, when the capture is of a
+   * workload's pods. Each gets its own capture container, and their traffic is
+   * shown together in the app (never in Wireshark).
+   */
+  pods?: string[];
+  /**
+   * The workload the pods belong to, as `Kind/name` (such as `Deployment/web`),
+   * to name the capture by.
+   */
+  workload?: string;
   image: string;
   /**
    * The network interface to capture on, "any" for all of them.
@@ -60,10 +74,17 @@ export const defaultPodSniffDurationMinutes = 10;
 export const maxPodSniffDurationMinutes = 24 * 60;
 export const maxPodSniffPacketLimit = 100_000_000;
 export const maxPodSniffFilterLength = 2048;
+/**
+ * The most pods one capture covers: each runs its own tcpdump stream into a
+ * tshark on this computer.
+ */
+export const maxPodSniffPods = 10;
 
 export const podSniffQueryKeys = {
   namespace: "sniffNamespace",
   pod: "sniffPod",
+  pods: "sniffPods",
+  workload: "sniffWorkload",
   image: "sniffImage",
   interface: "sniffInterface",
   filter: "sniffFilter",
@@ -79,6 +100,8 @@ export type PodSniffQuery = Partial<Record<(typeof podSniffQueryKeys)[keyof type
 export const toPodSniffQuery = (spec: PodSniffSpec): PodSniffQuery => ({
   [podSniffQueryKeys.namespace]: spec.namespace,
   [podSniffQueryKeys.pod]: spec.pod,
+  ...(spec.pods ? { [podSniffQueryKeys.pods]: spec.pods.join(",") } : {}),
+  ...(spec.workload ? { [podSniffQueryKeys.workload]: spec.workload } : {}),
   [podSniffQueryKeys.image]: spec.image,
   [podSniffQueryKeys.interface]: spec.interface,
   ...(spec.filter ? { [podSniffQueryKeys.filter]: spec.filter } : {}),
@@ -98,6 +121,25 @@ const interfaceName = /^[A-Za-z0-9_.:@-]{1,15}$/;
 const printableText = /^[^\p{Cc}]*$/u;
 
 export const isValidPodSniffPod = (value: string) => dnsSubdomain.test(value);
+// A kind (such as StatefulSet) and an object name.
+const workloadPattern = /^[A-Za-z][A-Za-z0-9]{0,62}\/(.+)$/;
+
+export const isValidPodSniffWorkload = (value: string) => {
+  const match = workloadPattern.exec(value);
+
+  return match !== null && dnsSubdomain.test(match[1]);
+};
+
+/**
+ * The pods a capture covers: those of its workload, or its one pod.
+ */
+export const podSniffPods = (spec: Pick<PodSniffSpec, "pod" | "pods">): string[] => spec.pods ?? [spec.pod];
+
+/**
+ * What a capture is named by: its workload, such as "Deployment web", or its pod.
+ */
+export const podSniffTargetName = (spec: Pick<PodSniffSpec, "pod" | "workload">): string =>
+  spec.workload ? spec.workload.replace("/", " ") : spec.pod;
 export const isValidPodSniffInterface = (value: string) => interfaceName.test(value);
 export const isValidPodSniffFilter = (value: string) =>
   value.length <= maxPodSniffFilterLength && printableText.test(value);
@@ -134,6 +176,9 @@ export function parsePodSniffQuery(searchParams: URLSearchParams): PodSniffSpec 
   const wiresharkPath = searchParams.get(podSniffQueryKeys.wiresharkPath) || undefined;
   const expiresAt = Number(searchParams.get(podSniffQueryKeys.expiresAt));
   const viewer = searchParams.get(podSniffQueryKeys.viewer) || undefined;
+  const rawPods = searchParams.get(podSniffQueryKeys.pods);
+  const pods = rawPods ? rawPods.split(",") : undefined;
+  const workload = searchParams.get(podSniffQueryKeys.workload) || undefined;
 
   if (!isValidTempShellNamespace(namespace)) {
     throw new Error(`Invalid namespace for a capture: ${JSON.stringify(namespace)}`);
@@ -141,6 +186,30 @@ export function parsePodSniffQuery(searchParams: URLSearchParams): PodSniffSpec 
 
   if (!isValidPodSniffPod(pod)) {
     throw new Error(`Invalid pod name for a capture: ${JSON.stringify(pod)}`);
+  }
+
+  if (pods !== undefined) {
+    if (pods.length > maxPodSniffPods) {
+      throw new Error(`A capture covers at most ${maxPodSniffPods} pods`);
+    }
+
+    const invalid = pods.find((name) => !isValidPodSniffPod(name));
+
+    if (invalid !== undefined) {
+      throw new Error(`Invalid pod name for a capture: ${JSON.stringify(invalid)}`);
+    }
+
+    if (new Set(pods).size !== pods.length || !pods.includes(pod)) {
+      throw new Error("A capture's pods must be different, and include its first pod");
+    }
+
+    if (viewer !== "app") {
+      throw new Error("The traffic of several pods can only be shown in the app");
+    }
+  }
+
+  if (workload !== undefined && !isValidPodSniffWorkload(workload)) {
+    throw new Error(`Invalid workload for a capture: ${JSON.stringify(workload)}`);
   }
 
   if (!isValidTempShellImage(image)) {
@@ -178,6 +247,8 @@ export function parsePodSniffQuery(searchParams: URLSearchParams): PodSniffSpec 
   return {
     namespace,
     pod,
+    ...(pods ? { pods } : {}),
+    ...(workload ? { workload } : {}),
     image,
     interface: iface,
     filter,

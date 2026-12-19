@@ -4,6 +4,7 @@
  */
 
 import { getInjectable } from "@ogre-tools/injectable";
+import { podSniffTargetName } from "../../../../common/terminal/pod-sniff";
 import { TabKind } from "../dock/store";
 import dockStoreInjectable from "../dock/store.injectable";
 
@@ -20,7 +21,7 @@ const createPodTrafficTabInjectable = getInjectable({
     const dockStore = di.inject(dockStoreInjectable);
 
     return (podSniff) => {
-      dockStore.createTab({ title: `Traffic: ${podSniff.pod}`, podSniff, kind: TabKind.POD_TRAFFIC });
+      dockStore.createTab({ title: `Traffic: ${podSniffTargetName(podSniff)}`, podSniff, kind: TabKind.POD_TRAFFIC });
     };
   },
 });

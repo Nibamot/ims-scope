@@ -92,6 +92,17 @@ describe("traffic filter", () => {
     expect(matches("dst!=orders")).toBe(false);
   });
 
+  it("matches the pods a request was seen in", () => {
+    const seen = { ...get, capturedIn: ["orders-0", "frontend-7f9c-x2"] };
+
+    expect(matches("pod=orders-0", seen)).toBe(true);
+    expect(matches("pod=frontend", seen)).toBe(true);
+    expect(matches("pod!=orders-0", seen)).toBe(false);
+    expect(matches("pod=orders-1", seen)).toBe(false);
+    expect(matches("orders-0", seen)).toBe(true);
+    expect(matches("pod=orders-0")).toBe(false);
+  });
+
   it("reads what is not a known field as plain text", () => {
     expect(parseTrafficFilter("color=red path>3 status~5 x=")).toEqual([
       { text: "color=red" },
