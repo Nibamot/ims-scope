@@ -49,6 +49,16 @@
   }
 }
 
+.scopeBar {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--padding);
+  align-items: center;
+  border-bottom: 1px solid var(--borderFaintColor);
+  background: var(--dockInfoBackground);
+  padding: calc(var(--padding) / 2) calc(var(--padding) * 2);
+}
+
 .pausedBar {
   display: flex;
   flex-shrink: 0;

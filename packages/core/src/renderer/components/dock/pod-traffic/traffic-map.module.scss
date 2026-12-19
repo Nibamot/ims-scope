@@ -1,0 +1,197 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: calc(var(--padding) * 2);
+}
+
+.empty {
+  padding: calc(var(--padding) * 2);
+  color: var(--textColorSecondary);
+}
+
+.canvas {
+  position: relative;
+  box-sizing: content-box;
+  padding-right: 40px;
+  // Room for the arrows that skip a column, which run in the gap below their row.
+  padding-bottom: 24px;
+}
+
+.edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.edgeGroup {
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+// A wide, invisible stroke along each arrow, so that it is easy to click.
+.hitArea {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--textColorTertiary);
+  opacity: 0.7;
+  transition: opacity 0.15s;
+
+  &.warning {
+    stroke: var(--colorWarning);
+  }
+
+  &.error {
+    stroke: var(--colorError);
+  }
+
+  &.active {
+    opacity: 1;
+  }
+
+  &.faded {
+    opacity: 0.12;
+  }
+}
+
+.arrow {
+  fill: var(--textColorTertiary);
+}
+
+.edgeLabel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 1px 6px;
+  border: 1px solid var(--borderFaintColor);
+  border-radius: 8px;
+  background: var(--dockInfoBackground);
+  color: var(--textColorSecondary);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.15s;
+
+  &:hover {
+    border-color: var(--primary);
+    color: var(--textColorPrimary);
+  }
+
+  &.warning {
+    color: var(--colorWarning);
+  }
+
+  &.error {
+    color: var(--colorError);
+  }
+
+  &.faded {
+    opacity: 0.25;
+  }
+}
+
+.node {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 1px solid var(--borderColor);
+  border-radius: 4px;
+  background: var(--contentColor);
+  color: var(--textColorPrimary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    border-color: var(--primary);
+  }
+
+  &.faded {
+    opacity: 0.35;
+  }
+
+  // Holds a pod whose traffic was captured.
+  &.captured {
+    border-left: 4px solid var(--primary);
+  }
+}
+
+.unlinked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--margin);
+  margin-top: var(--margin);
+
+  .node {
+    position: relative;
+    min-height: 44px;
+  }
+}
+
+.kind {
+  overflow: hidden;
+  color: var(--textColorSecondary);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.name,
+.state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--textColorSecondary);
+  font-size: 11px;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+
+  &.ok {
+    background: var(--colorOk);
+  }
+
+  &.warning {
+    background: var(--colorWarning);
+  }
+
+  &.error {
+    background: var(--colorError);
+  }
+}
+
+.legend {
+  margin-top: var(--margin);
+  color: var(--textColorSecondary);
+  font-size: var(--font-size-small);
+}

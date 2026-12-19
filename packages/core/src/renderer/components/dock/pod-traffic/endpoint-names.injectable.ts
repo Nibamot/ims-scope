@@ -17,6 +17,28 @@ export interface EndpointName {
   kind: "Pod" | "Service" | "Node";
   name: string;
   namespace?: string;
+  /** For a pod, the workload it belongs to, such as a Deployment. */
+  workload?: { kind: string; name: string };
+}
+
+/**
+ * The workload a pod belongs to. A Deployment's pods belong to a ReplicaSet
+ * named after it and the pod template's hash, which the pods carry as a label.
+ */
+export function workloadOfPod(pod: Pod): EndpointName["workload"] {
+  const owner = pod.getOwnerRefs().find((ref) => ref.controller) ?? pod.getOwnerRefs()[0];
+
+  if (!owner) {
+    return undefined;
+  }
+
+  const hash = pod.metadata.labels?.["pod-template-hash"];
+
+  if (owner.kind === "ReplicaSet" && hash && owner.name.endsWith(`-${hash}`)) {
+    return { kind: "Deployment", name: owner.name.slice(0, -hash.length - 1) };
+  }
+
+  return { kind: owner.kind, name: owner.name };
 }
 
 export interface EndpointSources {
@@ -46,7 +68,7 @@ export function buildEndpointNames({ pods, services, nodes }: EndpointSources): 
   for (const pod of pods) {
     if (!pod.spec?.hostNetwork) {
       for (const ip of pod.getIPs()) {
-        add(ip, { kind: "Pod", name: pod.getName(), namespace: pod.getNs() });
+        add(ip, { kind: "Pod", name: pod.getName(), namespace: pod.getNs(), workload: workloadOfPod(pod) });
       }
     }
   }

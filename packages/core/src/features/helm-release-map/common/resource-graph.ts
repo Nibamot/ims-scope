@@ -392,10 +392,14 @@ const byKindThenName = (a: MapNode, b: MapNode) =>
   kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) || a.name.localeCompare(b.name);
 
 /**
- * Places the linked nodes in columns by kind, leaving out empty columns, and orders each column by the
- * average position of its neighbours, a few times over, so that edges cross less.
+ * Places the linked nodes in columns by kind (or by `columnOf`, when given), leaving out empty columns, and
+ * orders each column by the average position of its neighbours, a few times over, so that edges cross less.
  */
-export function layoutGraph(graph: ResourceGraph, options: LayoutOptions = defaultLayoutOptions): GraphLayout {
+export function layoutGraph(
+  graph: ResourceGraph,
+  options: LayoutOptions = defaultLayoutOptions,
+  columnOf?: (node: MapNode) => number,
+): GraphLayout {
   const linked = new Set(graph.edges.flatMap((edge) => [edge.from, edge.to]));
   const unlinked = graph.nodes.filter((node) => !linked.has(node.id)).sort(byKindThenName);
   const nodes = graph.nodes.filter((node) => linked.has(node.id));
@@ -403,7 +407,7 @@ export function layoutGraph(graph: ResourceGraph, options: LayoutOptions = defau
   if (nodes.length === 0) return { nodes: [], edges: [], unlinked, width: 0, height: 0 };
 
   // A kind the map knows nothing of is most likely a custom resource, whose operator owns the rest: first.
-  const rank = (node: MapNode) => columnOfKind[node.kind] ?? -1;
+  const rank = columnOf ?? ((node: MapNode) => columnOfKind[node.kind] ?? -1);
   const ranks = [...new Set(nodes.map(rank))].sort((a, b) => a - b);
   const columns: MapNode[][] = ranks.map((r) => nodes.filter((node) => rank(node) === r).sort(byKindThenName));
 
@@ -462,5 +466,62 @@ export function layoutGraph(graph: ResourceGraph, options: LayoutOptions = defau
     unlinked,
     width: columns.length * nodeWidth + (columns.length - 1) * columnGap,
     height,
+  };
+}
+
+export interface EdgeGeometry {
+  /** The SVG path of the edge. */
+  path: string;
+  /** About the middle of the edge, where a label can go. */
+  labelX: number;
+  labelY: number;
+}
+
+/**
+ * A curve from the right edge of `source` to the left edge of `target`, or the other way when it runs
+ * backwards.
+ */
+export function edgeGeometry(
+  source: PositionedNode,
+  target: PositionedNode,
+  { nodeWidth, nodeHeight, columnGap, rowGap }: LayoutOptions = defaultLayoutOptions,
+): EdgeGeometry {
+  const forward = source.x <= target.x;
+  const startX = forward ? source.x + nodeWidth : source.x;
+  const endX = forward ? target.x : target.x + nodeWidth;
+  const startY = source.y + nodeHeight / 2;
+  const endY = target.y + nodeHeight / 2;
+  const bend = Math.max(24, Math.abs(endX - startX) / 2) * (forward ? 1 : -1);
+
+  if (forward && endX - startX > columnGap * 1.5) {
+    // It skips a column: down into the gap below the lower of the two rows right after the source, along it,
+    // and up right before the target, rather than through the boxes of the columns it passes.
+    const lane = Math.max(startY, endY) + nodeHeight / 2 + rowGap / 2;
+    const turn = columnGap / 2;
+
+    return {
+      path:
+        `M ${startX} ${startY} C ${startX + turn} ${startY}, ${startX} ${lane}, ${startX + turn} ${lane} ` +
+        `L ${endX - turn} ${lane} C ${endX} ${lane}, ${endX - turn} ${endY}, ${endX} ${endY}`,
+      labelX: (startX + endX) / 2,
+      labelY: lane,
+    };
+  }
+
+  if (source.x === target.x) {
+    // Neighbours in one column: loop out to the right.
+    const out = source.x + nodeWidth;
+
+    return {
+      path: `M ${out} ${startY} C ${out + 32} ${startY}, ${out + 32} ${endY}, ${out} ${endY}`,
+      labelX: out + 24,
+      labelY: (startY + endY) / 2,
+    };
+  }
+
+  return {
+    path: `M ${startX} ${startY} C ${startX + bend} ${startY}, ${endX - bend} ${endY}, ${endX} ${endY}`,
+    labelX: (startX + endX) / 2,
+    labelY: (startY + endY) / 2,
   };
 }
