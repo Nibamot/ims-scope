@@ -20,7 +20,7 @@ import podStoreInjectable from "../../workloads-pods/store.injectable";
 import endpointNamesInjectable from "./endpoint-names.injectable";
 import { matchesTrafficFilter, parseTrafficFilter } from "./filter";
 import {
-  formatBytes,
+  formatBodySize,
   formatDuration,
   formatEndpoint,
   formatRequest,
@@ -382,9 +382,6 @@ const EntryDetails = ({ entry, describe, close }: EntryDetailsProps) => {
           send their plain traffic over the loopback interface: capture on "lo" to see it.
         </p>
       )}
-      {entry.protocol === "HTTP/2" && (
-        <p className={styles.note}>HTTP/2 bodies are not shown yet: open the packets in Wireshark to see them.</p>
-      )}
       <Headers title="Request headers" headers={entry.requestHeaders} revealed={revealed} />
       <Body title="Request body" body={entry.requestBody} headers={entry.requestHeaders} />
       <Headers title="Response headers" headers={entry.responseHeaders} revealed={revealed} />
@@ -423,13 +420,28 @@ const Body = ({ title, body, headers }: { title: string; body?: TrafficBody; hea
   return (
     <section>
       <h6 className={styles.sectionTitle}>
-        {title} ({formatBytes(body.size)}
-        {body.truncated ? ", only the start is shown" : ""})
+        {title} ({formatBodySize(body)})
       </h6>
-      {body.binary ? (
+      {body.partial && (
+        <p className={styles.note}>
+          Not all of it was seen: the stream is still sending it, or some of its packets could not be read.
+        </p>
+      )}
+      {body.grpcMessages !== undefined && (
+        <p className={styles.note}>
+          gRPC messages, read without their .proto files: fields are shown by number, as protoc --decode_raw does.
+        </p>
+      )}
+      {body.compressedWith ? (
+        <p className={styles.note}>
+          Compressed with {body.compressedWith}, which is not unpacked here: open the packets in Wireshark to see it.
+        </p>
+      ) : body.binary ? (
         <p className={styles.note}>Binary content: open the packets in Wireshark to see it.</p>
       ) : (
-        <pre className={styles.bodyText}>{prettyBody(body.text ?? "", headers)}</pre>
+        <pre className={styles.bodyText}>
+          {body.grpcMessages === undefined ? prettyBody(body.text ?? "", headers) : body.text}
+        </pre>
       )}
     </section>
   );

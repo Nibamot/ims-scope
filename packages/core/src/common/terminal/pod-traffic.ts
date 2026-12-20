@@ -27,6 +27,25 @@ export interface TrafficBody {
   truncated: boolean;
   /** The body is not text, so only its size is shown. */
   binary: boolean;
+  /**
+   * HTTP/2: the content encoding it was decompressed from, and its size as
+   * sent. When {@link truncated}, the size after decompression is not known,
+   * and {@link size} is this one.
+   */
+  decodedFrom?: string;
+  compressedSize?: number;
+  /**
+   * HTTP/2: the content encoding of a body that was left compressed, because
+   * the app does not undo it (such as Brotli) or it would not decompress.
+   */
+  compressedWith?: string;
+  /** gRPC: how many messages it holds; {@link text} shows them field by field. */
+  grpcMessages?: number;
+  /**
+   * HTTP/2: not all of it was seen, because the stream is still sending it,
+   * or because some of it could not be told apart from another stream's.
+   */
+  partial?: boolean;
 }
 
 export interface TrafficEntry {

@@ -9,7 +9,8 @@ import type { TrafficEntry } from "../../../common/terminal/pod-traffic";
 
 // Real tshark 5.0 output for buildTsharkArgs(), from captures made for these tests:
 // "curl" is HTTP/1 to a local server and HTTP/2 between Node.js clients and servers,
-// "synthetic" and "dns" were built with text2pcap.
+// "synthetic" and "dns" were built with text2pcap. "http2Bodies" is HTTP/2 between Node.js
+// clients and servers, with bodies.
 const tsharkOutput = {
   curl: [
     '{"timestamp":"1797673857895","layers":{"frame_number":["5"],"frame_time_epoch":["1797673857.895402000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["49850"],"tcp_dstport":["18080"],"tcp_stream":["0"],"http_request_method":["GET"],"http_request_uri":["/?a=1"],"http_host":["127.0.0.1:18080"],"http_request_line":["Host: 127.0.0.1:18080\\r\\n","User-Agent: curl/8.14.1\\r\\n","Accept: */*\\r\\n","Authorization: Bearer x\\r\\n"]}}',
@@ -33,6 +34,24 @@ const tsharkOutput = {
   ],
   tls: [
     '{"timestamp":"1797674069791","layers":{"frame_number":["5"],"frame_time_epoch":["1797674069.791783000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["49867"],"tcp_dstport":["18444"],"tcp_stream":["0"],"tls_handshake_type":["1"],"tls_handshake_extensions_server_name":["orders.example"]}}',
+  ],
+  // HTTP/2 with bodies between Node.js clients and servers: JSON, gzip, gRPC, a
+  // body sent in pieces, and gRPC messages ended by trailers.
+  http2Bodies: [
+    '{"timestamp":"1797717229028","layers":{"frame_number":["7"],"frame_time_epoch":["1797717229.028798000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["55539"],"tcp_dstport":["18080"],"tcp_stream":["0"],"http2_type":["4","1","0"],"http2_streamid":["0","1","1"],"http2_length":["0","38","43"],"http2_flags_end_stream":["False","True"],"http2_data_data":["7b226974656d223a22626f6f6b222c22717479223a322c2270617373776f7264223a22733363726574227d"],"http2_header_count":["5"],"http2_header_name":[":path",":method",":authority",":scheme","content-type"],"http2_header_value":["/api/orders","POST","127.0.0.1:18080","http","application/json"]}}',
+    '{"timestamp":"1797717229033","layers":{"frame_number":["11"],"frame_time_epoch":["1797717229.033516000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18080"],"tcp_dstport":["55539"],"tcp_stream":["0"],"http2_type":["4","1","0"],"http2_streamid":["0","1","1"],"http2_length":["0","41","84"],"http2_flags_end_stream":["False","True"],"http2_data_data":["7b22676f74223a227b5c226974656d5c223a5c22626f6f6b5c222c5c227174795c223a322c5c2270617373776f72645c223a5c227333637265745c227d222c2270617468223a222f6170692f6f7264657273227d"],"http2_header_count":["3"],"http2_header_name":[":status","content-type","date"],"http2_header_value":["201","application/json","Sat, 19 Dec 2026 21:53:49 GMT"]}}',
+    '{"timestamp":"1797717229034","layers":{"frame_number":["13"],"frame_time_epoch":["1797717229.034285000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["55539"],"tcp_dstport":["18080"],"tcp_stream":["0"],"http2_type":["1"],"http2_streamid":["3"],"http2_length":["9"],"http2_flags_end_stream":["True"],"http2_header_count":["4"],"http2_header_name":[":path",":method",":authority",":scheme"],"http2_header_value":["/gzip","GET","127.0.0.1:18080","http"]}}',
+    '{"timestamp":"1797717229034","layers":{"frame_number":["15"],"frame_time_epoch":["1797717229.034763000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18080"],"tcp_dstport":["55539"],"tcp_stream":["0"],"http2_type":["1","0"],"http2_streamid":["3","3"],"http2_length":["8","45"],"http2_flags_end_stream":["False","True"],"http2_data_data":["1f8b0800000000000013ab56ca48cdc9c957b2524aafca2c28484d51d251ca53b232ac050094cfe05919000000"],"http2_header_count":["4"],"http2_header_name":[":status","content-type","content-encoding","date"],"http2_header_value":["200","application/json","gzip","Sat, 19 Dec 2026 21:53:49 GMT"]}}',
+    '{"timestamp":"1797717229035","layers":{"frame_number":["41"],"frame_time_epoch":["1797717229.035624000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["55539"],"tcp_dstport":["18080"],"tcp_stream":["0"],"http2_type":["1","0"],"http2_streamid":["7","7"],"http2_length":["40","14"],"http2_flags_end_stream":["False","True"],"http2_data_data":["00000000090a05616c696365102a"],"http2_header_count":["6"],"http2_header_name":[":path",":method",":authority",":scheme","content-type","te"],"http2_header_value":["/grpc.Echo/Say","POST","127.0.0.1:18080","http","application/grpc","trailers"]}}',
+    '{"timestamp":"1797717229035","layers":{"frame_number":["43"],"frame_time_epoch":["1797717229.035879000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18080"],"tcp_dstport":["55539"],"tcp_stream":["0"],"http2_type":["1","0"],"http2_streamid":["7","7"],"http2_length":["15","14"],"http2_flags_end_stream":["False","True"],"http2_data_data":["00000000090a05616c696365102a"],"http2_header_count":["3"],"http2_header_name":[":status","content-type","date"],"http2_header_value":["200","application/grpc","Sat, 19 Dec 2026 21:53:49 GMT"]}}',
+    '{"timestamp":"1797717274997","layers":{"frame_number":["5"],"frame_time_epoch":["1797717274.997519000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["55544"],"tcp_dstport":["18081"],"tcp_stream":["0"],"http2_type":["4","1"],"http2_streamid":["0","1"],"http2_length":["0","26"],"http2_flags_end_stream":["True"],"http2_header_count":["4"],"http2_header_name":[":path",":method",":authority",":scheme"],"http2_header_value":["/delayed-end","GET","127.0.0.1:18081","http"]}}',
+    '{"timestamp":"1797717274999","layers":{"frame_number":["11"],"frame_time_epoch":["1797717274.999564000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18081"],"tcp_dstport":["55544"],"tcp_stream":["0"],"http2_type":["4","1","0"],"http2_streamid":["0","1","1"],"http2_length":["0","34","9"],"http2_flags_end_stream":["False","False"],"http2_data_data":["70617274206f6e6520"],"http2_header_count":["3"],"http2_header_name":[":status","content-type","date"],"http2_header_value":["200","text/plain","Sat, 19 Dec 2026 21:54:34 GMT"]}}',
+    '{"timestamp":"1797717275050","layers":{"frame_number":["13"],"frame_time_epoch":["1797717275.050169000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18081"],"tcp_dstport":["55544"],"tcp_stream":["0"],"http2_type":["0"],"http2_streamid":["1"],"http2_length":["8"],"http2_flags_end_stream":["False"],"http2_data_data":["706172742074776f"]}}',
+    '{"timestamp":"1797717275102","layers":{"frame_number":["15"],"frame_time_epoch":["1797717275.102627000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18081"],"tcp_dstport":["55544"],"tcp_stream":["0"],"http2_type":["0"],"http2_streamid":["1"],"http2_length":["0"],"http2_flags_end_stream":["True"],"http2_data_data":["70617274206f6e6520706172742074776f"],"http2_body_reassembled_length":["17"]}}',
+    '{"timestamp":"1797717275104","layers":{"frame_number":["17"],"frame_time_epoch":["1797717275.104089000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["55544"],"tcp_dstport":["18081"],"tcp_stream":["0"],"http2_type":["1"],"http2_streamid":["3"],"http2_length":["15"],"http2_flags_end_stream":["True"],"http2_header_count":["4"],"http2_header_name":[":path",":method",":authority",":scheme"],"http2_header_value":["/grpc-trailers","GET","127.0.0.1:18081","http"]}}',
+    '{"timestamp":"1797717275104","layers":{"frame_number":["19"],"frame_time_epoch":["1797717275.104677000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18081"],"tcp_dstport":["55544"],"tcp_stream":["0"],"http2_type":["1","0"],"http2_streamid":["3","3"],"http2_length":["38","12"],"http2_flags_end_stream":["False","False"],"http2_data_data":["00000000070a03626f621007"],"http2_header_count":["3"],"http2_header_name":[":status","content-type","date"],"http2_header_value":["200","application/grpc","Sat, 19 Dec 2026 21:54:35 GMT"]}}',
+    '{"timestamp":"1797717275156","layers":{"frame_number":["21"],"frame_time_epoch":["1797717275.156272000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18081"],"tcp_dstport":["55544"],"tcp_stream":["0"],"http2_type":["0"],"http2_streamid":["3"],"http2_length":["12"],"http2_flags_end_stream":["False"],"http2_data_data":["00000000070a03626f621007"]}}',
+    '{"timestamp":"1797717275207","layers":{"frame_number":["23"],"frame_time_epoch":["1797717275.207019000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18081"],"tcp_dstport":["55544"],"tcp_stream":["0"],"http2_type":["1"],"http2_streamid":["3"],"http2_length":["26"],"http2_flags_end_stream":["True"],"http2_header_count":["2"],"http2_header_name":["grpc-status","grpc-message"],"http2_header_value":["0","OK"]}}',
   ],
 };
 
@@ -188,6 +207,191 @@ describe("HTTP/2", () => {
           http2_header_count: ["1"],
           http2_header_name: [":method", ":path"],
           http2_header_value: ["GET", "/"],
+        }),
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe("HTTP/2 bodies", () => {
+  const [post, gzip, grpc, pieces, streamed] = decode(tsharkOutput.http2Bodies);
+
+  it("shows request and response bodies", () => {
+    expect(post).toMatchObject({ method: "POST", path: "/api/orders", status: 201 });
+    expect(post.requestBody).toEqual({
+      text: '{"item":"book","qty":2,"password":"s3cret"}',
+      size: 43,
+      truncated: false,
+      binary: false,
+    });
+    expect(post.responseBody?.text).toMatch(/^\{"got":/);
+  });
+
+  it("decompresses a body by its content encoding", () => {
+    expect(gzip.responseBody).toEqual({
+      text: '{"hello":"gzipped","n":1}',
+      size: 25,
+      truncated: false,
+      binary: false,
+      decodedFrom: "gzip",
+      compressedSize: 45,
+    });
+  });
+
+  it("reads gRPC messages field by field", () => {
+    expect(grpc.requestBody).toMatchObject({ grpcMessages: 1, text: 'message 1, 9 bytes\n  1: "alice"\n  2: 42' });
+  });
+
+  it("puts a body sent in several frames together", () => {
+    expect(pieces).toMatchObject({ path: "/delayed-end", responseBody: { text: "part one part two", size: 17 } });
+    expect(pieces.responseBody?.partial).toBeUndefined();
+  });
+
+  it("ends a body on the trailers that end its stream", () => {
+    expect(streamed.responseBody).toMatchObject({ grpcMessages: 2, size: 24 });
+    expect(streamed.responseBody?.partial).toBeUndefined();
+  });
+
+  it("shows a body that is still being sent as partial", () => {
+    // Without the frame that ends the stream.
+    const [unfinished] = decode(
+      tsharkOutput.http2Bodies.filter((line) => !line.includes('"http2_body_reassembled_length":["17"]')),
+    ).filter((each) => each.path === "/delayed-end");
+
+    expect(unfinished.responseBody).toMatchObject({ text: "part one part two", partial: true });
+  });
+
+  const request = (stream: string, path: string) =>
+    packet({
+      frame_number: [String(Number(stream) * 100)],
+      ip_src: ["10.0.0.1"],
+      ip_dst: ["10.0.0.2"],
+      tcp_srcport: ["40000"],
+      tcp_dstport: ["8080"],
+      tcp_stream: ["0"],
+      http2_type: ["1"],
+      http2_streamid: [stream],
+      http2_length: ["10"],
+      http2_flags_end_stream: ["False"],
+      http2_header_count: ["2"],
+      http2_header_name: [":method", ":path"],
+      http2_header_value: ["POST", path],
+    });
+  const data = (frame: string, layers: Record<string, string[]>) =>
+    packet({
+      frame_number: [frame],
+      ip_src: ["10.0.0.1"],
+      ip_dst: ["10.0.0.2"],
+      tcp_srcport: ["40000"],
+      tcp_dstport: ["8080"],
+      tcp_stream: ["0"],
+      ...layers,
+    });
+  const hex = (text: string) => Buffer.from(text).toString("hex");
+
+  it("gives each stream of a packet its own frames", () => {
+    const [a, b] = decode([
+      request("1", "/a"),
+      request("3", "/b"),
+      data("1000", {
+        http2_type: ["0", "0", "0"],
+        http2_streamid: ["1", "3", "1"],
+        http2_length: ["3", "3", "0"],
+        http2_flags_end_stream: ["False", "True", "True"],
+        http2_data_data: [hex("one"), hex("two")],
+      }),
+    ]);
+
+    expect(a.requestBody).toMatchObject({ text: "one", size: 3 });
+    expect(b.requestBody).toMatchObject({ text: "two", size: 3 });
+    expect(a.requestBody?.partial).toBeUndefined();
+  });
+
+  it("takes the body tshark put together on the frame that ends the stream", () => {
+    const [entry] = decode([
+      request("1", "/a"),
+      data("200", {
+        http2_type: ["0"],
+        http2_streamid: ["1"],
+        http2_length: ["4"],
+        http2_flags_end_stream: ["False"],
+        http2_data_data: [hex("abcd")],
+      }),
+      data("300", {
+        http2_type: ["0"],
+        http2_streamid: ["1"],
+        http2_length: ["2"],
+        http2_flags_end_stream: ["True"],
+        http2_data_data: [hex("abcdef")],
+        http2_body_reassembled_length: ["6"],
+      }),
+    ]);
+
+    expect(entry.requestBody).toMatchObject({ text: "abcdef", size: 6 });
+  });
+
+  it("marks bodies whose frames cannot be told apart", () => {
+    const [a, b] = decode([
+      request("1", "/a"),
+      request("3", "/b"),
+      data("1000", {
+        http2_type: ["0", "0"],
+        http2_streamid: ["1", "3"],
+        http2_length: ["3", "3"],
+        http2_flags_end_stream: ["False", "True"],
+        // One value for two frames.
+        http2_data_data: [hex("one")],
+      }),
+    ]);
+
+    expect(a.requestBody).toBeUndefined();
+    expect(b.requestBody).toBeUndefined();
+
+    const [c] = decode([
+      request("1", "/a"),
+      data("200", {
+        http2_type: ["0"],
+        http2_streamid: ["1"],
+        http2_length: ["3"],
+        http2_flags_end_stream: ["False"],
+        http2_data_data: [hex("one")],
+      }),
+      data("300", {
+        http2_type: ["0", "0"],
+        http2_streamid: ["1", "1"],
+        http2_length: ["3", "3"],
+        http2_flags_end_stream: ["False", "True"],
+        http2_data_data: [hex("two")],
+      }),
+    ]);
+
+    expect(c.requestBody).toMatchObject({ text: "one", size: 3, partial: true });
+  });
+
+  it("keeps only the start of a large body, and still counts all of it", () => {
+    const decoder = new TrafficDecoder({ maxBodyBytes: 4 });
+    const chunk = (frame: string, end: boolean) =>
+      data(frame, {
+        http2_type: ["0"],
+        http2_streamid: ["1"],
+        http2_length: ["3"],
+        http2_flags_end_stream: [end ? "True" : "False"],
+        http2_data_data: [hex("abc")],
+      });
+    const [entry] = decode([request("1", "/a"), chunk("200", false), chunk("300", false), chunk("400", true)], decoder);
+
+    expect(entry.requestBody).toEqual({ text: "abca", size: 9, truncated: true, binary: false });
+  });
+
+  it("ignores DATA frames of streams whose headers were not seen", () => {
+    expect(
+      decode([
+        data("1", {
+          http2_type: ["0"],
+          http2_streamid: ["1"],
+          http2_length: ["3"],
+          http2_flags_end_stream: ["True"],
+          http2_data_data: [hex("one")],
         }),
       ]),
     ).toEqual([]);
