@@ -33,6 +33,12 @@ function requestOf(entry: TrafficEntry): string | undefined {
       return entry.query === undefined ? undefined : `${entry.queryType ?? ""} ${entry.query}`;
     case "TLS":
       return entry.serverName ?? "";
+    // A client's connection has a port of its own: there is nothing more to tell it by.
+    case "TCP":
+    case "UDP":
+      return "";
+    case "ICMP":
+      return entry.icmpMessage ?? "";
   }
 }
 

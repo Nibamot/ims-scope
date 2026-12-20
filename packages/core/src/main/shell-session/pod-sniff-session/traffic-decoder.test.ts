@@ -3,14 +3,22 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { buildTsharkArgs, decodeBody, parseHeaderLines, TrafficDecoder, tsharkFields } from "./traffic-decoder";
+import {
+  buildTsharkArgs,
+  decodeBody,
+  parseHeaderLines,
+  pingTimeoutMs,
+  TrafficDecoder,
+  tsharkFields,
+  undecodedConnectionMs,
+} from "./traffic-decoder";
 
 import type { TrafficEntry } from "../../../common/terminal/pod-traffic";
 
 // Real tshark 5.0 output for buildTsharkArgs(), from captures made for these tests:
 // "curl" is HTTP/1 to a local server and HTTP/2 between Node.js clients and servers,
 // "synthetic" and "dns" were built with text2pcap. "http2Bodies" is HTTP/2 between Node.js
-// clients and servers, with bodies.
+// clients and servers, with bodies. "connections" was built with a script.
 const tsharkOutput = {
   curl: [
     '{"timestamp":"1797673857895","layers":{"frame_number":["5"],"frame_time_epoch":["1797673857.895402000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["49850"],"tcp_dstport":["18080"],"tcp_stream":["0"],"http_request_method":["GET"],"http_request_uri":["/?a=1"],"http_host":["127.0.0.1:18080"],"http_request_line":["Host: 127.0.0.1:18080\\r\\n","User-Agent: curl/8.14.1\\r\\n","Accept: */*\\r\\n","Authorization: Bearer x\\r\\n"]}}',
@@ -52,6 +60,32 @@ const tsharkOutput = {
     '{"timestamp":"1797717275104","layers":{"frame_number":["19"],"frame_time_epoch":["1797717275.104677000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18081"],"tcp_dstport":["55544"],"tcp_stream":["0"],"http2_type":["1","0"],"http2_streamid":["3","3"],"http2_length":["38","12"],"http2_flags_end_stream":["False","False"],"http2_data_data":["00000000070a03626f621007"],"http2_header_count":["3"],"http2_header_name":[":status","content-type","date"],"http2_header_value":["200","application/grpc","Sat, 19 Dec 2026 21:54:35 GMT"]}}',
     '{"timestamp":"1797717275156","layers":{"frame_number":["21"],"frame_time_epoch":["1797717275.156272000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18081"],"tcp_dstport":["55544"],"tcp_stream":["0"],"http2_type":["0"],"http2_streamid":["3"],"http2_length":["12"],"http2_flags_end_stream":["False"],"http2_data_data":["00000000070a03626f621007"]}}',
     '{"timestamp":"1797717275207","layers":{"frame_number":["23"],"frame_time_epoch":["1797717275.207019000"],"ip_src":["127.0.0.1"],"ip_dst":["127.0.0.1"],"tcp_srcport":["18081"],"tcp_dstport":["55544"],"tcp_stream":["0"],"http2_type":["1"],"http2_streamid":["3"],"http2_length":["26"],"http2_flags_end_stream":["True"],"http2_header_count":["2"],"http2_header_name":["grpc-status","grpc-message"],"http2_header_value":["0","OK"]}}',
+  ],
+  // TCP, UDP and ICMP built with a script: a connection that closes, one refused, one
+  // never answered, one open before the capture and reset, a UDP flow, two pings (one
+  // answered), a UDP packet to a closed port, and a DNS query.
+  connections: [
+    '{"timestamp":"1000009","layers":{"frame_number":["1"],"frame_time_epoch":["1000.009999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.2"],"tcp_srcport":["40000"],"tcp_dstport":["5432"],"tcp_stream":["0"],"tcp_seq":["0"],"tcp_ack":["0"],"tcp_len":["0"],"tcp_flags_syn":["True"],"tcp_flags_ack":["False"],"tcp_flags_fin":["False"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1000019","layers":{"frame_number":["2"],"frame_time_epoch":["1000.019999000"],"ip_src":["10.0.0.2"],"ip_dst":["10.0.0.1"],"tcp_srcport":["5432"],"tcp_dstport":["40000"],"tcp_stream":["0"],"tcp_seq":["0"],"tcp_ack":["1"],"tcp_len":["0"],"tcp_flags_syn":["True"],"tcp_flags_ack":["True"],"tcp_flags_fin":["False"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1000039","layers":{"frame_number":["4"],"frame_time_epoch":["1000.039999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.2"],"tcp_srcport":["40000"],"tcp_dstport":["5432"],"tcp_stream":["0"],"tcp_seq":["1"],"tcp_ack":["1"],"tcp_len":["30"],"tcp_flags_syn":["False"],"tcp_flags_ack":["True"],"tcp_flags_fin":["False"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1000049","layers":{"frame_number":["5"],"frame_time_epoch":["1000.049999000"],"ip_src":["10.0.0.2"],"ip_dst":["10.0.0.1"],"tcp_srcport":["5432"],"tcp_dstport":["40000"],"tcp_stream":["0"],"tcp_seq":["1"],"tcp_ack":["31"],"tcp_len":["200"],"tcp_flags_syn":["False"],"tcp_flags_ack":["True"],"tcp_flags_fin":["False"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1000069","layers":{"frame_number":["7"],"frame_time_epoch":["1000.069999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.2"],"tcp_srcport":["40000"],"tcp_dstport":["5432"],"tcp_stream":["0"],"tcp_seq":["41"],"tcp_ack":["201"],"tcp_len":["0"],"tcp_flags_syn":["False"],"tcp_flags_ack":["True"],"tcp_flags_fin":["True"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1000079","layers":{"frame_number":["8"],"frame_time_epoch":["1000.079999000"],"ip_src":["10.0.0.2"],"ip_dst":["10.0.0.1"],"tcp_srcport":["5432"],"tcp_dstport":["40000"],"tcp_stream":["0"],"tcp_seq":["201"],"tcp_ack":["42"],"tcp_len":["0"],"tcp_flags_syn":["False"],"tcp_flags_ack":["True"],"tcp_flags_fin":["True"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1000099","layers":{"frame_number":["10"],"frame_time_epoch":["1000.099999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.3"],"tcp_srcport":["40001"],"tcp_dstport":["6379"],"tcp_stream":["1"],"tcp_seq":["0"],"tcp_ack":["0"],"tcp_len":["0"],"tcp_flags_syn":["True"],"tcp_flags_ack":["False"],"tcp_flags_fin":["False"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1000109","layers":{"frame_number":["11"],"frame_time_epoch":["1000.109999000"],"ip_src":["10.0.0.3"],"ip_dst":["10.0.0.1"],"tcp_srcport":["6379"],"tcp_dstport":["40001"],"tcp_stream":["1"],"tcp_seq":["1"],"tcp_ack":["1"],"tcp_len":["0"],"tcp_flags_syn":["False"],"tcp_flags_ack":["True"],"tcp_flags_fin":["False"],"tcp_flags_reset":["True"]}}',
+    '{"timestamp":"1000119","layers":{"frame_number":["12"],"frame_time_epoch":["1000.119999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.3"],"tcp_srcport":["40002"],"tcp_dstport":["9999"],"tcp_stream":["2"],"tcp_seq":["0"],"tcp_ack":["0"],"tcp_len":["0"],"tcp_flags_syn":["True"],"tcp_flags_ack":["False"],"tcp_flags_fin":["False"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1001119","layers":{"frame_number":["13"],"frame_time_epoch":["1001.119999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.3"],"tcp_srcport":["40002"],"tcp_dstport":["9999"],"tcp_stream":["2"],"tcp_seq":["0"],"tcp_ack":["0"],"tcp_len":["0"],"tcp_flags_syn":["True"],"tcp_flags_ack":["False"],"tcp_flags_fin":["False"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1001129","layers":{"frame_number":["14"],"frame_time_epoch":["1001.129999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.2"],"tcp_srcport":["40003"],"tcp_dstport":["5432"],"tcp_stream":["3"],"tcp_seq":["1"],"tcp_ack":["1"],"tcp_len":["20"],"tcp_flags_syn":["False"],"tcp_flags_ack":["True"],"tcp_flags_fin":["False"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1001139","layers":{"frame_number":["15"],"frame_time_epoch":["1001.139999000"],"ip_src":["10.0.0.2"],"ip_dst":["10.0.0.1"],"tcp_srcport":["5432"],"tcp_dstport":["40003"],"tcp_stream":["3"],"tcp_seq":["1"],"tcp_ack":["21"],"tcp_len":["50"],"tcp_flags_syn":["False"],"tcp_flags_ack":["True"],"tcp_flags_fin":["False"],"tcp_flags_reset":["False"]}}',
+    '{"timestamp":"1001149","layers":{"frame_number":["16"],"frame_time_epoch":["1001.149999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.2"],"tcp_srcport":["40003"],"tcp_dstport":["5432"],"tcp_stream":["3"],"tcp_seq":["21"],"tcp_ack":["51"],"tcp_len":["0"],"tcp_flags_syn":["False"],"tcp_flags_ack":["True"],"tcp_flags_fin":["False"],"tcp_flags_reset":["True"]}}',
+    '{"timestamp":"1001159","layers":{"frame_number":["17"],"frame_time_epoch":["1001.159999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.3"],"udp_srcport":["5000"],"udp_dstport":["8125"],"udp_stream":["0"],"udp_length":["13"]}}',
+    '{"timestamp":"1001169","layers":{"frame_number":["18"],"frame_time_epoch":["1001.169999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.3"],"udp_srcport":["5000"],"udp_dstport":["8125"],"udp_stream":["0"],"udp_length":["13"]}}',
+    '{"timestamp":"1001179","layers":{"frame_number":["19"],"frame_time_epoch":["1001.179999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.2"],"icmp_type":["8"],"icmp_code":["0"],"icmp_ident":["7"],"icmp_seq":["1"]}}',
+    '{"timestamp":"1001181","layers":{"frame_number":["20"],"frame_time_epoch":["1001.181999000"],"ip_src":["10.0.0.2"],"ip_dst":["10.0.0.1"],"icmp_type":["0"],"icmp_code":["0"],"icmp_ident":["7"],"icmp_seq":["1"],"icmp_resp_to":["19"],"icmp_resptime":["2"]}}',
+    '{"timestamp":"1001191","layers":{"frame_number":["21"],"frame_time_epoch":["1001.191999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.3"],"icmp_type":["8"],"icmp_code":["0"],"icmp_ident":["8"],"icmp_seq":["1"]}}',
+    '{"timestamp":"1001201","layers":{"frame_number":["22"],"frame_time_epoch":["1001.201999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.2"],"udp_srcport":["5001"],"udp_dstport":["9000"],"udp_stream":["1"],"udp_length":["13"]}}',
+    '{"timestamp":"1001211","layers":{"frame_number":["23"],"frame_time_epoch":["1001.211999000"],"ip_src":["10.0.0.2","10.0.0.1"],"ip_dst":["10.0.0.1","10.0.0.2"],"udp_srcport":["5001"],"udp_dstport":["9000"],"udp_stream":["1"],"udp_length":["13"],"icmp_type":["3"],"icmp_code":["3"]}}',
+    '{"timestamp":"1001221","layers":{"frame_number":["24"],"frame_time_epoch":["1001.221999000"],"ip_src":["10.0.0.1"],"ip_dst":["10.0.0.2"],"udp_srcport":["5353"],"udp_dstport":["53"],"udp_stream":["2"],"udp_length":["37"],"dns_flags_response":["False"],"dns_qry_name":["example.com"],"dns_qry_type":["1"]}}',
   ],
 };
 
@@ -423,6 +457,213 @@ describe("TLS", () => {
         serverName: "orders.example",
         server: { ip: "127.0.0.1", port: 18444 },
       }),
+    ]);
+  });
+});
+
+describe("connections", () => {
+  let now: number;
+  let decoder: TrafficDecoder;
+
+  beforeEach(() => {
+    now = 0;
+    decoder = new TrafficDecoder({ now: () => now });
+  });
+
+  // Unlike decode(), keeps the changes for takeChanges().
+  const feed = (lines: string[]) => lines.forEach((line) => decoder.handleLine(line));
+
+  const tcp = (
+    frame: number,
+    from: [string, number],
+    to: [string, number],
+    flags: string,
+    seq: number,
+    ack: number,
+    length = 0,
+    extra: Record<string, string[]> = {},
+  ) =>
+    packet({
+      frame_number: [String(frame)],
+      frame_time_epoch: [String(1000 + frame / 100)],
+      ip_src: [from[0]],
+      ip_dst: [to[0]],
+      tcp_srcport: [String(from[1])],
+      tcp_dstport: [String(to[1])],
+      tcp_stream: ["0"],
+      tcp_seq: [String(seq)],
+      tcp_ack: [String(ack)],
+      tcp_len: [String(length)],
+      tcp_flags_syn: [String(flags.includes("S"))],
+      tcp_flags_ack: [String(flags.includes("A"))],
+      tcp_flags_fin: [String(flags.includes("F"))],
+      tcp_flags_reset: [String(flags.includes("R"))],
+      ...extra,
+    });
+  const client: [string, number] = ["10.0.0.1", 40000];
+  const server: [string, number] = ["10.0.0.2", 5432];
+
+  it("shows TCP connections and UDP flows with how much each side sent, and how they ended", () => {
+    now = pingTimeoutMs;
+
+    expect(decode(tsharkOutput.connections, decoder).filter((entry) => entry.protocol !== "ICMP")).toEqual([
+      expect.objectContaining({
+        protocol: "TCP",
+        client: { ip: "10.0.0.1", port: 40000 },
+        server: { ip: "10.0.0.2", port: 5432 },
+        bytesSent: 40,
+        bytesReceived: 200,
+        connectionState: "closed",
+      }),
+      expect.objectContaining({
+        protocol: "TCP",
+        server: { ip: "10.0.0.3", port: 6379 },
+        bytesSent: 0,
+        bytesReceived: 0,
+        connectionState: "refused",
+      }),
+      expect.objectContaining({
+        protocol: "TCP",
+        server: { ip: "10.0.0.3", port: 9999 },
+        connectionState: "no answer",
+      }),
+      // Open before the capture: the side with the higher port is taken for the client.
+      expect.objectContaining({
+        protocol: "TCP",
+        client: { ip: "10.0.0.1", port: 40003 },
+        server: { ip: "10.0.0.2", port: 5432 },
+        bytesSent: 20,
+        bytesReceived: 50,
+        connectionState: "reset by client",
+      }),
+      expect.objectContaining({
+        protocol: "UDP",
+        client: { ip: "10.0.0.1", port: 5000 },
+        server: { ip: "10.0.0.3", port: 8125 },
+        bytesSent: 10,
+        bytesReceived: 0,
+      }),
+      expect.objectContaining({ protocol: "UDP", server: { ip: "10.0.0.2", port: 9000 }, bytesSent: 5 }),
+      // A DNS query is shown as one, not as a UDP flow too.
+      expect.objectContaining({ protocol: "DNS", query: "example.com" }),
+    ]);
+  });
+
+  it("pairs a ping with its answer, and says the one not answered was not, once it is late", () => {
+    decode(tsharkOutput.connections, decoder);
+
+    const pings = () => decoder.snapshot().entries.filter((entry) => entry.icmpMessage?.startsWith("ping"));
+
+    expect(pings()).toEqual([
+      expect.objectContaining({
+        client: { ip: "10.0.0.1", port: 0 },
+        server: { ip: "10.0.0.2", port: 0 },
+        icmpMessage: "ping (id 7, seq 1)",
+        replied: true,
+        durationMs: 2,
+      }),
+      expect.objectContaining({ server: { ip: "10.0.0.3", port: 0 }, icmpMessage: "ping (id 8, seq 1)" }),
+    ]);
+    expect(pings()[1].replied).toBeUndefined();
+
+    now = pingTimeoutMs;
+    decoder.takeChanges();
+
+    expect(pings()[1].replied).toBe(false);
+  });
+
+  it("shows an ICMP error as being about the packet it quotes, reported by who sent it", () => {
+    expect(decode(tsharkOutput.connections, decoder)).toContainEqual(
+      expect.objectContaining({
+        protocol: "ICMP",
+        client: { ip: "10.0.0.1", port: 5001 },
+        server: { ip: "10.0.0.2", port: 9000 },
+        icmpMessage: "port unreachable",
+        reportedBy: "10.0.0.2",
+      }),
+    );
+  });
+
+  it("shows a TCP connection that carries data only once it has for a while without being decoded", () => {
+    feed([
+      tcp(1, client, server, "S", 0, 0),
+      tcp(2, server, client, "SA", 0, 1),
+      tcp(3, client, server, "PA", 1, 1, 30),
+    ]);
+
+    expect(decoder.takeChanges().entries).toEqual([]);
+
+    now = undecodedConnectionMs;
+
+    expect(decoder.takeChanges().entries).toEqual([
+      expect.objectContaining({ protocol: "TCP", bytesSent: 30, bytesReceived: 0, connectionState: "open" }),
+    ]);
+
+    // Later packets update it, as far as their numbers tell.
+    feed([tcp(64, server, client, "A", 501, 31)]);
+
+    expect(decoder.takeChanges().entries).toEqual([
+      expect.objectContaining({ bytesSent: 30, bytesReceived: 500, connectionState: "open" }),
+    ]);
+  });
+
+  it("does not count a FIN as data, nor the packets a side sends after it", () => {
+    feed([
+      tcp(1, client, server, "S", 0, 0),
+      tcp(2, server, client, "SA", 0, 1),
+      tcp(3, server, client, "FA", 1, 1),
+      tcp(4, client, server, "FA", 1, 2),
+      // The server acknowledges the client's FIN, one past its own.
+      tcp(5, server, client, "A", 2, 2),
+    ]);
+
+    expect(decoder.takeChanges().entries).toEqual([
+      expect.objectContaining({ bytesSent: 0, bytesReceived: 0, connectionState: "closed" }),
+    ]);
+  });
+
+  it("counts nothing for an idle connection open before the capture, whose numbers may be off by one", () => {
+    // Real tshark numbering: the first packet it saw was a keep-alive probe,
+    // one byte back, so the FIN of a side that sent nothing since is at 2.
+    feed([tcp(1, client, server, "FA", 2, 2), tcp(2, server, client, "FA", 2, 3)]);
+
+    expect(decoder.takeChanges().entries).toEqual([
+      expect.objectContaining({ bytesSent: 0, bytesReceived: 0, connectionState: "closed" }),
+    ]);
+  });
+
+  it("gives no entry of its own to a connection whose traffic is decoded, even as it closes", () => {
+    const request = {
+      http_request_method: ["GET"],
+      http_request_uri: ["/"],
+      http_request_line: ["Host: web\r\n"],
+    };
+
+    const entries = decode(
+      [
+        tcp(1, client, server, "S", 0, 0),
+        tcp(2, server, client, "SA", 0, 1),
+        tcp(3, client, server, "PA", 1, 1, 30, request),
+        tcp(4, client, server, "FA", 31, 1),
+        tcp(5, server, client, "FA", 1, 32),
+      ],
+      decoder,
+    );
+
+    now = undecodedConnectionMs;
+    decoder.takeChanges();
+
+    expect(decoder.snapshot().entries.map((entry) => entry.protocol)).toEqual(["HTTP/1"]);
+    expect(entries).toHaveLength(1);
+  });
+
+  it("forgets the connections of a tshark that started over, whose stream numbers mean others now", () => {
+    feed([tcp(10, client, server, "S", 0, 0), tcp(11, server, client, "SA", 0, 1)]);
+    // A new connection on stream 0, after the reset: not the one before.
+    feed([tcp(1, ["10.0.0.1", 40009], server, "S", 0, 0), tcp(2, server, ["10.0.0.1", 40009], "RA", 0, 1)]);
+
+    expect(decoder.takeChanges().entries).toEqual([
+      expect.objectContaining({ client: { ip: "10.0.0.1", port: 40009 }, connectionState: "refused" }),
     ]);
   });
 });

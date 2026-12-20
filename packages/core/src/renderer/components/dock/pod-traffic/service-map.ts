@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { outcomeOf } from "./format";
+import { isConnection, outcomeOf } from "./format";
 
 import type { TrafficEndpoint, TrafficEntry } from "../../../../common/terminal/pod-traffic";
 import type { MapEdge, MapNode, NodeHealth } from "../../../../features/helm-release-map/common/resource-graph";
@@ -26,11 +26,14 @@ export interface ServiceMapNode extends MapNode {
 }
 
 export interface ServiceMapEdge extends MapEdge {
+  /** Requests, DNS lookups, TLS hellos and pings. */
   requests: number;
+  /** TCP connections and UDP flows whose protocol is not decoded. */
+  connections: number;
   errors: number;
   /** Requests that have had no answer yet. */
   pending: number;
-  /** The median time to an answer, in ms. */
+  /** The median time to an answer, in ms: not counting connections, which last as long as they do. */
   medianMs?: number;
   /** The protocols of its requests, such as HTTP/1 and DNS. */
   protocols: string[];
@@ -233,6 +236,7 @@ export function buildServiceMap(entries: TrafficEntry[], names: Map<string, Endp
         from: from.id,
         to: to.id,
         requests: 0,
+        connections: 0,
         errors: 0,
         pending: 0,
         protocols: [],
@@ -242,7 +246,12 @@ export function buildServiceMap(entries: TrafficEntry[], names: Map<string, Endp
       edges.set(id, edge);
     }
 
-    edge.requests++;
+    if (isConnection(entry)) {
+      edge.connections++;
+    } else {
+      edge.requests++;
+    }
+
     edge.protocolSet.add(entry.protocol);
 
     if (outcome === "error") {
@@ -251,7 +260,7 @@ export function buildServiceMap(entries: TrafficEntry[], names: Map<string, Endp
       edge.pending++;
     }
 
-    if (entry.durationMs !== undefined) {
+    if (entry.durationMs !== undefined && !isConnection(entry)) {
       edge.durations.push(entry.durationMs);
     }
   }

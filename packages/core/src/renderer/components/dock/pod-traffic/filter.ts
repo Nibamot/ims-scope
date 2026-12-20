@@ -8,7 +8,8 @@ import type { TrafficEndpoint, TrafficEntry } from "../../../../common/terminal/
 /**
  * The Traffic tab's filter: words that must all match. A word is either plain
  * text, found anywhere in an entry, or `field` `operator` `value`, such as
- * `status>=500`, `method=post`, `path~/api` or `status=5xx`.
+ * `status>=500`, `method=post`, `path~/api`, `status=5xx`, `proto=tcp`,
+ * `state=refused` or `bytes>1000000`.
  */
 
 type Operator = "=" | "!=" | "~" | ">=" | "<=" | ">" | "<";
@@ -25,6 +26,8 @@ const fields = {
   query: "text",
   sni: "text",
   pod: "text",
+  state: "text",
+  bytes: "number",
 } as const;
 
 type Field = keyof typeof fields;
@@ -97,6 +100,12 @@ function fieldValue(entry: TrafficEntry, field: Field, describe: DescribeEndpoin
       return entry.serverName;
     case "pod":
       return entry.capturedIn?.join(" ");
+    case "state":
+      return entry.connectionState;
+    case "bytes":
+      return entry.bytesSent === undefined && entry.bytesReceived === undefined
+        ? undefined
+        : (entry.bytesSent ?? 0) + (entry.bytesReceived ?? 0);
   }
 }
 
@@ -163,6 +172,9 @@ export function searchableText(entry: TrafficEntry, describe: DescribeEndpoint =
     entry.rcode,
     ...(entry.answers ?? []),
     entry.serverName,
+    entry.connectionState,
+    entry.icmpMessage,
+    entry.reportedBy,
     ...(entry.capturedIn ?? []),
     describe(entry.client),
     describe(entry.server),

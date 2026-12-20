@@ -26,20 +26,22 @@ export interface TrafficMapProps {
 
 const nodeLabel = (node: ServiceMapNode) => `${node.kind} ${node.name}`;
 
-const edgeLabel = ({ requests, errors, medianMs }: ServiceMapEdge) =>
+const edgeLabel = ({ requests, connections, errors, medianMs }: ServiceMapEdge) =>
   [
-    `${requests} ${requests === 1 ? "request" : "requests"}`,
+    requests || !connections ? `${requests} ${requests === 1 ? "request" : "requests"}` : undefined,
+    connections ? `${connections} ${connections === 1 ? "connection" : "connections"}` : undefined,
     errors ? `${errors} failed` : undefined,
     medianMs !== undefined ? formatDuration(medianMs) : undefined,
   ]
     .filter(Boolean)
     .join(" · ");
 
-const edgeHealth = ({ requests, errors }: ServiceMapEdge) =>
-  errors === 0 ? undefined : errors * 2 >= requests ? styles.error : styles.warning;
+const edgeHealth = ({ requests, connections, errors }: ServiceMapEdge) =>
+  errors === 0 ? undefined : errors * 2 >= requests + connections ? styles.error : styles.warning;
 
-/** Busier arrows are thicker, by the order of magnitude of their requests. */
-const edgeWidth = ({ requests }: ServiceMapEdge) => 1.5 + Math.min(4, Math.log10(Math.max(1, requests)) * 1.5);
+/** Busier arrows are thicker, by the order of magnitude of their requests and connections. */
+const edgeWidth = ({ requests, connections }: ServiceMapEdge) =>
+  1.5 + Math.min(4, Math.log10(Math.max(1, requests + connections)) * 1.5);
 
 export const TrafficMap = ({ map, onSelect }: TrafficMapProps) => {
   const [hovered, setHovered] = useState<string>();
@@ -162,8 +164,8 @@ export const TrafficMap = ({ map, onSelect }: TrafficMapProps) => {
       )}
 
       <p className={styles.legend}>
-        An arrow goes from the caller to what it called, with its requests, failures and median time. A box with a bar
-        holds a captured pod. Click a box or an arrow to list its requests.
+        An arrow goes from the caller to what it called, with its requests, connections of other protocols, failures and
+        median time. A box with a bar holds a captured pod. Click a box or an arrow to list its traffic.
       </p>
     </div>
   );

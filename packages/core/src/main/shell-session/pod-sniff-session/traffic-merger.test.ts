@@ -49,6 +49,32 @@ describe("TrafficMerger", () => {
     expect(entries[0]).toMatchObject({ id: 1, capturedIn: ["client", "server"], server: { ip: "10.96.0.10" } });
   });
 
+  it("makes one entry of a connection, or a ping, that two of the pods saw", () => {
+    const merger = new TrafficMerger();
+    const connection = { protocol: "TCP", method: undefined, path: undefined, bytesSent: 30 } as const;
+    const ping = {
+      protocol: "ICMP",
+      method: undefined,
+      path: undefined,
+      client: { ip: "10.0.0.1", port: 0 },
+      icmpMessage: "ping (id 7, seq 1)",
+    } as const;
+
+    merger.add("client", [request(1, connection), request(2, ping)]);
+    merger.add("server", [
+      request(5, { ...connection, time: t0 + 1, server: { ip: "10.0.0.9", port: 5432 } }),
+      request(6, { ...ping, time: t0 + 1 }),
+      // Another connection of the same client, from another port.
+      request(7, { ...connection, client: { ip: "10.0.0.1", port: 40001 } }),
+    ]);
+
+    expect(merger.snapshot().entries.map((entry) => [entry.protocol, entry.capturedIn])).toEqual([
+      ["TCP", ["client", "server"]],
+      ["ICMP", ["client", "server"]],
+      ["TCP", ["server"]],
+    ]);
+  });
+
   it("fills a merged entry from the second pod only where the first lacks something", () => {
     const merger = new TrafficMerger();
 

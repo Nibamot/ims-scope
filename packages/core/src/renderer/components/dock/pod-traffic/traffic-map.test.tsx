@@ -55,6 +55,28 @@ describe("<TrafficMap />", () => {
     ]);
   });
 
+  it("labels an arrow with its connections, apart from its requests", () => {
+    const connection = (id: number): TrafficEntry => ({
+      ...entry(id, 0),
+      protocol: "TCP",
+      method: undefined,
+      status: undefined,
+      durationMs: 1000,
+      connectionState: "closed",
+    });
+
+    const { unmount } = render(
+      <TrafficMap map={buildServiceMap([connection(1), connection(2)], names)} onSelect={() => {}} />,
+    );
+
+    expect(screen.getByRole("button", { name: "2 connections" })).toBeInTheDocument();
+    unmount();
+
+    render(<TrafficMap map={buildServiceMap([entry(1, 200), connection(2)], names)} onSelect={() => {}} />);
+
+    expect(screen.getByRole("button", { name: "1 request · 1 connection · 4 ms" })).toBeInTheDocument();
+  });
+
   it("says when there is nothing to draw", () => {
     render(<TrafficMap map={buildServiceMap([], names)} onSelect={() => {}} />);
 

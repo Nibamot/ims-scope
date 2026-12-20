@@ -8,6 +8,7 @@ import { decodeText, Http2BodyBuffer, hexByteLength, http2Body } from "./http2-b
 
 import type {
   TrafficBody,
+  TrafficConnectionState,
   TrafficEndpoint,
   TrafficEntry,
   TrafficHeader,
@@ -28,8 +29,29 @@ export const tsharkFields = [
   "tcp.srcport",
   "tcp.dstport",
   "tcp.stream",
+  "tcp.seq",
+  "tcp.ack",
+  "tcp.len",
+  "tcp.flags.syn",
+  "tcp.flags.ack",
+  "tcp.flags.fin",
+  "tcp.flags.reset",
   "udp.srcport",
   "udp.dstport",
+  "udp.stream",
+  "udp.length",
+  "icmp.type",
+  "icmp.code",
+  "icmp.ident",
+  "icmp.seq",
+  "icmp.resp_to",
+  "icmp.resptime",
+  "icmpv6.type",
+  "icmpv6.code",
+  "icmpv6.echo.identifier",
+  "icmpv6.echo.sequence_number",
+  "icmpv6.resp_to",
+  "icmpv6.resptime",
   "http.request.method",
   "http.request.uri",
   "http.host",
@@ -63,11 +85,40 @@ export const tsharkFields = [
 ] as const;
 
 /**
- * Only the packets that make up an exchange: HTTP/1 messages, HTTP/2 HEADERS
- * and DATA frames, DNS, and TLS client hellos.
+ * Of a TCP connection's plain packets, one in this many is decoded. Its
+ * sequence numbers tell how much each side has sent so far, so a busy
+ * connection's byte counts catch up without every packet going through.
  */
-export const tsharkDisplayFilter =
-  "http.request || http.response || http2.type == 1 || http2.type == 0 || dns || tls.handshake.type == 1";
+export const tcpSampleEvery = 64;
+
+/**
+ * Only the packets that make up an exchange: HTTP/1 messages, HTTP/2 HEADERS
+ * and DATA frames, DNS, and TLS client hellos. And those that tell how a
+ * connection went: TCP's opening, closing and resetting packets, the first
+ * data each side sends, a sample of the rest, all of UDP, and ICMP.
+ */
+export const tsharkDisplayFilter = [
+  "http.request || http.response || http2.type == 1 || http2.type == 0 || dns || tls.handshake.type == 1",
+  "tcp.flags.syn == 1 || tcp.flags.fin == 1 || tcp.flags.reset == 1 || (tcp.seq == 1 && tcp.len > 0)",
+  `(tcp && frame.number % ${tcpSampleEvery} == 0) || udp || icmp || icmpv6`,
+].join(" || ");
+
+/**
+ * A TCP connection that carried data for this long, in ms, without any of it
+ * being decoded as HTTP or TLS gets an entry of its own. Until then it may
+ * still turn out to be one of those, whose first message can take a few
+ * packets.
+ */
+export const undecodedConnectionMs = 1000;
+
+/** A ping without an answer after this long, in ms, is shown as not answered. */
+export const pingTimeoutMs = 2000;
+
+/**
+ * The most connections followed that have no entry yet, such as idle ones:
+ * the oldest are forgotten first.
+ */
+export const maxPendingConnections = 20_000;
 
 /**
  * tshark keeps state for every packet it has seen; it forgets all of it after
@@ -181,6 +232,8 @@ export function decodeBody(hex: string | undefined, maxBytes = maxTrafficBodyByt
 export interface TrafficDecoderOptions {
   maxEntries?: number;
   maxBodyBytes?: number;
+  /** The time on this computer, in ms: when connections and pings are due is told by it. */
+  now?: () => number;
 }
 
 /**
@@ -197,14 +250,22 @@ export class TrafficDecoder {
   protected readonly changed = new Set<number>();
   /** HTTP/2: the bodies being put together, by entry. */
   protected readonly http2Bodies = new Map<number, Http2Bodies>();
+  /** TCP connections and UDP flows, by `tcp:` or `udp:` and tshark's stream number. */
+  protected readonly connections = new Map<string, Connection>();
+  /** The connections that carried HTTP, DNS or TLS: their exchanges are their entries. */
+  protected readonly decodedStreams = new Set<string>();
+  /** Pings not answered yet, by entry, with when they were seen on this computer. */
+  protected readonly pendingPings = new Map<number, number>();
   protected lastFrame = 0;
   protected droppedCount = 0;
   protected readonly maxEntries: number;
   protected readonly maxBodyBytes: number;
+  protected readonly now: () => number;
 
   constructor(options: TrafficDecoderOptions = {}) {
     this.maxEntries = options.maxEntries ?? maxTrafficEntries;
     this.maxBodyBytes = options.maxBodyBytes ?? maxTrafficBodyBytes;
+    this.now = options.now ?? Date.now;
   }
 
   get size() {
@@ -237,6 +298,8 @@ export class TrafficDecoder {
 
   /** The entries added or changed since the last call. */
   takeChanges(): TrafficUpdate {
+    this.catchUp();
+
     const entries = [...this.changed].flatMap((id) => {
       const entry = this.entries.get(id);
 
@@ -261,7 +324,42 @@ export class TrafficDecoder {
     this.keysOf.clear();
     this.changed.clear();
     this.http2Bodies.clear();
+    this.connections.clear();
+    this.decodedStreams.clear();
+    this.pendingPings.clear();
     this.droppedCount = 0;
+  }
+
+  /**
+   * Gives an entry to the connections that have carried data long enough
+   * without being decoded, and marks the pings that are late as not answered.
+   */
+  protected catchUp() {
+    const now = this.now();
+
+    for (const connection of this.connections.values()) {
+      if (
+        connection.entryId === undefined &&
+        connection.dataSince !== undefined &&
+        now - connection.dataSince >= undecodedConnectionMs
+      ) {
+        this.showConnection(connection);
+      }
+    }
+
+    for (const [id, since] of this.pendingPings) {
+      if (now - since < pingTimeoutMs) {
+        break;
+      }
+
+      const entry = this.entries.get(id);
+
+      if (entry && entry.replied === undefined) {
+        this.update(entry, { replied: false });
+      }
+
+      this.pendingPings.delete(id);
+    }
   }
 
   protected handlePacket(layers: Layers) {
@@ -272,6 +370,9 @@ export class TrafficDecoder {
     if (frame <= this.lastFrame) {
       this.keys.clear();
       this.keysOf.clear();
+      // So do the stream numbers.
+      this.connections.clear();
+      this.decodedStreams.clear();
     }
 
     this.lastFrame = frame;
@@ -288,10 +389,330 @@ export class TrafficDecoder {
     };
     const packet: Packet = { layers, frame, time, src, dst, tcpStream: first(layers, "tcp.stream") };
 
+    // An ICMP error quotes the packet it is about, which may itself look
+    // like a DNS query, say: it is only the error.
+    if (this.handleIcmp(packet)) {
+      return;
+    }
+
     this.handleHttp1(packet);
     this.handleHttp2(packet);
     this.handleDns(packet);
     this.handleTls(packet);
+    this.handleConnection(packet);
+  }
+
+  /**
+   * Follows a TCP connection or UDP flow, unless it carries a protocol the
+   * Traffic tab decodes: then its exchanges are shown instead.
+   */
+  protected handleConnection(packet: Packet) {
+    const { layers, tcpStream } = packet;
+    const udpStream = first(layers, "udp.stream");
+    const key = tcpStream !== undefined ? `tcp:${tcpStream}` : udpStream !== undefined ? `udp:${udpStream}` : undefined;
+
+    if (key === undefined) {
+      return;
+    }
+
+    const connection = this.connections.get(key);
+
+    if (decodedFields.some((name) => all(layers, name).length > 0)) {
+      this.decodedStreams.add(key);
+
+      // One that has an entry already keeps it, up to date.
+      if (connection?.entryId === undefined) {
+        this.connections.delete(key);
+
+        return;
+      }
+    } else if (this.decodedStreams.has(key) && connection?.entryId === undefined) {
+      return;
+    }
+
+    if (tcpStream !== undefined) {
+      this.handleTcp(key, packet, connection);
+    } else {
+      this.handleUdp(key, packet, connection);
+    }
+  }
+
+  protected handleTcp(key: string, { layers, time, src, dst }: Packet, known: Connection | undefined) {
+    const syn = isTrue(first(layers, "tcp.flags.syn"));
+    const acks = isTrue(first(layers, "tcp.flags.ack"));
+    const fin = isTrue(first(layers, "tcp.flags.fin"));
+    const reset = isTrue(first(layers, "tcp.flags.reset"));
+    // Relative to the first one tshark saw of each side: they count the
+    // bytes sent since then, from 1.
+    const seq = toNumber(first(layers, "tcp.seq")) ?? 0;
+    const ack = toNumber(first(layers, "tcp.ack"));
+    const length = toNumber(first(layers, "tcp.len")) ?? 0;
+    let connection = known;
+
+    if (!connection) {
+      // The side that opens the connection is the client. Of one that was
+      // open before the capture, the side with the higher port most likely is.
+      const srcIsClient = syn ? !acks : src.port !== dst.port ? src.port > dst.port : true;
+
+      connection = this.followConnection(key, "TCP", time, srcIsClient ? src : dst, srcIsClient ? dst : src);
+      connection.state = syn && !acks ? "connecting" : "open";
+      connection.opened = syn;
+    } else if (syn && !acks && connection.state === "connecting") {
+      // The client is trying again.
+      connection.state = "no answer";
+    }
+
+    const fromClient = sameEndpoint(src, connection.client);
+    const sent = Math.max(0, seq + length - 1);
+
+    if (length > 0) {
+      connection[fromClient ? "clientSentData" : "serverSentData"] = true;
+    }
+
+    // Of a connection open before the capture, a side's numbers may be one
+    // off: tshark counts from the first packet it saw, which can be a
+    // keep-alive probe, numbered one byte back. Until the side is seen
+    // sending data, it is taken to have sent none.
+    const counts = (client: boolean) => connection.opened || connection[client ? "clientSentData" : "serverSentData"];
+
+    connection.lastTime = Math.max(connection.lastTime, time);
+
+    // A side's count is final once it sent its FIN: its later packets, and
+    // the other side's acknowledgements, count the FIN as one more.
+    if (fromClient) {
+      if (!connection.clientFin && counts(true)) {
+        connection.sent = Math.max(connection.sent, sent);
+      }
+
+      if (acks && ack !== undefined && connection.seenFromServer && !connection.serverFin && counts(false)) {
+        connection.received = Math.max(connection.received, ack - 1);
+      }
+
+      connection.seenFromClient = true;
+      connection.clientFin ||= fin;
+    } else {
+      if (!connection.serverFin && counts(false)) {
+        connection.received = Math.max(connection.received, sent);
+      }
+
+      if (acks && ack !== undefined && connection.seenFromClient && !connection.clientFin && counts(true)) {
+        connection.sent = Math.max(connection.sent, ack - 1);
+      }
+
+      connection.seenFromServer = true;
+      connection.serverFin ||= fin;
+    }
+
+    const waiting = connection.state === "connecting" || connection.state === "no answer";
+
+    if (reset) {
+      if (waiting && !fromClient) {
+        connection.state = "refused";
+      } else if (connection.state !== "closed" && connection.state !== "refused") {
+        connection.state = fromClient ? "reset by client" : "reset by server";
+      }
+    } else if (waiting && !fromClient) {
+      connection.state = "open";
+    }
+
+    if (fin && (connection.state === "open" || connection.state === "connecting")) {
+      connection.state = "closed";
+    }
+
+    if (length > 0) {
+      connection.dataSince ??= this.now();
+    }
+
+    if (connection.entryId === undefined && connection.state !== "open" && connection.state !== "connecting") {
+      this.showConnection(connection);
+    } else {
+      this.updateConnection(connection);
+    }
+  }
+
+  /** A UDP flow is shown from its first packet: what it carries is never decoded later. */
+  protected handleUdp(key: string, { layers, time, src, dst }: Packet, known: Connection | undefined) {
+    const connection = known ?? this.followConnection(key, "UDP", time, src, dst);
+    const length = Math.max(0, (toNumber(first(layers, "udp.length")) ?? 8) - 8);
+
+    connection.lastTime = Math.max(connection.lastTime, time);
+
+    if (sameEndpoint(src, connection.client)) {
+      connection.sent += length;
+    } else {
+      connection.received += length;
+    }
+
+    if (connection.entryId === undefined) {
+      this.showConnection(connection);
+    } else {
+      this.updateConnection(connection);
+    }
+  }
+
+  protected followConnection(
+    key: string,
+    protocol: Connection["protocol"],
+    time: number,
+    client: TrafficEndpoint,
+    server: TrafficEndpoint,
+  ): Connection {
+    const connection: Connection = {
+      key,
+      protocol,
+      client,
+      server,
+      time,
+      lastTime: time,
+      sent: 0,
+      received: 0,
+      opened: false,
+      seenFromClient: false,
+      seenFromServer: false,
+      clientSentData: false,
+      serverSentData: false,
+      clientFin: false,
+      serverFin: false,
+    };
+
+    this.connections.set(key, connection);
+    this.forgetPendingConnections();
+
+    return connection;
+  }
+
+  /** Forgets the oldest connections without an entry, past {@link maxPendingConnections}. */
+  protected forgetPendingConnections() {
+    let pending = 0;
+
+    for (const connection of this.connections.values()) {
+      pending += connection.entryId === undefined ? 1 : 0;
+    }
+
+    for (const [key, connection] of this.connections) {
+      if (pending <= maxPendingConnections) {
+        return;
+      }
+
+      if (connection.entryId === undefined) {
+        this.connections.delete(key);
+        pending--;
+      }
+    }
+  }
+
+  protected connectionFields(connection: Connection): Partial<TrafficEntry> {
+    return {
+      bytesSent: connection.sent,
+      bytesReceived: connection.received,
+      connectionState: connection.protocol === "TCP" ? connection.state : undefined,
+      durationMs: connection.lastTime - connection.time,
+    };
+  }
+
+  protected showConnection(connection: Connection) {
+    connection.entryId = this.add(
+      {
+        protocol: connection.protocol,
+        time: connection.time,
+        client: connection.client,
+        server: connection.server,
+        ...this.connectionFields(connection),
+      },
+      [`connection:${connection.key}`],
+    );
+  }
+
+  protected updateConnection(connection: Connection) {
+    const entry = connection.entryId === undefined ? undefined : this.entries.get(connection.entryId);
+
+    if (entry) {
+      this.update(entry, this.connectionFields(connection));
+    }
+  }
+
+  /**
+   * A ping and its answer become one entry, as do a DNS query and its; an
+   * error, such as "port unreachable", is an entry about the packet it quotes.
+   * Other ICMP messages, such as IPv6's neighbor discovery, are left out.
+   */
+  protected handleIcmp({ layers, frame, time, src, dst }: Packet): boolean {
+    const v6 = first(layers, "icmpv6.type") !== undefined;
+    const prefix = v6 ? "icmpv6" : "icmp";
+    const type = toNumber(first(layers, `${prefix}.type`));
+
+    if (type === undefined) {
+      return false;
+    }
+
+    const code = toNumber(first(layers, `${prefix}.code`)) ?? 0;
+
+    if (type === (v6 ? 128 : 8)) {
+      const ident = first(layers, v6 ? "icmpv6.echo.identifier" : "icmp.ident");
+      const seq = first(layers, v6 ? "icmpv6.echo.sequence_number" : "icmp.seq");
+      const id = this.add(
+        {
+          protocol: "ICMP",
+          time,
+          client: src,
+          server: dst,
+          icmpMessage: `ping (id ${ident ?? "?"}, seq ${seq ?? "?"})`,
+        },
+        [`frame:${frame}`],
+      );
+
+      this.pendingPings.set(id, this.now());
+
+      return true;
+    }
+
+    if (type === (v6 ? 129 : 0)) {
+      const requestFrame = first(layers, `${prefix}.resp_to`);
+      const request = requestFrame === undefined ? undefined : this.find(`frame:${requestFrame}`);
+      const durationMs = toNumber(first(layers, `${prefix}.resptime`));
+
+      if (request?.protocol === "ICMP" && request.replied !== true) {
+        this.update(request, { replied: true, durationMs });
+        this.pendingPings.delete(request.id);
+      } else if (!request) {
+        // The ping was before the capture, or forgotten.
+        const ident = first(layers, v6 ? "icmpv6.echo.identifier" : "icmp.ident");
+        const seq = first(layers, v6 ? "icmpv6.echo.sequence_number" : "icmp.seq");
+
+        this.add({
+          protocol: "ICMP",
+          time,
+          client: dst,
+          server: src,
+          icmpMessage: `ping (id ${ident ?? "?"}, seq ${seq ?? "?"})`,
+          replied: true,
+        });
+      }
+
+      return true;
+    }
+
+    const message = icmpErrorMessage(v6, type, code);
+
+    if (message === undefined) {
+      return true;
+    }
+
+    // The addresses of the quoted packet follow the error's own; its ports
+    // are the only ones there are.
+    const sources = all(layers, v6 ? "ipv6.src" : "ip.src");
+    const destinations = all(layers, v6 ? "ipv6.dst" : "ip.dst");
+
+    this.add({
+      protocol: "ICMP",
+      time,
+      client: { ip: sources[1] ?? dst.ip, port: src.port },
+      server: { ip: destinations[1] ?? src.ip, port: dst.port },
+      icmpMessage: message,
+      reportedBy: src.ip,
+    });
+
+    return true;
   }
 
   protected handleHttp1({ layers, frame, time, src, dst }: Packet) {
@@ -611,7 +1032,7 @@ export class TrafficDecoder {
     return id === undefined ? undefined : this.entries.get(id);
   }
 
-  protected add(fields: Omit<TrafficEntry, "id">, keys: string[] = []) {
+  protected add(fields: Omit<TrafficEntry, "id">, keys: string[] = []): number {
     const id = this.nextId++;
     const entry = Object.fromEntries(
       Object.entries({ ...fields, id }).filter(([, value]) => value !== undefined),
@@ -634,16 +1055,23 @@ export class TrafficDecoder {
       this.entries.delete(oldest);
       this.changed.delete(oldest);
       this.http2Bodies.delete(oldest);
+      this.pendingPings.delete(oldest);
       this.droppedCount++;
 
       for (const key of this.keysOf.get(oldest) ?? []) {
         if (this.keys.get(key) === oldest) {
           this.keys.delete(key);
         }
+
+        if (key.startsWith("connection:")) {
+          this.connections.delete(key.slice("connection:".length));
+        }
       }
 
       this.keysOf.delete(oldest);
     }
+
+    return id;
   }
 
   protected update(entry: TrafficEntry, fields: Partial<TrafficEntry>) {
@@ -669,6 +1097,82 @@ type Http2DataStep =
   | { stream: string; kind: "gap" };
 
 const sameEndpoint = (a: TrafficEndpoint, b: TrafficEndpoint) => a.ip === b.ip && a.port === b.port;
+
+/** A packet with any of these carries a protocol the Traffic tab decodes. */
+const decodedFields = ["http.request.method", "http.response.code", "http2.type", "dns.qry.name", "tls.handshake.type"];
+
+interface Connection {
+  key: string;
+  protocol: "TCP" | "UDP";
+  client: TrafficEndpoint;
+  server: TrafficEndpoint;
+  time: number;
+  lastTime: number;
+  /** Bytes of data the client sent, and the server sent back. */
+  sent: number;
+  received: number;
+  /** TCP: its opening was seen, so its numbers count from the start. */
+  opened: boolean;
+  seenFromClient: boolean;
+  seenFromServer: boolean;
+  /** Packets with data were seen from the client, and from the server. */
+  clientSentData: boolean;
+  serverSentData: boolean;
+  clientFin: boolean;
+  serverFin: boolean;
+  /** TCP only. */
+  state?: TrafficConnectionState;
+  /** When its first data was seen, on this computer. */
+  dataSince?: number;
+  entryId?: number;
+}
+
+const icmpUnreachable: Partial<Record<number, string>> = {
+  0: "network unreachable",
+  1: "host unreachable",
+  2: "protocol unreachable",
+  3: "port unreachable",
+  4: "fragmentation needed",
+  9: "network prohibited",
+  10: "host prohibited",
+  13: "prohibited by a filter",
+};
+
+const icmpv6Unreachable: Partial<Record<number, string>> = {
+  0: "no route",
+  1: "prohibited by a filter",
+  3: "address unreachable",
+  4: "port unreachable",
+  5: "prohibited by a filter",
+  6: "rejected by a route",
+};
+
+/** What an ICMP error says, or `undefined` for a message that is not one. */
+export function icmpErrorMessage(v6: boolean, type: number, code: number): string | undefined {
+  if (v6) {
+    switch (type) {
+      case 1:
+        return icmpv6Unreachable[code] ?? `destination unreachable (code ${code})`;
+      case 2:
+        return "packet too big";
+      case 3:
+        return code === 0 ? "time exceeded (TTL)" : "time exceeded (reassembly)";
+      default:
+        return undefined;
+    }
+  }
+
+  switch (type) {
+    case 3:
+      return icmpUnreachable[code] ?? `destination unreachable (code ${code})`;
+    case 5:
+      return "redirect";
+    case 11:
+      return code === 0 ? "time exceeded (TTL)" : "time exceeded (reassembly)";
+    default:
+      return undefined;
+  }
+}
 
 interface Packet {
   layers: Layers;

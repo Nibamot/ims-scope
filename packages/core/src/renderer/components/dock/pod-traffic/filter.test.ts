@@ -103,6 +103,28 @@ describe("traffic filter", () => {
     expect(matches("pod=orders-0")).toBe(false);
   });
 
+  it("matches connections by their state and how much they carried", () => {
+    const connection: TrafficEntry = {
+      id: 3,
+      protocol: "TCP",
+      time: 0,
+      client: { ip: "10.0.0.5", port: 40001 },
+      server: { ip: "10.96.4.7", port: 5432 },
+      bytesSent: 600,
+      bytesReceived: 900,
+      connectionState: "reset by server",
+    };
+
+    expect(matches("proto=tcp", connection)).toBe(true);
+    expect(matches("state~reset", connection)).toBe(true);
+    expect(matches('"state=reset by server"', connection)).toBe(true);
+    expect(matches("state=refused", connection)).toBe(false);
+    expect(matches("bytes>=1500", connection)).toBe(true);
+    expect(matches("bytes>1500", connection)).toBe(false);
+    expect(matches("bytes>0")).toBe(false);
+    expect(matches("reset", connection)).toBe(true);
+  });
+
   it("reads what is not a known field as plain text", () => {
     expect(parseTrafficFilter("color=red path>3 status~5 x=")).toEqual([
       { text: "color=red" },

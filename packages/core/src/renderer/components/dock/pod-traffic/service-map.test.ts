@@ -72,8 +72,33 @@ describe("buildServiceMap", () => {
       captured: false,
     });
     expect(map.edges).toEqual([
-      { from: client, to: web, requests: 3, errors: 1, pending: 1, medianMs: 20, protocols: ["HTTP/1"] },
-      { from: client, to: dns, requests: 1, errors: 0, pending: 0, medianMs: 10, protocols: ["DNS"] },
+      {
+        from: client,
+        to: web,
+        requests: 3,
+        connections: 0,
+        errors: 1,
+        pending: 1,
+        medianMs: 20,
+        protocols: ["HTTP/1"],
+      },
+      { from: client, to: dns, requests: 1, connections: 0, errors: 0, pending: 0, medianMs: 10, protocols: ["DNS"] },
+    ]);
+  });
+
+  it("counts connections apart from requests, and leaves their lifetimes out of the median time", () => {
+    const connection = { protocol: "TCP", method: undefined, status: undefined, bytesSent: 10 } as const;
+    const map = buildServiceMap(
+      [
+        entry("10.0.0.1", "10.96.0.5", { durationMs: 4 }),
+        entry("10.0.0.1", "10.96.0.5", { ...connection, connectionState: "closed", durationMs: 60_000 }),
+        entry("10.0.0.1", "10.96.0.5", { ...connection, connectionState: "refused", durationMs: 1 }),
+      ],
+      names,
+    );
+
+    expect(map.edges).toEqual([
+      expect.objectContaining({ requests: 1, connections: 2, errors: 1, medianMs: 4, protocols: ["HTTP/1", "TCP"] }),
     ]);
   });
 

@@ -19,9 +19,20 @@ export function formatEndpoint(endpoint: TrafficEndpoint, names: Map<string, End
   return `${name.name}${kind}:${endpoint.port}`;
 }
 
-/** What was asked: the request line, the DNS question or the TLS server name. */
+/** A TCP connection or UDP flow: its protocol is not decoded, only how much went each way. */
+export const isConnection = (entry: TrafficEntry) => entry.protocol === "TCP" || entry.protocol === "UDP";
+
+/**
+ * What was asked: the request line, the DNS question or the TLS server name.
+ * Of a connection, how much each side sent; of ICMP, what the message says.
+ */
 export function formatRequest(entry: TrafficEntry): string {
   switch (entry.protocol) {
+    case "TCP":
+    case "UDP":
+      return `${formatBytes(entry.bytesSent ?? 0)} sent, ${formatBytes(entry.bytesReceived ?? 0)} back`;
+    case "ICMP":
+      return entry.icmpMessage ?? "ICMP";
     case "DNS":
       return `${entry.queryType ?? "?"} ${entry.query ?? ""}`;
     case "TLS":
@@ -31,8 +42,36 @@ export function formatRequest(entry: TrafficEntry): string {
   }
 }
 
-/** How it was answered, or nothing while it has not been. */
-export function formatResult(entry: TrafficEntry): string {
+/** The heading of an entry's details. */
+export function formatTitle(entry: TrafficEntry): string {
+  switch (entry.protocol) {
+    case "TCP":
+      return "TCP connection";
+    case "UDP":
+      return "UDP flow";
+    default:
+      return formatRequest(entry);
+  }
+}
+
+/**
+ * How it was answered, or nothing while it has not been. Of a TCP
+ * connection, how it stands or ended; of an ICMP error, who sent it.
+ */
+export function formatResult(entry: TrafficEntry, names?: Map<string, EndpointName>): string {
+  switch (entry.protocol) {
+    case "TCP":
+      return entry.connectionState ?? "";
+    case "UDP":
+      return "";
+    case "ICMP":
+      if (entry.reportedBy !== undefined) {
+        return `reported by ${names?.get(entry.reportedBy)?.name ?? entry.reportedBy}`;
+      }
+
+      return entry.replied === true ? "answered" : entry.replied === false ? "no answer" : "";
+  }
+
   if (entry.protocol === "DNS") {
     if (entry.rcode === undefined) {
       return "";
@@ -60,7 +99,29 @@ export type Outcome = "ok" | "error" | "pending" | "none";
 export function outcomeOf(entry: TrafficEntry): Outcome {
   switch (entry.protocol) {
     case "TLS":
+    case "UDP":
       return "none";
+    case "TCP":
+      switch (entry.connectionState) {
+        case "refused":
+        case "no answer":
+          return "error";
+        case "closed":
+          return "ok";
+        case "open":
+        case "connecting":
+          return "pending";
+        // Many clients and servers end a connection with a reset rather than
+        // closing it: it is no sign of trouble by itself.
+        default:
+          return "none";
+      }
+    case "ICMP":
+      if (entry.reportedBy !== undefined) {
+        return "error";
+      }
+
+      return entry.replied === undefined ? "pending" : entry.replied ? "ok" : "error";
     case "DNS":
       if (entry.rcode === undefined) {
         return "pending";
