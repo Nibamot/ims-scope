@@ -4,6 +4,7 @@
  */
 
 import { maxTrafficBodyBytes, maxTrafficEntries } from "../../../common/terminal/pod-traffic";
+import { decodeText, Http2BodyBuffer, hexByteLength, http2Body } from "./http2-body";
 
 import type {
   TrafficBody,
@@ -41,6 +42,10 @@ export const tsharkFields = [
   "http.file_data",
   "http2.type",
   "http2.streamid",
+  "http2.length",
+  "http2.flags.end_stream",
+  "http2.data.data",
+  "http2.body.reassembled.length",
   "http2.header.count",
   "http2.header.name",
   "http2.header.value",
@@ -58,10 +63,11 @@ export const tsharkFields = [
 ] as const;
 
 /**
- * Only the packets that start or answer an exchange: HTTP/1 messages, HTTP/2
- * HEADERS frames, DNS, and TLS client hellos.
+ * Only the packets that make up an exchange: HTTP/1 messages, HTTP/2 HEADERS
+ * and DATA frames, DNS, and TLS client hellos.
  */
-export const tsharkDisplayFilter = "http.request || http.response || http2.type == 1 || dns || tls.handshake.type == 1";
+export const tsharkDisplayFilter =
+  "http.request || http.response || http2.type == 1 || http2.type == 0 || dns || tls.handshake.type == 1";
 
 /**
  * tshark keeps state for every packet it has seen; it forgets all of it after
@@ -73,7 +79,9 @@ export const tsharkSessionResetPackets = 500_000;
 
 /**
  * tshark's arguments: read pcap from stdin, print one JSON line per matching
- * packet as soon as it is decoded, and resolve no names.
+ * packet as soon as it is decoded, and resolve no names. HTTP/2 bodies are
+ * left compressed, so that the bytes of each DATA frame are as sent and add up
+ * to the body (see {@link TrafficDecoder.handleHttp2Data}).
  */
 export function buildTsharkArgs(): string[] {
   return [
@@ -82,6 +90,8 @@ export function buildTsharkArgs(): string[] {
     "-l",
     "-Q",
     "-n",
+    "-o",
+    "http2.decompress_body:FALSE",
     "-M",
     String(tsharkSessionResetPackets),
     "-T",
@@ -151,28 +161,6 @@ export function parseHeaderLines(lines: string[]): TrafficHeader[] {
   });
 }
 
-const utf8 = new TextDecoder("utf-8", { fatal: true });
-
-/**
- * Whether `bytes` is text: UTF-8 without NULs. A body cut short may end in the
- * middle of a character, which does not make it binary.
- */
-function decodeText(bytes: Uint8Array, truncated: boolean): string | undefined {
-  if (bytes.includes(0)) {
-    return undefined;
-  }
-
-  for (let trim = 0; trim <= (truncated ? 3 : 0) && trim <= bytes.length; trim++) {
-    try {
-      return utf8.decode(bytes.subarray(0, bytes.length - trim));
-    } catch {
-      // try again without the last byte, which may begin a cut-off character
-    }
-  }
-
-  return undefined;
-}
-
 /**
  * A body from tshark's hex dump of it, cut to `maxBytes`.
  */
@@ -207,6 +195,8 @@ export class TrafficDecoder {
   protected readonly keys = new Map<string, number>();
   protected readonly keysOf = new Map<number, string[]>();
   protected readonly changed = new Set<number>();
+  /** HTTP/2: the bodies being put together, by entry. */
+  protected readonly http2Bodies = new Map<number, Http2Bodies>();
   protected lastFrame = 0;
   protected droppedCount = 0;
   protected readonly maxEntries: number;
@@ -270,6 +260,7 @@ export class TrafficDecoder {
     this.keys.clear();
     this.keysOf.clear();
     this.changed.clear();
+    this.http2Bodies.clear();
     this.droppedCount = 0;
   }
 
@@ -369,7 +360,12 @@ export class TrafficDecoder {
     });
   }
 
-  protected handleHttp2({ layers, time, src, dst, tcpStream }: Packet) {
+  protected handleHttp2(packet: Packet) {
+    this.handleHttp2Headers(packet);
+    this.handleHttp2Data(packet);
+  }
+
+  protected handleHttp2Headers({ layers, time, src, dst, tcpStream }: Packet) {
     const types = all(layers, "http2.type");
     const streams = all(layers, "http2.streamid");
     const counts = all(layers, "http2.header.count").map(Number);
@@ -437,6 +433,130 @@ export class TrafficDecoder {
         this.update(request, { responseHeaders: [...(request.responseHeaders ?? []), ...headers] });
       }
     });
+  }
+
+  /**
+   * Adds the bytes of DATA frames to their stream's body, and ends it on a
+   * frame with END_STREAM.
+   *
+   * tshark lists the bytes of all DATA frames in the packet together, one
+   * value per frame that has any. On the frame that ends a stream it may give
+   * the whole body instead, once it put the body together itself: it says so
+   * with a reassembled length, which that value has. A value that cannot be
+   * matched to its frame this way is not used, and the bodies of the packet's
+   * streams are marked as having gaps.
+   */
+  protected handleHttp2Data({ layers, src, tcpStream }: Packet) {
+    const types = all(layers, "http2.type");
+    const streams = all(layers, "http2.streamid");
+    const lengths = all(layers, "http2.length").map(Number);
+    const ends = all(layers, "http2.flags.end_stream");
+    const values = all(layers, "http2.data.data");
+    const reassembled = all(layers, "http2.body.reassembled.length").map(Number);
+    // END_STREAM is a flag of DATA and HEADERS frames only.
+    const flagged = types.flatMap((type, index) => (type === "0" || type === "1" ? [index] : []));
+
+    if (!types.includes("0") && reassembled.length === 0 && !ends.some(isTrue)) {
+      return;
+    }
+
+    if (types.length !== streams.length || flagged.length !== ends.length) {
+      return;
+    }
+
+    const steps: Http2DataStep[] = [];
+    let value = 0;
+    let whole = 0;
+    let unmatched = false;
+
+    flagged.forEach((frame, index) => {
+      const stream = streams[frame];
+      const end = isTrue(ends[index]);
+      const length = lengths.length === types.length ? lengths[frame] : undefined;
+      const next = values[value];
+
+      if (end && whole < reassembled.length && next !== undefined && hexByteLength(next) === reassembled[whole]) {
+        steps.push({ stream, kind: "whole", hex: next, size: reassembled[whole] });
+        value++;
+        whole++;
+      } else if (types[frame] === "0" && length !== 0) {
+        if (next === undefined) {
+          unmatched = true;
+        } else {
+          steps.push({ stream, kind: "chunk", hex: next });
+          value++;
+        }
+      }
+
+      if (end) {
+        steps.push({ stream, kind: "end" });
+      }
+    });
+
+    const matched = !unmatched && value === values.length && whole === reassembled.length;
+    const touched = new Map<TrafficEntry, Http2BodyBuffer>();
+
+    // When values and frames do not match up, the streams the frames are on
+    // all get gaps: which of their bytes are which is not known.
+    const marked = matched
+      ? steps
+      : [...new Set(flagged.filter((frame) => types[frame] === "0").map((frame) => streams[frame]))].map(
+          (stream): Http2DataStep => ({ stream, kind: "gap" }),
+        );
+    const endings = matched ? [] : steps.filter((step) => step.kind === "end");
+
+    for (const step of [...marked, ...endings]) {
+      const entry = this.find(`h2:${tcpStream}:${step.stream}`);
+
+      if (!entry) {
+        // Its HEADERS were not seen: before the capture, or forgotten.
+        continue;
+      }
+
+      const buffer = this.http2BodyOf(entry, sameEndpoint(entry.client, src) ? "request" : "response");
+
+      if (step.kind === "end") {
+        buffer.end();
+      } else if (step.kind === "gap") {
+        buffer.markGaps();
+      } else if (step.kind === "whole") {
+        buffer.replace(step.hex, step.size);
+      } else {
+        buffer.append(step.hex);
+      }
+
+      touched.set(entry, buffer);
+    }
+
+    for (const [entry, buffer] of touched) {
+      const request = this.http2Bodies.get(entry.id)?.request === buffer;
+      const shown = request ? entry.requestBody : entry.responseBody;
+      // Past the bytes that are kept, only the size changes: the body is not
+      // decoded again for every frame of a large download.
+      const body =
+        buffer.takeChanged() || !shown
+          ? http2Body(buffer, request ? entry.requestHeaders : entry.responseHeaders, this.maxBodyBytes)
+          : {
+              ...shown,
+              size: buffer.size,
+              ...(shown.compressedSize === undefined ? {} : { compressedSize: buffer.size }),
+            };
+
+      if (body) {
+        this.update(entry, request ? { requestBody: body } : { responseBody: body });
+      }
+    }
+  }
+
+  protected http2BodyOf(entry: TrafficEntry, direction: "request" | "response") {
+    let bodies = this.http2Bodies.get(entry.id);
+
+    if (!bodies) {
+      bodies = {};
+      this.http2Bodies.set(entry.id, bodies);
+    }
+
+    return (bodies[direction] ??= new Http2BodyBuffer(this.maxBodyBytes));
   }
 
   protected handleDns({ layers, frame, time, src, dst }: Packet) {
@@ -513,6 +633,7 @@ export class TrafficDecoder {
 
       this.entries.delete(oldest);
       this.changed.delete(oldest);
+      this.http2Bodies.delete(oldest);
       this.droppedCount++;
 
       for (const key of this.keysOf.get(oldest) ?? []) {
@@ -535,6 +656,19 @@ export class TrafficDecoder {
     this.changed.add(entry.id);
   }
 }
+
+interface Http2Bodies {
+  request?: Http2BodyBuffer;
+  response?: Http2BodyBuffer;
+}
+
+type Http2DataStep =
+  | { stream: string; kind: "chunk"; hex: string }
+  | { stream: string; kind: "whole"; hex: string; size: number }
+  | { stream: string; kind: "end" }
+  | { stream: string; kind: "gap" };
+
+const sameEndpoint = (a: TrafficEndpoint, b: TrafficEndpoint) => a.ip === b.ip && a.port === b.port;
 
 interface Packet {
   layers: Layers;

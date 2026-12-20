@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import type { TrafficEndpoint, TrafficEntry } from "../../../../common/terminal/pod-traffic";
+import type { TrafficBody, TrafficEndpoint, TrafficEntry } from "../../../../common/terminal/pod-traffic";
 import type { EndpointName } from "./endpoint-names.injectable";
 
 /** An endpoint as the table shows it: its name when known, otherwise its address. */
@@ -103,6 +103,34 @@ export function formatBytes(size: number): string {
   }
 
   return size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/**
+ * A body's size for its heading: how much there is, how it was sent when it
+ * was compressed, and whether only its start is shown.
+ */
+export function formatBodySize(body: TrafficBody): string {
+  const parts = [formatBytes(body.size)];
+
+  if (body.decodedFrom && body.compressedSize !== undefined) {
+    parts[0] = body.truncated
+      ? `${formatBytes(body.compressedSize)} ${body.decodedFrom}-compressed`
+      : `${formatBytes(body.size)}, ${formatBytes(body.compressedSize)} as sent with ${body.decodedFrom}`;
+  }
+
+  if (body.compressedWith) {
+    parts[0] = `${formatBytes(body.size)} ${body.compressedWith}-compressed`;
+  }
+
+  if (body.grpcMessages !== undefined) {
+    parts.push(`${body.grpcMessages} gRPC ${body.grpcMessages === 1 ? "message" : "messages"}`);
+  }
+
+  if (body.truncated) {
+    parts.push("only the start is shown");
+  }
+
+  return parts.join(", ");
 }
 
 /** JSON bodies are shown indented; anything else as it came. */

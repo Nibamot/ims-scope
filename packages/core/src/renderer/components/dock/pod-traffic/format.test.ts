@@ -3,7 +3,15 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { formatDuration, formatEndpoint, formatRequest, formatResult, outcomeOf, prettyBody } from "./format";
+import {
+  formatBodySize,
+  formatDuration,
+  formatEndpoint,
+  formatRequest,
+  formatResult,
+  outcomeOf,
+  prettyBody,
+} from "./format";
 
 import type { TrafficEntry } from "../../../../common/terminal/pod-traffic";
 import type { EndpointName } from "./endpoint-names.injectable";
@@ -67,5 +75,33 @@ describe("traffic formatting", () => {
     expect(prettyBody('{"a":1}', [["Content-Type", "application/json"]])).toBe('{\n  "a": 1\n}');
     expect(prettyBody("{not json", undefined)).toBe("{not json");
     expect(prettyBody("plain", [["content-type", "text/plain"]])).toBe("plain");
+  });
+});
+
+describe("formatBodySize", () => {
+  it("gives the size, and says when only the start is shown", () => {
+    expect(formatBodySize({ size: 512, truncated: false, binary: false })).toBe("512 B");
+    expect(formatBodySize({ size: 100_000, truncated: true, binary: false })).toBe("97.7 KB, only the start is shown");
+  });
+
+  it("says how a decompressed body was sent", () => {
+    expect(
+      formatBodySize({ size: 2048, truncated: false, binary: false, decodedFrom: "gzip", compressedSize: 300 }),
+    ).toBe("2.0 KB, 300 B as sent with gzip");
+    expect(
+      formatBodySize({ size: 70_000, truncated: true, binary: false, decodedFrom: "deflate", compressedSize: 70_000 }),
+    ).toBe("68.4 KB deflate-compressed, only the start is shown");
+  });
+
+  it("says how a body left compressed was sent", () => {
+    expect(formatBodySize({ size: 300, truncated: false, binary: true, compressedWith: "br" })).toBe(
+      "300 B br-compressed",
+    );
+  });
+
+  it("counts gRPC messages", () => {
+    expect(formatBodySize({ size: 14, truncated: false, binary: false, grpcMessages: 2 })).toBe(
+      "14 B, 2 gRPC messages",
+    );
   });
 });
