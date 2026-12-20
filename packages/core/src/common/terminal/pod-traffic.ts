@@ -6,10 +6,22 @@
 /**
  * The traffic of a pod capture, decoded by tshark on this computer and shown
  * in the app's Traffic tab: one entry per HTTP exchange, DNS lookup or TLS
- * connection, rather than per packet.
+ * connection, rather than per packet. Traffic of other protocols is shown by
+ * its connection: one entry per TCP connection or UDP flow, and per ICMP ping
+ * or error.
  */
 
-export type TrafficProtocol = "HTTP/1" | "HTTP/2" | "DNS" | "TLS";
+export type TrafficProtocol = "HTTP/1" | "HTTP/2" | "DNS" | "TLS" | "TCP" | "UDP" | "ICMP";
+
+/** How a TCP connection stands, or how it ended. */
+export type TrafficConnectionState =
+  | "connecting"
+  | "open"
+  | "closed"
+  | "reset by client"
+  | "reset by server"
+  | "refused"
+  | "no answer";
 
 export interface TrafficEndpoint {
   ip: string;
@@ -71,7 +83,10 @@ export interface TrafficEntry {
   statusText?: string;
   responseHeaders?: TrafficHeader[];
   responseBody?: TrafficBody;
-  /** HTTP and DNS: how long the answer took, in ms. */
+  /**
+   * HTTP, DNS and ICMP ping: how long the answer took, in ms. TCP and UDP: how
+   * long the connection has been seen for.
+   */
   durationMs?: number;
 
   /** DNS: the name that was looked up, its record type, and the answer. */
@@ -83,6 +98,26 @@ export interface TrafficEntry {
 
   /** TLS: the server name the client asked for (SNI). */
   serverName?: string;
+
+  /**
+   * TCP and UDP: the bytes of data the client sent, and the server sent back,
+   * as far as seen. They count from the start of the capture, and on a busy
+   * connection they catch up every so often rather than with every packet.
+   */
+  bytesSent?: number;
+  bytesReceived?: number;
+  /** TCP: how the connection stands, or how it ended. */
+  connectionState?: TrafficConnectionState;
+
+  /**
+   * ICMP: what the message says, such as "ping (id 7, seq 1)" or "port
+   * unreachable". For an error, {@link client} and {@link server} are those of
+   * the packet it is about, and {@link reportedBy} is who sent the error.
+   */
+  icmpMessage?: string;
+  /** ICMP ping: whether it was answered; unknown until it is, or until it is late. */
+  replied?: boolean;
+  reportedBy?: string;
 
   /**
    * The pods whose capture saw it, when a capture covers several: two of them

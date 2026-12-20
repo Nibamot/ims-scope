@@ -293,7 +293,10 @@ class NonInjectedPodSniffDialog extends React.Component<PodSniffDialogProps & De
                 onChange={(value) => (this.viewer = value)}
               >
                 <Radio label="In Wireshark" value="wireshark" />
-                <Radio label="In IMS-Scope: HTTP, DNS and TLS requests, decoded by tshark" value="app" />
+                <Radio
+                  label="In IMS-Scope: HTTP, DNS and TLS requests decoded by tshark, and every other connection"
+                  value="app"
+                />
               </RadioGroup>
             </div>
             <div>

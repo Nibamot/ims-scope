@@ -21,12 +21,15 @@ import endpointNamesInjectable from "./endpoint-names.injectable";
 import { matchesTrafficFilter, parseTrafficFilter } from "./filter";
 import {
   formatBodySize,
+  formatBytes,
   formatDuration,
   formatEndpoint,
   formatRequest,
   formatResult,
   formatTime,
+  formatTitle,
   grpcError,
+  isConnection,
   outcomeOf,
   prettyBody,
 } from "./format";
@@ -164,8 +167,8 @@ const TrafficView = observer(({ session, names, showPods }: TrafficViewProps) =>
         <span className={styles.request} title={formatRequest(entry)}>
           {formatRequest(entry)}
         </span>
-        <span className={styles.result} title={formatResult(entry)}>
-          {formatResult(entry)}
+        <span className={styles.result} title={formatResult(entry, names)}>
+          {formatResult(entry, names)}
           {grpcError(entry) ? ` (grpc-status ${grpcError(entry)})` : ""}
         </span>
         <span className={styles.duration}>{formatDuration(entry.durationMs)}</span>
@@ -285,8 +288,8 @@ const TrafficView = observer(({ session, names, showPods }: TrafficViewProps) =>
                   : session.paused
                     ? "The list is paused."
                     : running
-                      ? "Waiting for HTTP, DNS or TLS traffic ..."
-                      : "No HTTP, DNS or TLS traffic was captured."}
+                      ? "Waiting for traffic ..."
+                      : "No traffic was captured."}
               </div>
             ) : (
               <VirtualList
@@ -328,7 +331,7 @@ const EntryDetails = ({ entry, describe, close }: EntryDetailsProps) => {
   return (
     <div className={styles.details}>
       <div className={styles.detailsHeader}>
-        <b className={styles.detailsTitle}>{formatRequest(entry)}</b>
+        <b className={styles.detailsTitle}>{formatTitle(entry)}</b>
         {hasSecrets && (
           <Button
             plain
@@ -371,11 +374,40 @@ const EntryDetails = ({ entry, describe, close }: EntryDetailsProps) => {
         )}
         {entry.durationMs !== undefined && (
           <>
-            <dt>Took</dt>
+            <dt>{isConnection(entry) ? "Seen for" : "Took"}</dt>
             <dd>{formatDuration(entry.durationMs)}</dd>
           </>
         )}
+        {isConnection(entry) && (
+          <>
+            <dt>Sent</dt>
+            <dd>{formatBytes(entry.bytesSent ?? 0)}</dd>
+            <dt>Sent back</dt>
+            <dd>{formatBytes(entry.bytesReceived ?? 0)}</dd>
+          </>
+        )}
       </dl>
+      {isConnection(entry) && (
+        <p className={styles.note}>
+          Its protocol is not one the app reads, so only how much went each way is shown, counted from when the capture
+          began. Open the packets in Wireshark to see what it carried.
+        </p>
+      )}
+      {entry.connectionState === "no answer" && (
+        <p className={styles.note}>
+          The client asked again for the connection and had no answer: the server may not exist, or a network policy may
+          drop the packets.
+        </p>
+      )}
+      {entry.connectionState === "refused" && (
+        <p className={styles.note}>Nothing listens on that port, or a network policy rejected the connection.</p>
+      )}
+      {entry.reportedBy !== undefined && (
+        <p className={styles.note}>
+          An ICMP error about a packet from {describe(entry.client)} to {describe(entry.server)}, sent by{" "}
+          {describe({ ip: entry.reportedBy, port: 0 }).replace(/:0$/, "")}.
+        </p>
+      )}
       {entry.protocol === "TLS" && (
         <p className={styles.note}>
           The connection is encrypted: only the server name the client asked for can be read. Pods with a mesh sidecar

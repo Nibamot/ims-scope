@@ -9,6 +9,7 @@ import {
   formatEndpoint,
   formatRequest,
   formatResult,
+  formatTitle,
   outcomeOf,
   prettyBody,
 } from "./format";
@@ -65,6 +66,51 @@ describe("traffic formatting", () => {
     expect(outcomeOf({ ...http, status: 200, responseHeaders: [["grpc-status", "0"]] })).toBe("ok");
     expect(outcomeOf({ ...dns, rcode: "NXDOMAIN" })).toBe("ok");
     expect(outcomeOf({ ...dns, rcode: "SERVFAIL" })).toBe("error");
+  });
+
+  it("says how much a connection carried each way, and how it stands or ended", () => {
+    const tcp: TrafficEntry = {
+      ...base,
+      protocol: "TCP",
+      bytesSent: 300,
+      bytesReceived: 2048,
+      connectionState: "closed",
+    };
+    const udp: TrafficEntry = { ...base, protocol: "UDP", bytesSent: 10, bytesReceived: 0 };
+
+    expect([formatTitle(tcp), formatRequest(tcp), formatResult(tcp)]).toEqual([
+      "TCP connection",
+      "300 B sent, 2.0 KB back",
+      "closed",
+    ]);
+    expect([formatTitle(udp), formatRequest(udp), formatResult(udp)]).toEqual(["UDP flow", "10 B sent, 0 B back", ""]);
+    expect(outcomeOf(tcp)).toBe("ok");
+    expect(outcomeOf({ ...tcp, connectionState: "open" })).toBe("pending");
+    expect(outcomeOf({ ...tcp, connectionState: "refused" })).toBe("error");
+    expect(outcomeOf({ ...tcp, connectionState: "no answer" })).toBe("error");
+    expect(outcomeOf({ ...tcp, connectionState: "reset by server" })).toBe("none");
+    expect(outcomeOf(udp)).toBe("none");
+  });
+
+  it("says what an ICMP message is, and whether a ping was answered", () => {
+    const ping: TrafficEntry = { ...base, protocol: "ICMP", icmpMessage: "ping (id 7, seq 1)" };
+    const error: TrafficEntry = { ...base, protocol: "ICMP", icmpMessage: "port unreachable", reportedBy: "10.0.0.9" };
+
+    expect([formatRequest(ping), formatResult(ping), outcomeOf(ping)]).toEqual(["ping (id 7, seq 1)", "", "pending"]);
+    expect([formatResult({ ...ping, replied: true }), outcomeOf({ ...ping, replied: true })]).toEqual([
+      "answered",
+      "ok",
+    ]);
+    expect([formatResult({ ...ping, replied: false }), outcomeOf({ ...ping, replied: false })]).toEqual([
+      "no answer",
+      "error",
+    ]);
+    expect([formatRequest(error), formatResult(error), outcomeOf(error)]).toEqual([
+      "port unreachable",
+      "reported by 10.0.0.9",
+      "error",
+    ]);
+    expect(formatResult({ ...error, reportedBy: "10.96.4.7" }, names)).toBe("reported by orders");
   });
 
   it("shows durations in a readable unit", () => {
