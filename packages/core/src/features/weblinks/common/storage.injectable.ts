@@ -28,21 +28,24 @@ const weblinksPersistentStorageInjectable = getInjectable({
     const state = di.inject(weblinksStateInjectable);
     const createPersistentStorage = di.inject(createPersistentStorageInjectable);
 
-    return createPersistentStorage<WeblinkStoreModel>({
-      configName: "lens-weblink-store",
-      accessPropertiesByDotNotation: false, // To make dots safe in cluster context names
-      syncOptions: {
-        equals: comparer.structural,
+    return createPersistentStorage<WeblinkStoreModel>(
+      {
+        configName: "lens-weblink-store",
+        accessPropertiesByDotNotation: false, // To make dots safe in cluster context names
+        syncOptions: {
+          equals: comparer.structural,
+        },
+        projectVersion: di.inject(storeMigrationVersionInjectable),
+        migrations: di.inject(persistentStorageMigrationsInjectable, weblinkStoreMigrationInjectionToken),
+        fromStore: action(({ weblinks = [] }) => {
+          state.replace(weblinks.map((weblink) => [weblink.id, weblink]));
+        }),
+        toJSON: () => ({
+          weblinks: [...toJS(state).values()],
+        }),
       },
-      projectVersion: di.inject(storeMigrationVersionInjectable),
-      migrations: di.inject(persistentStorageMigrationsInjectable, weblinkStoreMigrationInjectionToken),
-      fromStore: action(({ weblinks = [] }) => {
-        state.replace(weblinks.map((weblink) => [weblink.id, weblink]));
-      }),
-      toJSON: () => ({
-        weblinks: [...toJS(state).values()],
-      }),
-    });
+      { recoverCorruptedFile: true },
+    );
   },
 });
 

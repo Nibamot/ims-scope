@@ -28,43 +28,46 @@ const clustersPersistentStorageInjectable = getInjectable({
     const clustersState = di.inject(clustersStateInjectable);
     const logger = di.inject(loggerInjectionToken);
 
-    return createPersistentStorage<ClusterStoreModel>({
-      configName: "lens-cluster-store",
-      accessPropertiesByDotNotation: false, // To make dots safe in cluster context names
-      syncOptions: {
-        equals: comparer.structural,
-      },
-      projectVersion: di.inject(storeMigrationVersionInjectable),
-      migrations: di.inject(persistentStorageMigrationsInjectable, clusterStoreMigrationInjectionToken),
-      fromStore: action(({ clusters = [] }) => {
-        const currentClusters = new Map(clustersState);
-        const newClusters = new Map<ClusterId, Cluster>();
+    return createPersistentStorage<ClusterStoreModel>(
+      {
+        configName: "lens-cluster-store",
+        accessPropertiesByDotNotation: false, // To make dots safe in cluster context names
+        syncOptions: {
+          equals: comparer.structural,
+        },
+        projectVersion: di.inject(storeMigrationVersionInjectable),
+        migrations: di.inject(persistentStorageMigrationsInjectable, clusterStoreMigrationInjectionToken),
+        fromStore: action(({ clusters = [] }) => {
+          const currentClusters = new Map(clustersState);
+          const newClusters = new Map<ClusterId, Cluster>();
 
-        for (const clusterModel of clusters) {
-          try {
-            let cluster = currentClusters.get(clusterModel.id);
+          for (const clusterModel of clusters) {
+            try {
+              let cluster = currentClusters.get(clusterModel.id);
 
-            if (cluster) {
-              cluster.updateModel(clusterModel);
-            } else {
-              cluster = new Cluster(clusterModel);
+              if (cluster) {
+                cluster.updateModel(clusterModel);
+              } else {
+                cluster = new Cluster(clusterModel);
+              }
+
+              newClusters.set(clusterModel.id, cluster);
+            } catch (error) {
+              logger.warn(`[CLUSTER-STORE]: Failed to update/create a cluster: ${error}`);
             }
-
-            newClusters.set(clusterModel.id, cluster);
-          } catch (error) {
-            logger.warn(`[CLUSTER-STORE]: Failed to update/create a cluster: ${error}`);
           }
-        }
 
-        clustersState.replace(newClusters);
-      }),
-      toJSON: () => ({
-        clusters: iter
-          .chain(clustersState.values())
-          .map((cluster) => cluster.toJSON())
-          .toArray(),
-      }),
-    });
+          clustersState.replace(newClusters);
+        }),
+        toJSON: () => ({
+          clusters: iter
+            .chain(clustersState.values())
+            .map((cluster) => cluster.toJSON())
+            .toArray(),
+        }),
+      },
+      { recoverCorruptedFile: true },
+    );
   },
 });
 
