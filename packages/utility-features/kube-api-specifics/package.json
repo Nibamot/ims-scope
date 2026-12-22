@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/kube-api-specifics",
-  "version": "2.9.11",
+  "version": "2.9.12",
   "private": true,
   "description": "Kube api",
   "homepage": "https://github.com/Nibamot/ims-scope",

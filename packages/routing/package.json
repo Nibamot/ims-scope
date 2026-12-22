@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/routing",
-  "version": "2.9.11",
+  "version": "2.9.12",
   "private": true,
   "description": "Highly extendable routing in the IMS-Scope.",
   "homepage": "https://github.com/Nibamot/ims-scope",
