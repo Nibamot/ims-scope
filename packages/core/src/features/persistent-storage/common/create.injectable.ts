@@ -16,6 +16,7 @@ import getConfigurationFileModelInjectable from "../../../common/get-configurati
 import getBasenameOfPathInjectable from "../../../common/path/get-basename.injectable";
 import { persistentStorageIpcChannelPrefixesInjectionToken } from "./channel-prefix";
 import { shouldPersistentStorageDisableSyncInIpcListenerInjectionToken } from "./disable-sync";
+import { recoverCorruptedPersistentStorageFileInjectionToken } from "./recover-corrupted-file";
 import { persistStateToConfigInjectionToken } from "./save-to-file";
 
 import type { MessageChannel } from "@nibamot/messaging";
@@ -63,7 +64,19 @@ export interface PersistentStorageParams<T extends object = any>
   toJSON(): T;
 }
 
-export type CreatePersistentStorage = <T extends object>(params: PersistentStorageParams<T>) => PersistentStorage;
+export interface PersistentStorageOptions {
+  /**
+   * Whether to move a file that is not valid JSON aside before opening the
+   * store. Core stores use this so one damaged file cannot abort startup;
+   * extension stores keep conf's failure behavior.
+   */
+  readonly recoverCorruptedFile?: boolean;
+}
+
+export type CreatePersistentStorage = <T extends object>(
+  params: PersistentStorageParams<T>,
+  options?: PersistentStorageOptions,
+) => PersistentStorage;
 
 const createPersistentStorageInjectable = getInjectable({
   id: "create-persistent-storage",
@@ -77,13 +90,29 @@ const createPersistentStorageInjectable = getInjectable({
     const enlistMessageChannelListener = di.inject(enlistMessageChannelListenerInjectionToken);
     const shouldDisableSyncInListener = di.inject(shouldPersistentStorageDisableSyncInIpcListenerInjectionToken);
     const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
+    const recoverCorruptedFile = di.inject(recoverCorruptedPersistentStorageFileInjectionToken);
 
-    return <T extends object>(rawParams: PersistentStorageParams<T>) => {
+    return <T extends object>(rawParams: PersistentStorageParams<T>, options: PersistentStorageOptions = {}) => {
       const { fromStore, toJSON, syncOptions, migrations, cwd = directoryForUserData, ...params } = rawParams;
       const displayName = kebabCase(params.configName).toUpperCase();
 
       const loadAndStartSyncing = () => {
         logger.info(`[${displayName}]: LOADING ...`);
+
+        if (options.recoverCorruptedFile) {
+          const recovery = recoverCorruptedFile({ cwd, ...params });
+
+          if (recovery && "backupPath" in recovery) {
+            logger.warn(
+              `[${displayName}]: corrupted configuration file ${recovery.filePath} was moved to ${recovery.backupPath}; loading defaults`,
+            );
+          } else if (recovery) {
+            logger.error(
+              `[${displayName}]: corrupted configuration file ${recovery.filePath} could not be moved aside`,
+              recovery.error,
+            );
+          }
+        }
 
         const config = getConfigurationFileModel<T & Record<string, unknown>>({
           projectName: "lens",

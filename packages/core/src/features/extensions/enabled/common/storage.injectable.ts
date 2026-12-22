@@ -32,29 +32,35 @@ const enabledExtensionsPersistentStorageInjectable = getInjectable({
     const createPersistentStorage = di.inject(createPersistentStorageInjectable);
     const state = di.inject(enabledExtensionsStateInjectable);
 
-    return createPersistentStorage<EnabledExtensionsStorageModal>({
-      configName: "lens-extensions",
-      fromStore: action(({ extensions: rawExtensions = [] }) => {
-        const extensions = rawExtensions
-          .map(([key, value]) => {
-            const verification = stateModel.safeParse(value);
+    return createPersistentStorage<EnabledExtensionsStorageModal>(
+      {
+        configName: "lens-extensions",
+        fromStore: action(({ extensions: rawExtensions = [] }) => {
+          const extensions = rawExtensions
+            .map(([key, value]) => {
+              const verification = stateModel.safeParse(value);
 
-            if (!verification.success) {
-              return undefined;
-            }
+              if (!verification.success) {
+                return undefined;
+              }
 
-            return [key, verification.data] as const;
-          })
-          .filter(isDefined);
+              return [key, verification.data] as const;
+            })
+            .filter(isDefined);
 
-        state.replace(extensions);
-      }),
-      toJSON: () => ({
-        extensions: [...toJS(state)],
-      }),
-      projectVersion: di.inject(enabledExtensionsPersistentStorageVersionInitializable.stateToken),
-      migrations: di.inject(persistentStorageMigrationsInjectable, enabledExtensionsMigrationDeclarationInjectionToken),
-    });
+          state.replace(extensions);
+        }),
+        toJSON: () => ({
+          extensions: [...toJS(state)],
+        }),
+        projectVersion: di.inject(enabledExtensionsPersistentStorageVersionInitializable.stateToken),
+        migrations: di.inject(
+          persistentStorageMigrationsInjectable,
+          enabledExtensionsMigrationDeclarationInjectionToken,
+        ),
+      },
+      { recoverCorruptedFile: true },
+    );
   },
 });
 

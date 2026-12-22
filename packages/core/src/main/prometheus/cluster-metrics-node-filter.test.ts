@@ -183,5 +183,17 @@ describe("cluster metrics node filter in the prometheus providers", () => {
         expect(query).not.toContain("max without(pod_ip,host_ip)");
       },
     );
+
+    // VictoriaMetrics can scrape both /metrics/cadvisor and /metrics/resource of the kubelet. The endpoints expose
+    // the same container series, but only the cadvisor series carry image, so the filter keeps every container once.
+    it("uses only cadvisor container series for workloadMemoryUsage", () => {
+      for (const provider of providers) {
+        const query = provider.getQuery(opts, "workloadMemoryUsage");
+
+        expect(query, `${provider.kind}: ${query}`).toContain(
+          'container_memory_working_set_bytes{container!="POD",container!="",image!=""',
+        );
+      }
+    });
   });
 });

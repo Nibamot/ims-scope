@@ -30,25 +30,28 @@ const favoritesPersistentStorageInjectable = getInjectable({
     const createPersistentStorage = di.inject(createPersistentStorageInjectable);
     const state = di.inject(favoritesStateInjectable);
 
-    return createPersistentStorage<FavoritesStorageState>({
-      configName: "freelens-favorites-store",
-      accessPropertiesByDotNotation: false,
-      projectVersion: di.inject(storeMigrationVersionInjectable),
-      migrations: di.inject(persistentStorageMigrationsInjectable, favoritesStoreMigrationInjectionToken),
-      syncOptions: {
-        equals: comparer.structural,
+    return createPersistentStorage<FavoritesStorageState>(
+      {
+        configName: "freelens-favorites-store",
+        accessPropertiesByDotNotation: false,
+        projectVersion: di.inject(storeMigrationVersionInjectable),
+        migrations: di.inject(persistentStorageMigrationsInjectable, favoritesStoreMigrationInjectionToken),
+        syncOptions: {
+          equals: comparer.structural,
+        },
+        fromStore: action((data) => {
+          state.set({
+            items: data.items || [],
+            useShortNames: data.useShortNames ?? true,
+          });
+        }),
+        toJSON: () => ({
+          items: state.get().items.map((item: FavoriteItem) => (item ? { ...item } : item)),
+          useShortNames: state.get().useShortNames ?? true,
+        }),
       },
-      fromStore: action((data) => {
-        state.set({
-          items: data.items || [],
-          useShortNames: data.useShortNames ?? true,
-        });
-      }),
-      toJSON: () => ({
-        items: state.get().items.map((item: FavoriteItem) => (item ? { ...item } : item)),
-        useShortNames: state.get().useShortNames ?? true,
-      }),
-    });
+      { recoverCorruptedFile: true },
+    );
   },
 });
 

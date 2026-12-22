@@ -35,62 +35,65 @@ const hotbarsPersistentStorageInjectable = getInjectable({
     const activeHotbarId = di.inject(activeHotbarIdInjectable);
     const createHotbar = di.inject(createHotbarInjectable);
 
-    return createPersistentStorage<HotbarStoreModel>({
-      configName: "lens-hotbar-store",
-      accessPropertiesByDotNotation: false, // To make dots safe in cluster context names
-      syncOptions: {
-        equals: comparer.structural,
+    return createPersistentStorage<HotbarStoreModel>(
+      {
+        configName: "lens-hotbar-store",
+        accessPropertiesByDotNotation: false, // To make dots safe in cluster context names
+        syncOptions: {
+          equals: comparer.structural,
+        },
+        projectVersion: di.inject(storeMigrationVersionInjectable),
+        migrations: di.inject(persistentStorageMigrationsInjectable, hotbarStoreMigrationInjectionToken),
+        fromStore: action((data) => {
+          if (!data.hotbars || !data.hotbars.length) {
+            const hotbar = createHotbar({
+              name: "Default",
+            });
+            hotbar.items[0] = {
+              entity: {
+                uid: welcomeCatalogEntity.metadata.uid,
+                name: welcomeCatalogEntity.metadata.name,
+                source: welcomeCatalogEntity.metadata.source,
+              },
+            };
+            hotbar.items[1] = {
+              entity: {
+                uid: catalogCatalogEntity.metadata.uid,
+                name: catalogCatalogEntity.metadata.name,
+                source: catalogCatalogEntity.metadata.source,
+              },
+            };
+            state.replace([[hotbar.id, hotbar]]);
+          } else {
+            state.replace(data.hotbars.map((hotbar) => [hotbar.id, createHotbar(hotbar)]));
+          }
+
+          for (const hotbar of state.values()) {
+            ensureExactHotbarItemLength(hotbar);
+          }
+
+          if (data.activeHotbarId) {
+            activeHotbarId.set(data.activeHotbarId);
+          }
+
+          const firstHotbarId = iter.first(state.values())?.id;
+
+          if (!activeHotbarId.get()) {
+            activeHotbarId.set(firstHotbarId);
+          } else if (!iter.find(state.values(), (hotbar) => hotbar.id === activeHotbarId.get())) {
+            activeHotbarId.set(firstHotbarId);
+          }
+        }),
+        toJSON: () => ({
+          hotbars: iter
+            .chain(state.values())
+            .map((hotbar) => hotbar.toJSON())
+            .toArray(),
+          activeHotbarId: activeHotbarId.get(),
+        }),
       },
-      projectVersion: di.inject(storeMigrationVersionInjectable),
-      migrations: di.inject(persistentStorageMigrationsInjectable, hotbarStoreMigrationInjectionToken),
-      fromStore: action((data) => {
-        if (!data.hotbars || !data.hotbars.length) {
-          const hotbar = createHotbar({
-            name: "Default",
-          });
-          hotbar.items[0] = {
-            entity: {
-              uid: welcomeCatalogEntity.metadata.uid,
-              name: welcomeCatalogEntity.metadata.name,
-              source: welcomeCatalogEntity.metadata.source,
-            },
-          };
-          hotbar.items[1] = {
-            entity: {
-              uid: catalogCatalogEntity.metadata.uid,
-              name: catalogCatalogEntity.metadata.name,
-              source: catalogCatalogEntity.metadata.source,
-            },
-          };
-          state.replace([[hotbar.id, hotbar]]);
-        } else {
-          state.replace(data.hotbars.map((hotbar) => [hotbar.id, createHotbar(hotbar)]));
-        }
-
-        for (const hotbar of state.values()) {
-          ensureExactHotbarItemLength(hotbar);
-        }
-
-        if (data.activeHotbarId) {
-          activeHotbarId.set(data.activeHotbarId);
-        }
-
-        const firstHotbarId = iter.first(state.values())?.id;
-
-        if (!activeHotbarId.get()) {
-          activeHotbarId.set(firstHotbarId);
-        } else if (!iter.find(state.values(), (hotbar) => hotbar.id === activeHotbarId.get())) {
-          activeHotbarId.set(firstHotbarId);
-        }
-      }),
-      toJSON: () => ({
-        hotbars: iter
-          .chain(state.values())
-          .map((hotbar) => hotbar.toJSON())
-          .toArray(),
-        activeHotbarId: activeHotbarId.get(),
-      }),
-    });
+      { recoverCorruptedFile: true },
+    );
   },
 });
 
