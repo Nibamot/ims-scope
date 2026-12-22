@@ -1,6 +1,6 @@
 {
   "name": "@nibamot/react-testing-library-discovery",
-  "version": "2.9.11",
+  "version": "2.9.12",
   "private": true,
   "description": "A way to discover HTML-elements using react-testing-library",
   "homepage": "https://github.com/Nibamot/ims-scope",
