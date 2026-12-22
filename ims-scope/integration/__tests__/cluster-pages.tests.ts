@@ -311,6 +311,12 @@ const scenarios = [
 
   {
     expectedSelector: "h5.title",
+    parentSidebarItemTestId: "link-for-sidebar-item-storage",
+    sidebarItemTestId: "link-for-sidebar-item-volume-attachments",
+  },
+
+  {
+    expectedSelector: "h5.title",
     parentSidebarItemTestId: null,
     sidebarItemTestId: "link-for-sidebar-item-namespaces",
   },
@@ -361,6 +367,12 @@ const scenarios = [
     expectedSelector: "h5.title",
     parentSidebarItemTestId: "link-for-sidebar-item-user-management",
     sidebarItemTestId: "link-for-sidebar-item-role-bindings",
+  },
+
+  {
+    expectedSelector: "h5.title",
+    parentSidebarItemTestId: "link-for-sidebar-item-user-management",
+    sidebarItemTestId: "link-for-sidebar-item-certificate-signing-requests",
   },
 
   {

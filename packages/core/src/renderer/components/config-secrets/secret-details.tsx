@@ -189,7 +189,7 @@ class NonInjectedSecretDetails extends React.Component<SecretDetailsProps & Depe
       <div className="SecretDetails">
         <DrawerItem name="Type">{secret.type}</DrawerItem>
         {this.renderData()}
-        <SecretCertificates secret={secret} />
+        <SecretCertificates data={secret.data} />
       </div>
     );
   }

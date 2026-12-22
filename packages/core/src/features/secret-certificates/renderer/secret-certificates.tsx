@@ -12,13 +12,15 @@ import { getCertificateExpiry, pemCertificateMarker } from "../common/certificat
 import requestParseCertificatesInjectable from "./request-parse-certificates.injectable";
 import styles from "./secret-certificates.module.scss";
 
-import type { Secret } from "@nibamot/kube-object";
-
 import type { CertificateExpiry, ParseCertificatesResult, ParsedCertificate } from "../common/certificate";
 import type { RequestParseCertificates } from "./request-parse-certificates.injectable";
 
 export interface SecretCertificatesProps {
-  secret: Secret;
+  /**
+   * Base64 encoded values by key, as in the data of a secret. The values that
+   * hold a PEM certificate are shown.
+   */
+  data: Partial<Record<string, string>> | undefined;
 }
 
 interface Dependencies {
@@ -30,13 +32,12 @@ interface KeyCertificates extends ParseCertificatesResult {
 }
 
 /**
- * The keys of a secret whose decoded value holds a PEM certificate, with that
- * value.
+ * The keys whose decoded value holds a PEM certificate, with that value.
  */
-export function getPemEntries(secret: Secret): [string, string][] {
+export function getPemEntries(data: SecretCertificatesProps["data"]): [string, string][] {
   const entries: [string, string][] = [];
 
-  for (const [key, value] of Object.entries(secret.data ?? {})) {
+  for (const [key, value] of Object.entries(data ?? {})) {
     if (!value) continue;
 
     try {
@@ -112,15 +113,15 @@ function CertificateDetails({ certificate, now }: { certificate: ParsedCertifica
   );
 }
 
-function NonInjectedSecretCertificates({ secret, requestParseCertificates }: SecretCertificatesProps & Dependencies) {
+function NonInjectedSecretCertificates({ data, requestParseCertificates }: SecretCertificatesProps & Dependencies) {
   const [parsed, setParsed] = useState<KeyCertificates[]>([]);
-  const resourceVersion = secret.getResourceVersion();
+  // The values are compared rather than the object, which a caller may build
+  // on every render.
+  const dataKey = JSON.stringify(data ?? {});
 
-  // The data of a secret changes only with its resource version, so the
-  // effect runs again on that rather than on the identity of the object.
   useEffect(() => {
     let cancelled = false;
-    const entries = getPemEntries(secret);
+    const entries = getPemEntries(data);
 
     if (!entries.length) {
       setParsed([]);
@@ -140,7 +141,7 @@ function NonInjectedSecretCertificates({ secret, requestParseCertificates }: Sec
     return () => {
       cancelled = true;
     };
-  }, [secret.getId(), resourceVersion]);
+  }, [dataKey]);
 
   const shown = parsed.filter(({ certificates, failures }) => certificates.length || failures.length);
 

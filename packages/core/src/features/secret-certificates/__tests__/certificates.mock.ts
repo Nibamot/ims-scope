@@ -1,0 +1,27 @@
+/**
+ * Copyright (c) Freelens Authors. All rights reserved.
+ * Licensed under MIT License. See LICENSE in root directory for more information.
+ */
+
+// Made with openssl: a leaf signed by a self-signed CA, "Example Root CA". The
+// leaf has two DNS names in its subject alternative name extension.
+export const leafCertificate = `-----BEGIN CERTIFICATE-----
+MIIDUDCCAjigAwIBAgIHESIzRFWquzANBgkqhkiG9w0BAQsFADAwMRgwFgYDVQQD
+DA9FeGFtcGxlIFJvb3QgQ0ExFDASBgNVBAoMC0V4YW1wbGUgTHRkMB4XDTI2MDkw
+ODIxMTgyMFoXDTI3MDkwODIxMTgyMFowMDEYMBYGA1UEAwwPYXBwLmV4YW1wbGUu
+Y29tMRQwEgYDVQQKDAtFeGFtcGxlIEx0ZDCCASIwDQYJKoZIhvcNAQEBBQADggEP
+ADCCAQoCggEBAJy6GuHwyttOLlvT5PCjDYNx+HPmeEsZtwe8tAbU78IInfyMNv0a
+J1vN3A+RAYBNapUl3ivRNnvrrB7pNWFNZKPKoO4dJtiJ/KS/YGwmTI/9AatQ7X5M
+5bby80p7birkB/3pDfXa2GJmmKlsp2i5qJQmRVzyYTtIRRnGTk2j5kpUMl/i9GdW
+Y7TOOyKbi5KVac/mc8M3OdFFTgzf9ToHMtYkxSyamRPJ3GcHYaZ/EXDEpC7ACP2f
+EeknvwJJ+rJww4906BKuN22M56Ub4xaQcqZyjguediabxKZtbePECHRvcq7Pv9W7
+CDKq8l6yyTE9P96KVykKLJgDMI3dFCGufD0CAwEAAaNvMG0wKwYDVR0RBCQwIoIP
+YXBwLmV4YW1wbGUuY29tgg93d3cuZXhhbXBsZS5jb20wHQYDVR0OBBYEFEcH8x2h
+n35Pej+FoH9UKNgU92NTMB8GA1UdIwQYMBaAFDgSb3WcbQeGqreXY0rT0aVEQ5PZ
+MA0GCSqGSIb3DQEBCwUAA4IBAQBQ8HhIKaU5l+pEnL/WoSNZfC5NgStYxgVgq7Ai
+U1Lx8Pp0TB7LfCM3jeZXCWOLjngSI/B+fAB08/wWzKTMLjrkWEE1+rz0IANGowCA
+6AqUrey3ff8J/nPrgHvYmxjH1rbyzgT0dqcM83zRhYtQuSLI71QR5ohihhyF20fK
+E5syAQMb6vNDAKg5/NU07LT4zxr3hgcYwoU1N0G7nrJdpvghxfM5Se5Y/MR7SpGy
+k9FTcbwTnkQdJZIoqMx4z3r5folcBEywAnnuS/n5zPaXVBRYoWwlgebU6BduSDzG
+xLkysNNKw0o+IFDqbkoZI9e+FX0PzK0oliIiA32vs9oXQvaq
+-----END CERTIFICATE-----`;
