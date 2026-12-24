@@ -15,6 +15,7 @@ import type {
   KeyboardEvent,
   MenuItemConstructorOptions,
 } from "electron";
+import type { IComputedValue } from "mobx";
 import type { SetOptional } from "type-fest";
 
 import type { Discriminable } from "../../../../common/utils/composable-responsibilities/discriminable/discriminable";
@@ -23,6 +24,11 @@ import type { ChildOfParentComposite, ParentOfChildComposite } from "../../../..
 
 export interface MayHaveKeyboardShortcut {
   keyboardShortcut?: string;
+}
+
+export interface MayBeDisabled {
+  // A disabled menu item is greyed out, and its keyboard shortcut does nothing.
+  isEnabled?: IComputedValue<boolean>;
 }
 
 export interface ElectronClickable {
@@ -56,7 +62,11 @@ type ElectronRoles = Exclude<MenuItemConstructorOptions["role"], undefined>;
 
 export type SubMenu = ApplicationMenuItemType<"sub-menu"> & Labeled & ChildOfParentComposite;
 
-export type ClickableMenuItem = ApplicationMenuItemType<"clickable-menu-item"> & MenuItem & Labeled & ElectronClickable;
+export type ClickableMenuItem = ApplicationMenuItemType<"clickable-menu-item"> &
+  MenuItem &
+  Labeled &
+  ElectronClickable &
+  MayBeDisabled;
 
 export type OsActionMenuItem = ApplicationMenuItemType<"os-action-menu-item"> &
   MenuItem &

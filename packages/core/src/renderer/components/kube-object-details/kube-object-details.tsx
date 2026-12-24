@@ -6,6 +6,7 @@
 
 import "./kube-object-details.scss";
 
+import { Icon } from "@nibamot/icon";
 import { Spinner } from "@nibamot/spinner";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
@@ -13,6 +14,7 @@ import React from "react";
 import { Drawer } from "../drawer";
 import { Notice } from "../extensions/notice";
 import hideDetailsInjectable from "../kube-detail-params/hide-details.injectable";
+import kubeDetailsStackInjectable from "../kube-detail-params/kube-details-stack.injectable";
 import kubeDetailsUrlParamInjectable from "../kube-detail-params/kube-details-url.injectable";
 import { KubeObjectMenu } from "../kube-object-menu";
 import currentKubeObjectInDetailsInjectable from "./current-kube-object-in-details.injectable";
@@ -25,6 +27,7 @@ import type { IComputedValue } from "mobx";
 import type { IAsyncComputed } from "../../../common/utils/async-computed";
 import type { PageParam } from "../../navigation/page-param";
 import type { HideDetails } from "../kube-detail-params/hide-details.injectable";
+import type { KubeDetailsStack } from "../kube-detail-params/kube-details-stack.injectable";
 import type { CurrentKubeObject } from "./current-kube-object-in-details.injectable";
 
 export interface KubeObjectDetailsProps<Kube extends KubeObject = KubeObject> {
@@ -37,10 +40,11 @@ interface Dependencies {
   kubeObject: IAsyncComputed<CurrentKubeObject>;
   hideDetails: HideDetails;
   kubeDetailsUrlParam: PageParam<string>;
+  kubeDetailsStack: KubeDetailsStack;
 }
 
 const NonInjectedKubeObjectDetails = observer((props: Dependencies) => {
-  const { detailComponents, hideDetails, kubeObject, kubeDetailsUrlParam } = props;
+  const { detailComponents, hideDetails, kubeObject, kubeDetailsUrlParam, kubeDetailsStack } = props;
 
   const currentKubeObject = kubeObject.value.get();
   const isLoading = kubeObject.pending.get();
@@ -53,20 +57,38 @@ const NonInjectedKubeObjectDetails = observer((props: Dependencies) => {
   const hasSelectedObject = Boolean(kubeDetailsUrlParam.get());
   const open = hasSelectedObject && Boolean(isLoading || currentKubeObject);
   const components = detailComponents.get();
+  const canGoBack = kubeDetailsStack.entries.get().length > 0;
 
   return (
     <Drawer
       className="KubeObjectDetails flex flex-col"
       open={open}
       title={currentKubeObject?.object ? `${currentKubeObject.object.kind}: ${currentKubeObject.object.getName()}` : ""}
-      // A deleted object has nothing left to edit, delete, attach to or open the logs of.
       toolbar={
-        currentKubeObject?.object &&
-        !currentKubeObject.deleted && <KubeObjectMenu object={currentKubeObject.object} toolbar={true} />
+        <>
+          {
+            // A deleted object has nothing left to edit, delete, attach to or open the logs of.
+            currentKubeObject?.object && !currentKubeObject.deleted && (
+              <KubeObjectMenu object={currentKubeObject.object} toolbar={true} />
+            )
+          }
+          {
+            // At the end of the toolbar, just left of the maximize and close icons of the drawer.
+            canGoBack && (
+              <Icon
+                material="arrow_back"
+                tooltip="Back"
+                onClick={kubeDetailsStack.back}
+                data-testid="kube-object-details-back"
+              />
+            )
+          }
+        </>
       }
       onClose={hideDetails}
       maximizable
       sectionTabs
+      testIdForClose="kube-object-details-close"
     >
       {isLoading && <Spinner center />}
       {currentKubeObject?.error && (
@@ -76,7 +98,9 @@ const NonInjectedKubeObjectDetails = observer((props: Dependencies) => {
         </div>
       )}
       {currentKubeObject?.object && (
-        <>
+        // A link of the details that opens other details opens them from within the drawer, as
+        // `showDetails(selfLink, false)` does, so that the back icon leads back here.
+        <div className="contents" onClickCapture={kubeDetailsStack.noteClickInDrawer}>
           {currentKubeObject.deleted && (
             <Notice className="mb-4">
               <span data-testid="kube-object-details-deleted-notice">
@@ -92,7 +116,7 @@ const NonInjectedKubeObjectDetails = observer((props: Dependencies) => {
             // object to the next.
             <Component key={`${currentKubeObject.object.getId()}-${index}`} object={currentKubeObject.object} />
           ))}
-        </>
+        </div>
       )}
     </Drawer>
   );
@@ -105,5 +129,6 @@ export const KubeObjectDetails = withInjectables<Dependencies>(NonInjectedKubeOb
     detailComponents: di.inject(kubeObjectDetailItemsInjectable),
     kubeObject: di.inject(currentKubeObjectInDetailsInjectable),
     kubeDetailsUrlParam: di.inject(kubeDetailsUrlParamInjectable),
+    kubeDetailsStack: di.inject(kubeDetailsStackInjectable),
   }),
 });

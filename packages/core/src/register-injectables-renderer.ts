@@ -32,6 +32,7 @@ import { registerInjectables as registerFeaturesFeaturesLicensesInjectables } fr
 import { registerInjectables as registerFeaturesFeaturesLicensesRendererInjectables } from "./features/licenses/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesNamespaceFilteringRendererInjectables } from "./features/namespace-filtering/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesNavigationReloadPageRendererInjectables } from "./features/navigation/reload-page/renderer/register-injectables";
+import { registerInjectables as registerFeaturesFeaturesNavigationScopedHistoryRendererInjectables } from "./features/navigation/scoped-history/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPathPickingDialogRendererInjectables } from "./features/path-picking-dialog/renderer/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPersistentStorageInjectables } from "./features/persistent-storage/register-injectables";
 import { registerInjectables as registerFeaturesFeaturesPersistentStorageRendererInjectables } from "./features/persistent-storage/renderer/register-injectables";
@@ -87,6 +88,7 @@ export function registerInjectables(di: DiContainerForInjection): void {
   registerFeaturesFeaturesLicensesInjectables(di);
   registerFeaturesFeaturesNamespaceFilteringRendererInjectables(di);
   registerFeaturesFeaturesNavigationReloadPageRendererInjectables(di);
+  registerFeaturesFeaturesNavigationScopedHistoryRendererInjectables(di);
   registerFeaturesFeaturesPathPickingDialogRendererInjectables(di);
   registerFeaturesFeaturesPersistentStorageRendererInjectables(di);
   registerFeaturesFeaturesPersistentStorageInjectables(di);
