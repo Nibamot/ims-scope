@@ -82,6 +82,7 @@ exports[`reactively hide kube object detail item > renders 1`] = `
           </div>
           <i
             class="Icon material interactive focusable"
+            data-testid="kube-object-details-close"
             tabindex="0"
           >
             <span
@@ -91,7 +92,9 @@ exports[`reactively hide kube object detail item > renders 1`] = `
               close
             </span>
           </i>
-          <div>
+          <div
+            data-testid="tooltip-content-for-kube-object-details-close"
+          >
             Close
           </div>
         </div>
@@ -99,74 +102,78 @@ exports[`reactively hide kube object detail item > renders 1`] = `
           class="drawer-content flex flex-col grow shrink-0 basis-0"
         >
           <div
-            class="DrawerItem"
+            class="contents"
           >
-            <span
-              class="name"
-            >
-              Name
-            </span>
-            <span
-              class="value"
-            >
-              some-name
-            </span>
-          </div>
-          <div
-            class="DrawerItem"
-          >
-            <span
-              class="name"
-            >
-              Namespace
-            </span>
-            <span
-              class="value"
+            <div
+              class="DrawerItem"
             >
               <span
-                class="inline-flex items-center gap-2"
+                class="name"
               >
-                <a
-                  href="/workloads?kube-details=%2Fapi%2Fv1%2Fnamespaces%2Fsome-namespace&kube-selected=%2Fapi%2Fsome-api-version%2Fnamespaces%2Fsome-namespace%2Fsome-kind%2Fsome-name"
-                >
-                  <div
-                    class="badge flat"
-                  >
-                    some-namespace
-                  </div>
-                  <div>
-                    some-namespace
-                  </div>
-                </a>
-                <i
-                  class="Icon material interactive focusable small"
-                  tabindex="0"
-                >
-                  <span
-                    class="icon"
-                    data-icon-name="content_copy"
-                  >
-                    content_copy
-                  </span>
-                </i>
-                <div>
-                  Copy namespace
-                </div>
+                Name
               </span>
-            </span>
-          </div>
-          <div>
-            <div
-              class="DrawerTitle title"
-            >
-              <span>
-                Events
+              <span
+                class="value"
+              >
+                some-name
               </span>
             </div>
             <div
-              class="empty"
+              class="DrawerItem"
             >
-              No events found
+              <span
+                class="name"
+              >
+                Namespace
+              </span>
+              <span
+                class="value"
+              >
+                <span
+                  class="inline-flex items-center gap-2"
+                >
+                  <a
+                    href="/workloads?kube-details=%2Fapi%2Fv1%2Fnamespaces%2Fsome-namespace&kube-selected=%2Fapi%2Fsome-api-version%2Fnamespaces%2Fsome-namespace%2Fsome-kind%2Fsome-name"
+                  >
+                    <div
+                      class="badge flat"
+                    >
+                      some-namespace
+                    </div>
+                    <div>
+                      some-namespace
+                    </div>
+                  </a>
+                  <i
+                    class="Icon material interactive focusable small"
+                    tabindex="0"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="content_copy"
+                    >
+                      content_copy
+                    </span>
+                  </i>
+                  <div>
+                    Copy namespace
+                  </div>
+                </span>
+              </span>
+            </div>
+            <div>
+              <div
+                class="DrawerTitle title"
+              >
+                <span>
+                  Events
+                </span>
+              </div>
+              <div
+                class="empty"
+              >
+                No events found
+              </div>
             </div>
           </div>
         </div>
@@ -994,6 +1001,7 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
           </div>
           <i
             class="Icon material interactive focusable"
+            data-testid="kube-object-details-close"
             tabindex="0"
           >
             <span
@@ -1003,7 +1011,9 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
               close
             </span>
           </i>
-          <div>
+          <div
+            data-testid="tooltip-content-for-kube-object-details-close"
+          >
             Close
           </div>
         </div>
@@ -1011,79 +1021,83 @@ exports[`reactively hide kube object detail item > when the item is shown > rend
           class="drawer-content flex flex-col grow shrink-0 basis-0"
         >
           <div
-            class="DrawerItem"
+            class="contents"
           >
-            <span
-              class="name"
-            >
-              Name
-            </span>
-            <span
-              class="value"
-            >
-              some-name
-            </span>
-          </div>
-          <div
-            class="DrawerItem"
-          >
-            <span
-              class="name"
-            >
-              Namespace
-            </span>
-            <span
-              class="value"
+            <div
+              class="DrawerItem"
             >
               <span
-                class="inline-flex items-center gap-2"
+                class="name"
               >
-                <a
-                  href="/workloads?kube-details=%2Fapi%2Fv1%2Fnamespaces%2Fsome-namespace&kube-selected=%2Fapi%2Fsome-api-version%2Fnamespaces%2Fsome-namespace%2Fsome-kind%2Fsome-name"
-                >
-                  <div
-                    class="badge flat"
-                  >
-                    some-namespace
-                  </div>
-                  <div>
-                    some-namespace
-                  </div>
-                </a>
-                <i
-                  class="Icon material interactive focusable small"
-                  tabindex="0"
-                >
-                  <span
-                    class="icon"
-                    data-icon-name="content_copy"
-                  >
-                    content_copy
-                  </span>
-                </i>
-                <div>
-                  Copy namespace
-                </div>
+                Name
               </span>
-            </span>
-          </div>
-          <div
-            data-testid="some-kube-object-detail-item"
-          >
-            Some detail
-          </div>
-          <div>
-            <div
-              class="DrawerTitle title"
-            >
-              <span>
-                Events
+              <span
+                class="value"
+              >
+                some-name
               </span>
             </div>
             <div
-              class="empty"
+              class="DrawerItem"
             >
-              No events found
+              <span
+                class="name"
+              >
+                Namespace
+              </span>
+              <span
+                class="value"
+              >
+                <span
+                  class="inline-flex items-center gap-2"
+                >
+                  <a
+                    href="/workloads?kube-details=%2Fapi%2Fv1%2Fnamespaces%2Fsome-namespace&kube-selected=%2Fapi%2Fsome-api-version%2Fnamespaces%2Fsome-namespace%2Fsome-kind%2Fsome-name"
+                  >
+                    <div
+                      class="badge flat"
+                    >
+                      some-namespace
+                    </div>
+                    <div>
+                      some-namespace
+                    </div>
+                  </a>
+                  <i
+                    class="Icon material interactive focusable small"
+                    tabindex="0"
+                  >
+                    <span
+                      class="icon"
+                      data-icon-name="content_copy"
+                    >
+                      content_copy
+                    </span>
+                  </i>
+                  <div>
+                    Copy namespace
+                  </div>
+                </span>
+              </span>
+            </div>
+            <div
+              data-testid="some-kube-object-detail-item"
+            >
+              Some detail
+            </div>
+            <div>
+              <div
+                class="DrawerTitle title"
+              >
+                <span>
+                  Events
+                </span>
+              </div>
+              <div
+                class="empty"
+              >
+                No events found
+              </div>
             </div>
           </div>
         </div>
