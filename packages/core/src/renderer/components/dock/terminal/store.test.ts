@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { TerminalChannels } from "../../../../common/terminal/channels";
+import { describe, expect, it, vi } from "vitest";
 import { TabKind } from "../dock/store";
 import { TerminalStore } from "./store";
 
@@ -11,87 +11,67 @@ describe("TerminalStore", () => {
   const tabId = "tab-id";
 
   const createStore = ({ isReady }: { isReady: boolean }) => {
-    const terminalApi = { isReady, connect: vi.fn(), sendMessage: vi.fn(), destroy: vi.fn() } as any;
-    const createTerminalApi = vi.fn(() => terminalApi);
+    const terminalApi = {
+      isReady,
+      connect: vi.fn(),
+      sendMessage: vi.fn(),
+      destroy: vi.fn(),
+    };
+    const terminal = {
+      destroy: vi.fn(),
+    };
+    const createTerminalApi = vi.fn(() => terminalApi as any);
     const store = new TerminalStore({
       createTerminalApi,
-      createTerminal: vi.fn(() => ({ destroy: vi.fn() }) as any),
+      createTerminal: vi.fn(() => terminal as any),
     });
 
-    return { store, terminalApi, createTerminalApi };
+    return { store, terminalApi, terminal, createTerminalApi };
   };
 
-  it("sends exit and destroys resources when terminal is ready", () => {
-    const sendMessage = vi.fn();
-    const apiConnect = vi.fn();
-    const apiDestroy = vi.fn();
-    const terminalDestroy = vi.fn();
+  it.each([true, false])(
+    "destroys the resources of the tab without writing to its input when the terminal ready is %s",
+    (isReady) => {
+      const { store, terminalApi, terminal } = createStore({ isReady });
 
-    const terminalApi = {
-      isReady: true,
-      connect: apiConnect,
-      sendMessage,
-      destroy: apiDestroy,
-    } as any;
+      store.connect({ id: tabId, kind: TabKind.TERMINAL, title: "Terminal", pinned: false });
 
-    const terminal = {
-      destroy: terminalDestroy,
-    } as any;
+      expect(terminalApi.connect).toHaveBeenCalled();
 
-    const store = new TerminalStore({
-      createTerminalApi: vi.fn(() => terminalApi),
-      createTerminal: vi.fn(() => terminal),
+      store.destroy(tabId);
+
+      expect(terminalApi.sendMessage).not.toHaveBeenCalled();
+      expect(terminal.destroy).toHaveBeenCalled();
+      expect(terminalApi.destroy).toHaveBeenCalled();
+      expect(store.getTerminalApi(tabId)).toBeUndefined();
+      expect(store.getTerminal(tabId)).toBeUndefined();
+    },
+  );
+
+  it("asks main for a pod terminal for a tab of a pod", () => {
+    const { store, terminalApi, createTerminalApi } = createStore({ isReady: true });
+
+    store.connect({
+      id: tabId,
+      kind: TabKind.TERMINAL,
+      title: "Pod",
+      pinned: false,
+      podTerminal: { mode: "exec", namespace: "default", pod: "app", container: "main" },
     });
 
-    store.connect({ id: tabId, kind: TabKind.TERMINAL, title: "Terminal", pinned: false });
-
-    expect(apiConnect).toHaveBeenCalled();
+    expect(createTerminalApi).toHaveBeenCalledWith({
+      id: tabId,
+      node: undefined,
+      type: "pod-exec",
+      namespace: "default",
+      pod: "app",
+      container: "main",
+      os: undefined,
+    });
 
     store.destroy(tabId);
 
-    expect(sendMessage).toHaveBeenCalledWith({
-      type: TerminalChannels.STDIN,
-      data: "exit\r",
-    });
-    expect(terminalDestroy).toHaveBeenCalled();
-    expect(apiDestroy).toHaveBeenCalled();
-    expect(store.getTerminalApi(tabId)).toBeUndefined();
-    expect(store.getTerminal(tabId)).toBeUndefined();
-  });
-
-  it("does not send exit when terminal is not ready", () => {
-    const sendMessage = vi.fn();
-    const apiConnect = vi.fn();
-    const apiDestroy = vi.fn();
-    const terminalDestroy = vi.fn();
-
-    const terminalApi = {
-      isReady: false,
-      connect: apiConnect,
-      sendMessage,
-      destroy: apiDestroy,
-    } as any;
-
-    const terminal = {
-      destroy: terminalDestroy,
-    } as any;
-
-    const store = new TerminalStore({
-      createTerminalApi: vi.fn(() => terminalApi),
-      createTerminal: vi.fn(() => terminal),
-    });
-
-    store.connect({ id: tabId, kind: TabKind.TERMINAL, title: "Terminal", pinned: false });
-
-    expect(apiConnect).toHaveBeenCalled();
-
-    store.destroy(tabId);
-
-    expect(sendMessage).not.toHaveBeenCalled();
-    expect(terminalDestroy).toHaveBeenCalled();
-    expect(apiDestroy).toHaveBeenCalled();
-    expect(store.getTerminalApi(tabId)).toBeUndefined();
-    expect(store.getTerminal(tabId)).toBeUndefined();
+    expect(terminalApi.sendMessage).not.toHaveBeenCalled();
   });
 
   it("asks main for a debug container for a debug tab", () => {
