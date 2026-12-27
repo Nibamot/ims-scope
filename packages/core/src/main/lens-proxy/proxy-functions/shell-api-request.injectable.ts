@@ -13,6 +13,7 @@ import {
   debugContainerSpecError,
   parseDebugContainerQuery,
 } from "../../../features/debug-containers/common/debug-container";
+import { parsePodTerminalQuery, podTerminalTargetError } from "../../../features/pod-terminal/common/pod-terminal";
 import openShellSessionInjectable from "../../shell-session/create-shell-session.injectable";
 import { messageOfError, terminalStatusReporterFor } from "../../shell-session/send-terminal-status";
 import getClusterForRequestInjectable from "../get-cluster-for-request.injectable";
@@ -59,6 +60,8 @@ const shellApiRequestInjectable = getInjectable({
 
       const debugContainer = isStandalone ? undefined : parseDebugContainerQuery(searchParams);
       const invalidDebugContainer = debugContainer && debugContainerSpecError(debugContainer);
+      const podTerminal = isStandalone ? undefined : parsePodTerminalQuery(searchParams);
+      const invalidPodTerminal = podTerminal && podTerminalTargetError(podTerminal);
       const shellKind = isStandalone
         ? "standalone"
         : podSniff
@@ -67,15 +70,27 @@ const shellApiRequestInjectable = getInjectable({
             ? "temp"
             : debugContainer
               ? "debug container"
-              : nodeName
-                ? "node"
-                : "local";
+              : podTerminal
+                ? `pod ${podTerminal.mode}`
+                : nodeName
+                  ? "node"
+                  : "local";
 
       if (invalidDebugContainer) {
         logger.warn(`[SHELL-SESSION]: refused a debug container: ${invalidDebugContainer}`);
       }
 
-      if (invalidDebugContainer || !tabId || !scope || !authenticateRequest(scope, tabId, shellToken)) {
+      if (invalidPodTerminal) {
+        logger.warn(`[SHELL-SESSION]: refused a pod terminal: ${invalidPodTerminal}`);
+      }
+
+      if (
+        invalidDebugContainer ||
+        invalidPodTerminal ||
+        !tabId ||
+        !scope ||
+        !authenticateRequest(scope, tabId, shellToken)
+      ) {
         socket.write("Invalid shell request");
         socket.end();
       } else {
@@ -91,6 +106,7 @@ const shellApiRequestInjectable = getInjectable({
             tempShell,
             podSniff,
             ...(debugContainer ? { debugContainer } : {}),
+            ...(podTerminal ? { podTerminal } : {}),
           }).catch((error) => {
             logger.error(`[SHELL-SESSION]: failed to open a ${shellKind} shell`, error);
 
