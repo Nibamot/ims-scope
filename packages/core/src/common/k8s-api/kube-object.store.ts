@@ -139,6 +139,11 @@ export class KubeObjectStore<
   private readonly loadedNamespaces = observable.box<string[]>();
   private readonly watchingController = new AbortController();
 
+  // What `loadErrors` returns, and the load they are from: a load that a newer
+  // one has replaced reports to its caller, but adds nothing here.
+  private readonly lastLoadErrors = observable.array<Error>([], { deep: false });
+  private currentLoad: object | undefined;
+
   // Lookups by id and self link run once per row of a list (its menu), once
   // per warning of the cluster overview, and from details and logs. Kept
   // alive, so that the index is built once per change of the items, and only
@@ -173,6 +178,41 @@ export class KubeObjectStore<
 
   getTotalCount(): number {
     return this.contextItems.length;
+  }
+
+  /**
+   * The errors of the last load of the store, observable: one for each list
+   * that failed, such as one namespace of several that the user may not read.
+   * Each is an `Error` whose `cause` is what the request rejected with.
+   *
+   * A load replaces them when it starts, so a load that succeeds clears them,
+   * and so does a change of the selected namespaces, which loads the store
+   * again. An aborted load, or one that a newer load has replaced, adds none.
+   * A failed list of a watch that lists again adds its error until a list
+   * succeeds or the subscription of the watch ends.
+   *
+   * Unlike `failedLoading`, which a load reporting through `onLoadFailure`
+   * leaves `false`, it holds the errors of every load: with `onLoadFailure`
+   * each error the callback gets, without it the one error the load failed
+   * with.
+   */
+  @computed get loadErrors(): readonly Error[] {
+    return this.lastLoadErrors.slice();
+  }
+
+  @action
+  private addLoadError(error: unknown) {
+    const loadError =
+      error instanceof Error ? error : new Error(`Failed to load ${this.api.apiBase}`, { cause: error });
+
+    if (!this.lastLoadErrors.includes(loadError)) {
+      this.lastLoadErrors.push(loadError);
+    }
+  }
+
+  @action
+  private removeLoadError(error: Error) {
+    this.lastLoadErrors.remove(error);
   }
 
   get query(): KubeApiQueryParams {
@@ -298,6 +338,12 @@ export class KubeObjectStore<
           break;
 
         case "rejected":
+          // See the cluster-scoped branch above: an aborted request must
+          // propagate, not be reported through onLoadFailure.
+          if (isAbortError(result.reason) || reqInit?.signal?.aborted) {
+            throw result.reason;
+          }
+
           if (onLoadFailure) {
             onLoadFailure(new Error(`Failed to load ${this.api.apiBase}`, { cause: result.reason }));
           } else {
@@ -324,8 +370,32 @@ export class KubeObjectStore<
     namespaces ??= this.dependencies.context.contextNamespaces;
     this.isLoading = true;
 
+    const load = {};
+    const isCurrentLoad = () => this.currentLoad === load && !reqInit?.signal?.aborted;
+
+    this.currentLoad = load;
+    this.lastLoadErrors.clear();
+
+    // The failures loadItems reported already, by their cause: a failed
+    // cluster-wide list is reported and then thrown, and must not be held twice.
+    const reportedCauses = new Set<unknown>();
+    // Only when given: without a callback, loadItems throws on a failed list.
+    const reportLoadFailure =
+      onLoadFailure &&
+      ((error: unknown) => {
+        if (error instanceof Error) {
+          reportedCauses.add(error.cause);
+        }
+
+        if (isCurrentLoad()) {
+          this.addLoadError(error);
+        }
+
+        onLoadFailure(error);
+      });
+
     try {
-      const items = await this.loadItems({ namespaces, reqInit, onLoadFailure });
+      const items = await this.loadItems({ namespaces, reqInit, onLoadFailure: reportLoadFailure });
 
       this.mergeItems(items, { merge, namespaces });
 
@@ -345,6 +415,11 @@ export class KubeObjectStore<
       }
 
       console.warn("[KubeObjectStore] loadAll failed", this.api.apiBase, error);
+
+      if (isCurrentLoad() && !reportedCauses.has(error)) {
+        this.addLoadError(new Error(`Failed to load ${this.api.apiBase}`, { cause: error }));
+      }
+
       this.resetOnError(error);
       this.failedLoading = true;
     } finally {
@@ -591,10 +666,23 @@ export class KubeObjectStore<
     let failures = 0;
     // The resourceVersion of the last watch that failed with a 500 Status.
     let statusFailedFrom: string | undefined;
-    // Set from a failed list until a list succeeds.
-    let reloadFailed = false;
+    // The error of a failed list, kept until a list succeeds.
+    let reloadError: Error | undefined;
     const signal = abortController.signal;
     const { watchReconnect } = this.dependencies;
+
+    // The error belongs to the watch: when its subscription ends, no list will
+    // succeed to remove it, and the callbacks below return on the abort.
+    signal.addEventListener(
+      "abort",
+      () => {
+        if (reloadError) {
+          this.removeLoadError(reloadError);
+          reloadError = undefined;
+        }
+      },
+      { once: true },
+    );
 
     const retryLater = (restart: () => void = startNewWatch) => {
       clearTimeout(timedRetry);
@@ -623,17 +711,24 @@ export class KubeObjectStore<
         (items) => {
           if (signal.aborted) return;
 
-          reloadFailed = false;
+          if (reloadError) {
+            this.removeLoadError(reloadError);
+            reloadError = undefined;
+          }
+
           this.mergeItems(items, { merge: Boolean(namespace), namespaces });
           startNewWatch();
         },
         (error: unknown) => {
           if (signal.aborted || isAbortError(error)) return;
 
-          if (!reloadFailed) {
-            reloadFailed = true;
-            opts.onLoadFailure?.(new Error(`Failed to load ${this.api.apiBase}`, { cause: error }));
+          if (!reloadError) {
+            reloadError = new Error(`Failed to load ${this.api.apiBase}`, { cause: error });
+            opts.onLoadFailure?.(reloadError);
           }
+
+          // Again after each failure, for a load of the store that cleared it meanwhile.
+          this.addLoadError(reloadError);
 
           retryLater(reloadAndWatch);
         },
