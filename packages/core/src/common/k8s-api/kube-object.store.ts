@@ -7,7 +7,7 @@
 import assert from "node:assert";
 import { parseKubeApi } from "@nibamot/kube-api";
 import { KubeStatus } from "@nibamot/kube-object";
-import { isAbortError, object, rejectPromiseBy, waitUntilDefined } from "@nibamot/utilities";
+import { isAbortError, noop, object, rejectPromiseBy, waitUntilDefined } from "@nibamot/utilities";
 import autoBind from "auto-bind";
 import { action, computed, makeObservable, observable, reaction } from "mobx";
 import { ItemStore } from "../item.store";
@@ -137,6 +137,7 @@ export class KubeObjectStore<
   public readonly bufferSize: number;
 
   private readonly loadedNamespaces = observable.box<string[]>();
+  private readonly watchingController = new AbortController();
 
   // Lookups by id and self link run once per row of a list (its menu), once
   // per warning of the cluster overview, and from details and logs. Kept
@@ -530,7 +531,29 @@ export class KubeObjectStore<
     );
   }
 
+  /**
+   * Ends every watch of the store and refuses new ones, for a store whose API
+   * is gone: a watch of a resource the cluster no longer serves only fails.
+   */
+  stopWatching(): void {
+    this.watchingController.abort();
+  }
+
   subscribe({ onLoadFailure, abortController = new AbortController() }: KubeObjectStoreSubscribeParams = {}): Disposer {
+    if (abortController.signal.aborted || this.watchingController.signal.aborted) {
+      // The subscriber went away before it subscribed, e.g. a view that
+      // unmounted while its list was loading, or the store stopped watching.
+      // A watch started now would outlive it.
+      return noop;
+    }
+
+    // The listener goes when the subscriber's watch ends, so that a store that
+    // keeps watching does not collect one for every subscription it had.
+    this.watchingController.signal.addEventListener("abort", () => abortController.abort(), {
+      once: true,
+      signal: abortController.signal,
+    });
+
     if (this.api.isNamespaced) {
       void (async () => {
         try {
