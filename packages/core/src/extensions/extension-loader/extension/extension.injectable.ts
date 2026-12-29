@@ -27,12 +27,14 @@ const extensionInjectable = getInjectable({
       instantiate: (childDi) => {
         const extensionRegistrators = childDi.injectMany(extensionRegistratorInjectionToken);
         const reactionDisposer = disposer();
-        const injectableDifferencingRegistrator = injectableDifferencingRegistratorWith(childDi);
 
         return {
           register: () => {
             for (const extensionRegistrator of extensionRegistrators) {
               const injectables = extensionRegistrator(instance);
+              // One per registrator: it deregisters what it registered and the
+              // registrator no longer lists.
+              const injectableDifferencingRegistrator = injectableDifferencingRegistratorWith(childDi);
 
               if (Array.isArray(injectables)) {
                 runInAction(() => {
